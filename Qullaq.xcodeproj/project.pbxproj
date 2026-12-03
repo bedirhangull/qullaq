@@ -72,7 +72,6 @@
 		9957AFE0C6EB764894DC648F /* NotionTaskSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F7F00AF986F18556829D501 /* NotionTaskSync.swift */; };
 		9AC8435FF3E78E472D762C25 /* NotionTaskSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9F9CD01AC3A3C24D049FE9A /* NotionTaskSyncTests.swift */; };
 		9B027A0E514D52E4DD63152D /* OutputRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0338BE1CE729CF9C86321F42 /* OutputRoute.swift */; };
-		AC81BDC5C91D271A69304D76 /* PixelArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00092B6877AAC68AF65D178E /* PixelArt.swift */; };
 		AF130B09528C24336AE8C08E /* ProcessRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29E40320B5566B59ECD17F95 /* ProcessRunner.swift */; };
 		B13C0354BC3C9243C5339DD1 /* AudioHardware.swift in Sources */ = {isa = PBXBuildFile; fileRef = E39F11135E04F3FFD849E857 /* AudioHardware.swift */; };
 		B18C131042B86BB7FD313D75 /* WhisperEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3B16553A36D4E95E3F60268 /* WhisperEngine.swift */; };
@@ -120,7 +119,6 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		00092B6877AAC68AF65D178E /* PixelArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PixelArt.swift; sourceTree = "<group>"; };
 		0338BE1CE729CF9C86321F42 /* OutputRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputRoute.swift; sourceTree = "<group>"; };
 		033A19D890E107E48C31FFA6 /* ClosedNotchStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClosedNotchStateTests.swift; sourceTree = "<group>"; };
 		0374A716574F546FB4EE34E6 /* NotchWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchWindowController.swift; sourceTree = "<group>"; };
@@ -321,7 +319,6 @@
 			isa = PBXGroup;
 			children = (
 				D9E4DB0A5CBE36534AB71625 /* Components.swift */,
-				00092B6877AAC68AF65D178E /* PixelArt.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -678,7 +675,6 @@
 				9957AFE0C6EB764894DC648F /* NotionTaskSync.swift in Sources */,
 				9B027A0E514D52E4DD63152D /* OutputRoute.swift in Sources */,
 				1C25C0D9EEF6D3640774D52B /* OutputRouteMonitor.swift in Sources */,
-				AC81BDC5C91D271A69304D76 /* PixelArt.swift in Sources */,
 				AF130B09528C24336AE8C08E /* ProcessRunner.swift in Sources */,
 				29E9F4E1ADFD79A6666E3AC3 /* ProcessingView.swift in Sources */,
 				17192E5A2870242DFE4F554F /* QActivity.swift in Sources */,

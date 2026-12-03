@@ -39,7 +39,7 @@ make reset-permissions  # tccutil reset Microphone / AudioCapture / Calendar
 | `Qullaq/Integrations/Notion` | `NotionClient` (API version in `NotionAPI.version`), `NotionSchemaPlan`, `NotionTaskSync` (idempotent by "Qullaq Key"), `NotionService` |
 | `Qullaq/Intelligence` | `TranscriptCleaner` (post-session STT fixes, edits-only + validator), `TranscriptChunker`, `TaskContextExtractor` (map → reduce, incl. categorized tasks), `AnalysisCarryOver` (keeps Linear/Notion write state on reanalyze), `LinearCommentFormatter`, `TranscriptFormatter` |
 | `Qullaq/Storage` | `SessionStore` (JSON + Markdown in Application Support/Qullaq/Sessions), `Keychain`, `AppSettings` |
-| `Qullaq/UI` | `NotchRootView` + screens in `UI/Views`, reusable bits in `UI/Components` (pixel-art ear + wordmark in `PixelArt.swift`; the ear rows match `scripts/make-icon.swift`, change both together) |
+| `Qullaq/UI` | `NotchRootView` + screens in `UI/Views`, reusable bits in `UI/Components`; the redesign's tokens and components (incl. the static pixel logo `QPixelLogo`, which `scripts/make-icon.swift` reads) in `Qullaq/DesignSystem` |
 | `QullaqTests` | XCTest unit tests (chunkers, merger, cleaner, parsing, formatters, Notion against `NotionStub` URLProtocol, v0.1.0 session fixture) |
 
 ## Conventions

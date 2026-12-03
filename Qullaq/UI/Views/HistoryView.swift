@@ -75,8 +75,7 @@ struct HistoryView: View {
 
     private var emptyState: some View {
         VStack(spacing: 10) {
-            EarGlyph(size: 24)
-                .opacity(0.6)
+            QPixelLogo(size: QTokens.Size.logoEmpty)
             VStack(spacing: 3) {
                 Text(store.sessions.isEmpty ? "Henüz kayıt yok" : "Eşleşen kayıt yok")
                     .font(Q.Font.callout)

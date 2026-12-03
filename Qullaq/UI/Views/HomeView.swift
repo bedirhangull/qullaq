@@ -65,7 +65,7 @@ struct HomeView: View {
     private func promptCard(_ prompt: MeetingPrompt) -> some View {
         Card(highlighted: true) {
             HStack(alignment: .center, spacing: 12) {
-                EarGlyph(size: 22, animating: true)
+                QPixelLogo(size: QTokens.Size.logoNotch)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(prompt.headline)
                         .font(Q.Font.headline)

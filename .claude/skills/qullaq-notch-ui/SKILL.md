@@ -15,7 +15,7 @@ description: Design and build Qullaq's notch UI — the calm black theme, closed
 | `Qullaq/Notch/NotchShape.swift` | Hardware-notch silhouette (top radius 6/19, bottom 14/24 closed/opened) |
 | `Qullaq/UI/NotchRootView.swift` | Shape, background, header row, switch over `NotchContent` |
 | `Qullaq/UI/Views/*View.swift` | Screens: home, live, processing, session detail, history, settings |
-| `Qullaq/UI/Components` | `Components.swift` (buttons, chips, cards, recording dot, spinner, waveform), `PixelArt.swift` (pixel ear + wordmark) |
+| `Qullaq/UI/Components` | `Components.swift` (buttons, chips, cards, recording dot, spinner, waveform), the pixel logo is `QPixelLogo` in `Qullaq/DesignSystem/QPixelLogo.swift` (static everywhere) |
 
 ## Visual rules
 

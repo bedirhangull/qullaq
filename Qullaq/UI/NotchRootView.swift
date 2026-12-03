@@ -275,7 +275,7 @@ private struct OpenedHeader: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            QullaqWordmark(size: 12)
+            QPixelLogo(size: QTokens.Size.logoNotch)
             statusChip
                 .transition(.opacity.animation(Q.enter))
             Spacer()

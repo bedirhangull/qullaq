@@ -3,13 +3,11 @@
 //  Qullaq
 //
 //  On a display without a camera notch there is nothing to blend into, so instead of a black
-//  pill in the middle of the menu bar Qullaq shows its pixel ear as a menu bar item. Clicking it
-//  opens or closes the same panel (top center). The ear breathes while a meeting is detected or
-//  a recording runs.
+//  pill in the middle of the menu bar Qullaq shows its pixel logo as a menu bar item. Clicking it
+//  opens or closes the same panel (top center). The logo is always static (design spec).
 //
 
 import AppKit
-import Combine
 
 @MainActor
 final class StatusItemController {
@@ -17,18 +15,13 @@ final class StatusItemController {
     private(set) static weak var current: StatusItemController?
 
     private let item: NSStatusItem
-    private let images: (full: NSImage, dim: NSImage)
-    private var cancellables = Set<AnyCancellable>()
-    private var pulseTimer: Timer?
-    private var dimmed = false
     private let toggle: () -> Void
 
     init(toggle: @escaping () -> Void) {
         self.toggle = toggle
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        images = (Self.earImage(alpha: 1), Self.earImage(alpha: 0.45))
         if let button = item.button {
-            button.image = images.full
+            button.image = Self.logoImage()
             button.imagePosition = .imageOnly
             button.toolTip = "Qullaq"
             button.setAccessibilityLabel("Qullaq")
@@ -36,20 +29,10 @@ final class StatusItemController {
             button.action = #selector(clicked)
         }
 
-        let environment = AppEnvironment.shared
-        environment.recorder.$phase.combineLatest(environment.meetingWatcher.$prompt)
-            .map { phase, prompt in phase == .recording || (phase == .idle && prompt != nil) }
-            .removeDuplicates()
-            .sink { [weak self] listening in self?.setPulsing(listening) }
-            .store(in: &cancellables)
-
         Self.current = self
     }
 
     func remove() {
-        pulseTimer?.invalidate()
-        pulseTimer = nil
-        cancellables.removeAll()
         NSStatusBar.system.removeStatusItem(item)
         if Self.current === self { Self.current = nil }
     }
@@ -66,37 +49,9 @@ final class StatusItemController {
         toggle()
     }
 
-    private func setPulsing(_ on: Bool) {
-        pulseTimer?.invalidate()
-        pulseTimer = nil
-        dimmed = false
-        item.button?.image = images.full
-        guard on, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
-        pulseTimer = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                self.dimmed.toggle()
-                self.item.button?.image = self.dimmed ? self.images.dim : self.images.full
-            }
-        }
-    }
-
-    /// The small pixel ear in the brand violet; deliberately not a template image.
-    static func earImage(alpha: CGFloat) -> NSImage {
-        let rows = PixelArt.earSmall
-        let pixel: CGFloat = 1.5
-        let size = NSSize(width: CGFloat(PixelArt.width(rows)) * pixel, height: CGFloat(rows.count) * pixel)
-        let image = NSImage(size: size, flipped: true) { _ in
-            Q.statusIcon.withAlphaComponent(alpha).setFill()
-            for (y, row) in rows.enumerated() {
-                for (x, character) in row.enumerated() where character == "#" {
-                    NSRect(x: CGFloat(x) * pixel, y: CGFloat(y) * pixel, width: pixel, height: pixel).fill()
-                }
-            }
-            return true
-        }
-        image.isTemplate = false
-        image.accessibilityDescription = "Qullaq"
-        return image
+    /// The 18 pt pixel logo in #9418ED, always static (the spec's logo never blinks); deliberately
+    /// not a template image.
+    static func logoImage() -> NSImage {
+        QLogoGrid.image(size: QTokens.Size.logoNotch)
     }
 }
