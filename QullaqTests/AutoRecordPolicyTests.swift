@@ -9,9 +9,11 @@ import XCTest
 final class AutoRecordPolicyTests: XCTestCase {
     private let t0 = Date(timeIntervalSince1970: 1_700_000_000)
 
-    private func event(_ id: String = "e", startOffset: TimeInterval = 0, minutes: Double = 30, link: String? = "https://meet.google.com/abc") -> CalendarEventInfo {
+    private func event(_ id: String = "e", startOffset: TimeInterval = 0, minutes: Double = 30, link: String? = "https://meet.google.com/abc",
+                       attendees: [String] = []) -> CalendarEventInfo {
         let start = t0.addingTimeInterval(startOffset)
-        return CalendarEventInfo(id: id, title: "Sprint", start: start, end: start.addingTimeInterval(minutes * 60), attendees: [], meetingURL: link)
+        return CalendarEventInfo(id: id, title: "Sprint", start: start, end: start.addingTimeInterval(minutes * 60),
+                                 attendees: attendees.map { CalendarAttendee(name: $0, email: nil) }, meetingURL: link)
     }
 
     private func pick(_ events: [CalendarEventInfo], at now: Date, handled: Set<String> = [], enabled: Bool = true, idle: Bool = true) -> String? {
@@ -43,6 +45,16 @@ final class AutoRecordPolicyTests: XCTestCase {
         let later = event("later", startOffset: 600)
         let now = event("now", startOffset: -60)
         XCTAssertEqual(pick([block, later, now], at: t0), "now")
+    }
+
+    func testLinklessEventsNeedSomeoneElse() {
+        XCTAssertNil(pick([event(link: nil)], at: t0), "a block just for the user")
+        XCTAssertNil(pick([event(link: "https://docs.google.com/x")], at: t0), "a non-call link is not a call")
+        XCTAssertEqual(pick([event(link: nil, attendees: ["Sara Yılmaz"])], at: t0), "e", "a face-to-face meeting")
+        XCTAssertEqual(pick([event(attendees: [])], at: t0), "e", "a call link alone is enough")
+        let solo = event("solo", startOffset: -60, link: nil)
+        let meeting = event("meeting", link: nil, attendees: ["Mert"])
+        XCTAssertEqual(pick([solo, meeting], at: t0), "meeting", "skips the solo block for the running meeting")
     }
 
     func testModeFollowsTheCallLink() {

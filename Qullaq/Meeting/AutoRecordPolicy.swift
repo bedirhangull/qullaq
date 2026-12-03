@@ -22,7 +22,9 @@ enum AutoRecordPolicy {
     // MARK: Start
 
     /// The event to count down for now, if any: one that is running (so waking the Mac in the
-    /// middle of a meeting still offers it), not handled before, not a day-long block.
+    /// middle of a meeting still offers it), not handled before, not a day-long block, and a
+    /// meeting: it links to a call, or at least one other person is invited (attendees exclude
+    /// the user, rooms and resources). Linkless events just for the user are blocks of time.
     static func eventToStart(
         _ events: [CalendarEventInfo],
         now: Date,
@@ -35,7 +37,13 @@ enum AutoRecordPolicy {
             !handled.contains(event.id)
                 && event.start <= now && now < event.end
                 && event.end.timeIntervalSince(event.start) <= maxEventLength
+                && isMeeting(event)
         }
+    }
+
+    /// A call link, or (for a room recording) someone besides the user.
+    static func isMeeting(_ event: CalendarEventInfo) -> Bool {
+        MeetingPrompt.platform(of: event.meetingURL) != nil || !event.attendees.isEmpty
     }
 
     /// Meeting (mic + system audio) when the event links to a call service, else room (mic only).

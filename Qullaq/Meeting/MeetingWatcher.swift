@@ -330,7 +330,9 @@ final class MeetingWatcher: ObservableObject {
         let start = Date().addingTimeInterval(seconds)
         let event = CalendarEventInfo(
             id: "debug-auto-\(UUID().uuidString)", title: "Test toplantısı", start: start,
-            end: start.addingTimeInterval(minutes * 60), attendees: [],
+            end: start.addingTimeInterval(minutes * 60),
+            // A linkless test event needs someone besides the user to count as a meeting.
+            attendees: withLink ? [] : [CalendarAttendee(name: "Sara Yılmaz", email: nil)],
             meetingURL: withLink ? "https://meet.google.com/abc-defg-hij" : nil
         )
         debugEvents.append(event)
