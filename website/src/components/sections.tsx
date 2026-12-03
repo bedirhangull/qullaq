@@ -6,7 +6,7 @@ import { ArrowUpRight } from "./icons";
 /** Changelog: every build CI published, newest first, on a vertical rule with square markers. */
 export function Releases({ releases }: { releases: Release[] }) {
   return (
-    <section id="releases" className="flex scroll-mt-16 flex-col gap-10 border-t border-rule px-6 py-16 md:px-12 xl:px-10 xl:py-20">
+    <section data-reveal id="releases" className="flex scroll-mt-16 flex-col gap-10 border-t border-rule px-6 py-16 md:px-12 xl:px-10 xl:py-20">
       <SectionTitle
         lead="Changelog."
         rest="Every build comes straight from CI: the DMG you download is the one that passed the tests."

@@ -77,7 +77,7 @@ function PostButton({ state, idle, busy, done, onClick }: { state: Post | undefi
       type="button"
       onClick={onClick}
       disabled={current !== "idle"}
-      className={`inline-grid h-7 items-center px-2.5 text-[12px] font-medium transition-colors duration-150 ${
+      className={`press inline-grid h-7 items-center px-2.5 text-[12px] font-medium ${
         current === "done"
           ? "bg-transparent text-[#30d158]"
           : "bg-white/[0.1] text-white/92 hover:bg-white/[0.16] disabled:text-white/58 disabled:hover:bg-white/[0.1]"
@@ -90,7 +90,14 @@ function PostButton({ state, idle, busy, done, onClick }: { state: Post | undefi
       </span>
       <span className={label("done")}>
         <svg viewBox="0 0 12 12" width="12" height="12" className="size-3" aria-hidden="true">
-          <path d="m2.5 6.5 2.5 2.5 4.5-6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          <path
+            d="m2.5 6.5 2.5 2.5 4.5-6"
+            pathLength={1}
+            className={current === "done" ? "check-draw" : undefined}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          />
         </svg>
         {done}
       </span>
@@ -128,30 +135,38 @@ function IssueCard({
         </span>
       </div>
       <p className="text-[12.5px]/[1.45] text-white/58">{issue.summary}</p>
-      {expanded ? (
-        <div className="flex flex-col gap-2.5 pt-1">
-          <Group title="Decisions" items={issue.decisions} />
-          <Group title="Requirements" items={issue.requirements} />
-          <Group title="Open questions" items={issue.openQuestions} />
-          <Group title="Action items" items={issue.actionItems.map((item) => `${item.owner}: ${item.text}`)} />
-          {issue.quotes.length ? (
-            <div className="flex flex-col gap-1">
-              <span className="text-[11px] font-semibold text-white/36">Quotes</span>
-              {issue.quotes.map((quote) => (
-                <div key={quote.text} className="grid grid-cols-[2px_1fr] gap-2">
-                  <span className="bg-white/12" />
-                  <span className="flex flex-col gap-0.5">
-                    <span className="text-[12.5px]/[1.45] text-white/58 italic">“{quote.text}”</span>
-                    <span className="font-mono text-[10px] text-white/36">
-                      {quote.speaker} · {quote.at}
+      {/* Always rendered so it can open and close smoothly; -mt-2 cancels the card's gap while closed. */}
+      <div
+        inert={!expanded}
+        className={`-mt-2 grid transition-[grid-template-rows,opacity] duration-200 ease-(--ease-out-strong) motion-reduce:transition-none ${
+          expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+        }`}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="flex flex-col gap-2.5 pt-3">
+            <Group title="Decisions" items={issue.decisions} />
+            <Group title="Requirements" items={issue.requirements} />
+            <Group title="Open questions" items={issue.openQuestions} />
+            <Group title="Action items" items={issue.actionItems.map((item) => `${item.owner}: ${item.text}`)} />
+            {issue.quotes.length ? (
+              <div className="flex flex-col gap-1">
+                <span className="text-[11px] font-semibold text-white/36">Quotes</span>
+                {issue.quotes.map((quote) => (
+                  <div key={quote.text} className="grid grid-cols-[2px_1fr] gap-2">
+                    <span className="bg-white/12" />
+                    <span className="flex flex-col gap-0.5">
+                      <span className="text-[12.5px]/[1.45] text-white/58 italic">“{quote.text}”</span>
+                      <span className="font-mono text-[10px] text-white/36">
+                        {quote.speaker} · {quote.at}
+                      </span>
                     </span>
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : null}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </div>
-      ) : null}
+      </div>
       <div className="flex items-center gap-3 pt-0.5">
         <button
           type="button"
@@ -198,7 +213,7 @@ export function AfterDemo() {
   }
 
   return (
-    <section id="after" className="flex scroll-mt-16 flex-col gap-10 border-t border-rule px-6 py-16 md:px-12 xl:px-10 xl:py-20">
+    <section data-reveal id="after" className="flex scroll-mt-16 flex-col gap-10 border-t border-rule px-6 py-16 md:px-12 xl:px-10 xl:py-20">
       <SectionTitle
         lead="After the call."
         rest="The meeting from the live view, analysed. Point at a card to see the lines it came from."
@@ -244,7 +259,7 @@ export function AfterDemo() {
 
         {/* The app's session screen, or the comment it posts */}
         <div className="flex min-w-0 flex-col">
-          <div role="tablist" aria-label="Analysis view" className="flex h-10 border-b border-rule">
+          <div role="tablist" aria-label="Analysis view" className="relative flex h-10 border-b border-rule">
             {VIEWS.map((item, index) => (
               <button
                 key={item.id}
@@ -258,13 +273,29 @@ export function AfterDemo() {
                 tabIndex={view === item.id ? 0 : -1}
                 onClick={() => setView(item.id)}
                 onKeyDown={(event) => onKeyDown(event, index)}
-                className={`flex-1 border-rule font-mono text-[11px] tracking-[0.04em] uppercase transition-colors duration-150 not-first:border-l ${
-                  view === item.id ? "bg-ink text-surface" : "text-mute hover:text-ink"
+                className={`relative flex-1 border-rule font-mono text-[11px] tracking-[0.04em] uppercase transition-colors duration-150 not-first:border-l focus-visible:z-10 ${
+                  view === item.id ? "text-surface" : "text-mute hover:text-ink"
                 }`}
               >
                 {item.label}
               </button>
             ))}
+            {/* The tabs again in the selected style, clipped to the selected one: the clip slides, so the
+                fill and the text colour change together. */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 flex bg-ink text-surface transition-[clip-path] duration-250 ease-(--ease-in-out-strong) motion-reduce:transition-none"
+              style={{ clipPath: view === "panel" ? "inset(0 50% 0 0)" : "inset(0 0 0 50%)" }}
+            >
+              {VIEWS.map((item) => (
+                <span
+                  key={item.id}
+                  className="flex flex-1 items-center justify-center border-transparent font-mono text-[11px] tracking-[0.04em] uppercase not-first:border-l"
+                >
+                  {item.label}
+                </span>
+              ))}
+            </div>
           </div>
 
           <div role="tabpanel" id="after-panel-panel" aria-labelledby="after-tab-panel" hidden={view !== "panel"} className="bg-chip p-3 sm:p-4">

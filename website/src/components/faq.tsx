@@ -4,11 +4,11 @@ import { SectionTitle } from "./action-link";
 /** Native <details> rows: keyboard and screen-reader friendly with no script. */
 export function Faq() {
   return (
-    <section id="faq" className="flex scroll-mt-16 flex-col gap-10 border-t border-rule px-6 py-16 md:px-12 xl:px-10 xl:py-20">
+    <section data-reveal id="faq" className="flex scroll-mt-16 flex-col gap-10 border-t border-rule px-6 py-16 md:px-12 xl:px-10 xl:py-20">
       <SectionTitle lead="Questions." rest="The short answers, before you let an ear into your meetings." />
       <div className="flex flex-col border-t border-rule">
         {faq.map((item) => (
-          <details key={item.q} className="group border-b border-rule">
+          <details key={item.q} className="disclosure group border-b border-rule">
             <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 py-4 text-base font-medium text-ink [&::-webkit-details-marker]:hidden">
               {item.q}
               <svg viewBox="0 0 16 16" className="size-4 shrink-0 text-mute transition-transform duration-200 ease-(--ease-out-strong) group-open:rotate-45" aria-hidden="true">

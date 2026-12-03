@@ -3,7 +3,7 @@ import { compare } from "@/lib/site";
 /** Taking notes yourself against letting the notch do it: two tracks of five steps, a hatched rail between. */
 export function Compare() {
   return (
-    <section id="why" aria-labelledby="why-title" className="scroll-mt-16 border-t border-rule">
+    <section data-reveal id="why" aria-labelledby="why-title" className="scroll-mt-16 border-t border-rule">
       <div className="flex flex-col gap-4 px-6 py-14 md:px-12 xl:px-8 xl:py-16">
         <p className="font-mono text-[11px] tracking-[0.04em] text-mute uppercase">Why it exists</p>
         <h2 id="why-title" className="max-w-3xl text-[26px]/[1.25] font-medium tracking-[-0.03em] text-balance text-ink md:text-[32px]/[1.2]">

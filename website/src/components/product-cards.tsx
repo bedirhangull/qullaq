@@ -5,7 +5,7 @@ import { DitherArt } from "./dither-art";
 /** Four features, each with a live dither scene and the label it carries in the app. */
 export function ProductCards() {
   return (
-    <section id="features" aria-label="Features" className="scroll-mt-16 border-t border-rule">
+    <section data-reveal id="features" aria-label="Features" className="scroll-mt-16 border-t border-rule">
       <ul className="grid md:grid-cols-2 xl:grid-cols-4">
         {productCards.map((card, index) => {
           return (

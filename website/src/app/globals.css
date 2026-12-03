@@ -21,6 +21,20 @@
   --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", monospace;
 
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* Press feedback for buttons: a slight scale on press, colours on hover. */
+@utility press {
+  transition-property: color, background-color, border-color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out-strong);
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not(:disabled) {
+      scale: 0.97;
+    }
+  }
 }
 
 html {
@@ -155,5 +169,72 @@ body {
   }
   50% {
     opacity: 0.4;
+  }
+}
+
+/* Pipeline figure picked by hover or focus: show it finished, no replay. */
+.fig-still .fig-draw {
+  animation: none;
+  stroke-dashoffset: 0;
+}
+
+.fig-still .fig-grow,
+.fig-still .fig-grow-x {
+  animation: none;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The check in "Added" draws itself once, when the label appears. */
+  .check-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: fig-draw 300ms var(--ease-out-strong) forwards;
+  }
+
+  /*
+   * Sections wipe in once as they enter the viewport (components/reveal.tsx sets the attributes).
+   * Without script, or with reduced motion, html never gets data-reveal-on and nothing is hidden.
+   * Once done, the rules drop off so the children are never left clipped.
+   */
+  html[data-reveal-on] [data-reveal]:not([data-reveal-done]) > * {
+    clip-path: inset(0 0 0 0);
+    transition: clip-path 600ms var(--ease-in-out-strong);
+  }
+
+  html[data-reveal-on] [data-reveal]:not([data-revealed]) > * {
+    clip-path: inset(0 0 100% 0);
+  }
+
+  html[data-reveal-on] [data-reveal]:not([data-reveal-done]) > :nth-child(2) {
+    transition-delay: 70ms;
+  }
+
+  html[data-reveal-on] [data-reveal]:not([data-reveal-done]) > :nth-child(n + 3) {
+    transition-delay: 140ms;
+  }
+}
+
+/* Native <details> that open and close smoothly where the browser can animate to auto height. */
+@supports (interpolate-size: allow-keywords) {
+  @media (prefers-reduced-motion: no-preference) {
+    .disclosure {
+      interpolate-size: allow-keywords;
+    }
+
+    .disclosure::details-content {
+      block-size: 0;
+      opacity: 0;
+      overflow: clip;
+      transition:
+        block-size 200ms var(--ease-out-strong),
+        opacity 200ms var(--ease-out-strong),
+        content-visibility 200ms allow-discrete;
+    }
+
+    .disclosure[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
   }
 }

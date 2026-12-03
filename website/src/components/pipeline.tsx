@@ -27,6 +27,8 @@ function FigLabel({ index }: { index: number }) {
  */
 export function Pipeline() {
   const [active, setActive] = useState(0);
+  // A figure the visitor picks by hover or focus appears finished at once; only the timer animates.
+  const [instant, setInstant] = useState(false);
   const [paused, setPaused] = useState(false);
   const [inView, setInView] = useState(false);
   const [reduced, setReduced] = useState(false);
@@ -50,14 +52,24 @@ export function Pipeline() {
 
   useEffect(() => {
     if (paused || !inView || reduced) return;
-    const id = window.setTimeout(() => setActive((i) => (i + 1) % pipeline.length), CYCLE_MS);
+    const id = window.setTimeout(() => {
+      setInstant(false);
+      setActive((i) => (i + 1) % pipeline.length);
+    }, CYCLE_MS);
     return () => window.clearTimeout(id);
   }, [active, paused, inView, reduced]);
 
   const step = pipeline[active];
 
+  function pick(index: number) {
+    setPaused(true);
+    if (index === active) return;
+    setInstant(true);
+    setActive(index);
+  }
+
   return (
-    <section id="pipeline" className="flex scroll-mt-16 flex-col gap-12 px-6 py-16 md:px-12 xl:px-10 xl:py-20">
+    <section data-reveal id="pipeline" className="flex scroll-mt-16 flex-col gap-12 px-6 py-16 md:px-12 xl:px-10 xl:py-20">
       <SectionTitle
         lead="How it works."
         rest="Six steps from the moment a meeting starts to the comment on your issue."
@@ -67,7 +79,7 @@ export function Pipeline() {
       <div ref={ref} className="hidden items-center gap-10 xl:grid xl:grid-cols-[315px_1fr]">
         <div className="flex flex-col gap-3">
           <FigLabel index={active} />
-          <div key={active} className="animate-[fig-in_200ms_ease-out]">
+          <div key={active} className={instant ? "fig-still" : "animate-[fig-in_200ms_var(--ease-out-strong)]"}>
             <Figure step={step} />
           </div>
         </div>
@@ -86,14 +98,8 @@ export function Pipeline() {
                   href={row.href}
                   target="_blank"
                   rel="noreferrer"
-                  onMouseEnter={() => {
-                    setPaused(true);
-                    setActive(index);
-                  }}
-                  onFocus={() => {
-                    setPaused(true);
-                    setActive(index);
-                  }}
+                  onMouseEnter={() => pick(index)}
+                  onFocus={() => pick(index)}
                   className={`grid h-14 grid-cols-[40px_182px_1fr_16px] items-center text-base font-medium transition-colors duration-150 ${
                     isActive ? "text-ink" : "text-ink-soft"
                   }`}

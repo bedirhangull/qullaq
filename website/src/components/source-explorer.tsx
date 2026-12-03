@@ -21,7 +21,7 @@ export function SourceExplorer() {
   }
 
   return (
-    <section id="source" className="flex scroll-mt-16 flex-col gap-10 border-t border-rule px-6 py-16 md:px-12 xl:px-10 xl:py-20">
+    <section data-reveal id="source" className="flex scroll-mt-16 flex-col gap-10 border-t border-rule px-6 py-16 md:px-12 xl:px-10 xl:py-20">
       <SectionTitle
         lead="Read the source."
         rest="Every part of the ear, one folder at a time."

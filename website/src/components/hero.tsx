@@ -34,7 +34,7 @@ export function Hero({ stars }: { stars: number | null }) {
         <div className="mt-10 flex flex-wrap gap-3">
           <a
             href={site.download}
-            className="group inline-flex h-11 items-center gap-2 bg-ink px-4 text-[15px] font-medium text-surface transition-colors duration-150 hover:bg-black"
+            className="group inline-flex h-11 items-center gap-2 bg-ink px-4 text-[15px] font-medium text-surface press hover:bg-black"
           >
             Download for Mac
             <Chevron className="size-4 transition-transform duration-100 ease-out group-hover:translate-x-0.5" />
@@ -43,7 +43,7 @@ export function Hero({ stars }: { stars: number | null }) {
             href={repo}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-11 items-stretch border border-ink/15 text-[15px] font-medium text-ink transition-colors duration-150 hover:border-ink/40"
+            className="inline-flex h-11 items-stretch border border-ink/15 text-[15px] font-medium text-ink press hover:border-ink/40"
           >
             <span className="flex items-center gap-2 px-4">
               <GitHubMark className="size-4" />

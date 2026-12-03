@@ -10,6 +10,7 @@ import { Native } from "@/components/native";
 import { Pipeline } from "@/components/pipeline";
 import { Privacy } from "@/components/privacy";
 import { ProductCards } from "@/components/product-cards";
+import { Reveal } from "@/components/reveal";
 import { Releases } from "@/components/sections";
 import { SideNav } from "@/components/side-nav";
 import { SourceExplorer } from "@/components/source-explorer";
@@ -42,6 +43,7 @@ export default async function Home() {
         <GitHubBand stats={stats} />
       </main>
       <Footer />
+      <Reveal />
     </div>
   );
 }

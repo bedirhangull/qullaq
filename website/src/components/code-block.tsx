@@ -23,7 +23,7 @@ export function CodeBlock({ code, title = "Terminal" }: { code: string; title?: 
         <button
           type="button"
           onClick={copy}
-          className="inline-flex h-7 items-center px-2.5 font-mono text-[11px] tracking-[0.04em] text-white/60 uppercase transition-colors duration-150 hover:bg-white/10 hover:text-white"
+          className="inline-flex h-7 items-center px-2.5 font-mono text-[11px] tracking-[0.04em] text-white/60 uppercase press hover:bg-white/10 hover:text-white"
         >
           {/* Both labels share one grid cell, so the button stays as wide as "Copied". */}
           <span aria-live="polite" className="inline-grid">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { install, site } from "@/lib/site";
 import { SectionTitle } from "./action-link";
 import { CodeBlock } from "./code-block";
@@ -16,6 +16,26 @@ type TabId = (typeof TABS)[number]["id"];
 export function Install() {
   const [tab, setTab] = useState<TabId>("download");
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const list = useRef<HTMLDivElement>(null);
+  // Clip for the selected-style copy of the tabs, measured from the selected tab. Until it is measured
+  // (first paint, no script) the selected tab draws its own underline.
+  const [clip, setClip] = useState<string | null>(null);
+  const index = TABS.findIndex((item) => item.id === tab);
+
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const measure = () => {
+      const button = refs.current[index];
+      if (!button) return;
+      const right = el.clientWidth - (button.offsetLeft + button.offsetWidth);
+      setClip(`inset(0 ${right}px 0 ${button.offsetLeft}px)`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [index]);
 
   function onKeyDown(event: KeyboardEvent, index: number) {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
@@ -26,11 +46,11 @@ export function Install() {
   }
 
   return (
-    <section id="install" className="flex scroll-mt-16 flex-col gap-10 border-t border-rule px-6 py-16 md:px-12 xl:px-10 xl:py-20">
+    <section data-reveal id="install" className="flex scroll-mt-16 flex-col gap-10 border-t border-rule px-6 py-16 md:px-12 xl:px-10 xl:py-20">
       <SectionTitle lead={install.lead} rest={install.rest} />
 
       <div className="flex flex-col gap-8">
-        <div role="tablist" aria-label="Install options" className="flex gap-6 border-b border-rule">
+        <div ref={list} role="tablist" aria-label="Install options" className="relative flex gap-6 border-b border-rule">
           {TABS.map((item, index) => {
             const selected = tab === item.id;
             return (
@@ -46,14 +66,28 @@ export function Install() {
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setTab(item.id)}
                 onKeyDown={(event) => onKeyDown(event, index)}
-                className={`-mb-px border-b-2 pb-3 text-sm font-medium transition-colors duration-150 ${
-                  selected ? "border-ink text-ink" : "border-transparent text-mute hover:text-ink-soft"
-                }`}
+                className={`relative -mb-px border-b-2 pb-3 text-sm font-medium transition-colors duration-150 focus-visible:z-10 ${
+                  selected ? "text-ink" : "text-mute hover:text-ink-soft"
+                } ${selected && !clip ? "border-ink" : "border-transparent"}`}
               >
                 {item.label}
               </button>
             );
           })}
+          {/* The tabs again in the selected style, clipped to the selected one; the clip slides on change. */}
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-x-0 top-0 -bottom-px flex gap-6 transition-[clip-path] duration-250 ease-(--ease-in-out-strong) motion-reduce:transition-none ${
+              clip ? "" : "invisible"
+            }`}
+            style={clip ? { clipPath: clip } : undefined}
+          >
+            {TABS.map((item) => (
+              <span key={item.id} className="border-b-2 border-ink pb-3 text-sm font-medium text-ink">
+                {item.label}
+              </span>
+            ))}
+          </div>
         </div>
 
         <div role="tabpanel" id="panel-download" aria-labelledby="tab-download" hidden={tab !== "download"}>
@@ -72,7 +106,7 @@ export function Install() {
             <div className="flex flex-col gap-4">
               <a
                 href={site.download}
-                className="group flex h-12 items-center justify-between bg-ink px-4 text-[15px] font-medium text-surface transition-colors duration-150 hover:bg-black"
+                className="group flex h-12 items-center justify-between bg-ink px-4 text-[15px] font-medium text-surface press hover:bg-black"
               >
                 <span>Download Qullaq.dmg</span>
                 <span className="flex items-center gap-3 font-mono text-[11px] tracking-[0.04em] text-surface/60 uppercase">

@@ -9,7 +9,7 @@ import { Chevron } from "./icons";
  */
 export function Native() {
   return (
-    <section id="native" className="flex scroll-mt-16 flex-col gap-10 border-t border-rule px-6 py-16 md:px-12 xl:px-10 xl:py-20">
+    <section data-reveal id="native" className="flex scroll-mt-16 flex-col gap-10 border-t border-rule px-6 py-16 md:px-12 xl:px-10 xl:py-20">
       <SectionTitle
         lead={native.lead}
         rest={native.rest}

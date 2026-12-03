@@ -4,7 +4,7 @@ import { SectionTitle } from "./action-link";
 /** Each part of a meeting against where it goes; the "On your Mac" column is the dark one. */
 export function Privacy() {
   return (
-    <section id="privacy" className="flex scroll-mt-16 flex-col gap-10 border-t border-rule px-6 py-16 md:px-12 xl:px-10 xl:py-20">
+    <section data-reveal id="privacy" className="flex scroll-mt-16 flex-col gap-10 border-t border-rule px-6 py-16 md:px-12 xl:px-10 xl:py-20">
       <SectionTitle lead={privacy.lead} rest={privacy.rest} />
 
       {/* Wide: a table. Narrow: one block per row. */}

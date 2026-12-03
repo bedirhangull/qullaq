@@ -13,7 +13,7 @@ export function GitHubBand({ stats }: { stats: RepoStats | null }) {
     : [];
 
   return (
-    <section aria-label="Source on GitHub" className="grain relative isolate overflow-hidden bg-ink text-surface">
+    <section data-reveal aria-label="Source on GitHub" className="grain relative isolate overflow-hidden bg-ink text-surface">
       <div className="grid gap-10 px-6 py-16 md:px-12 lg:grid-cols-[1fr_auto] lg:items-end xl:px-8 xl:py-20">
         <div className="flex flex-col gap-6">
           <PixelEar className="h-10 w-[30px] text-[#c9b8ff]" />
@@ -46,7 +46,7 @@ export function GitHubBand({ stats }: { stats: RepoStats | null }) {
               href={repo}
               target="_blank"
               rel="noreferrer"
-              className="group inline-flex h-10 items-center gap-2 bg-surface px-4 text-sm font-medium text-ink transition-colors duration-150 hover:bg-white"
+              className="group inline-flex h-10 items-center gap-2 bg-surface px-4 text-sm font-medium text-ink press hover:bg-white"
             >
               <GitHubMark className="size-4" />
               Star on GitHub
@@ -56,7 +56,7 @@ export function GitHubBand({ stats }: { stats: RepoStats | null }) {
               href={`${repo}/issues/new`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-10 items-center border border-surface/25 px-4 text-sm font-medium text-surface transition-colors duration-150 hover:border-surface/60"
+              className="inline-flex h-10 items-center border border-surface/25 px-4 text-sm font-medium text-surface press hover:border-surface/60"
             >
               Open an issue
             </a>

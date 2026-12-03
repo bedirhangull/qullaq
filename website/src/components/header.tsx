@@ -62,7 +62,7 @@ export function Header({ stars }: { stars: number | null }) {
           </a>
           <a
             href={site.download}
-            className="group hidden h-8 items-center gap-2 bg-ink px-3 text-sm/none font-medium text-surface transition-colors duration-150 hover:bg-black active:scale-[0.98] sm:inline-flex"
+            className="group hidden h-8 items-center gap-2 bg-ink px-3 text-sm/none font-medium text-surface press hover:bg-black sm:inline-flex"
           >
             Download for Mac
             <Chevron className="size-4 transition-transform duration-100 ease-out group-hover:translate-x-0.5" />
@@ -101,7 +101,7 @@ export function Header({ stars }: { stars: number | null }) {
         </nav>
         <a
           href={site.download}
-          className="mt-6 flex h-11 items-center justify-center gap-2 bg-ink text-sm font-medium text-surface"
+          className="press mt-6 flex h-11 items-center justify-center gap-2 bg-ink text-sm font-medium text-surface"
         >
           Download for Mac
           <Chevron className="size-4" />
