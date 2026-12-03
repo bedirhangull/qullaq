@@ -136,12 +136,14 @@ struct NotchRootView: View {
     }
 
     private func updateVisibility() {
-        if isOpened || activity != .none || !viewModel.hasPhysicalNotch {
+        // Without a hardware notch the closed state is invisible: the menu bar ear stands in.
+        let closedVisible = viewModel.hasPhysicalNotch && activity != .none
+        if isOpened || closedVisible {
             isVisible = true
         } else {
             // Let the close animation finish before blending back into the hardware notch.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                if viewModel.status == .closed && activity == .none {
+                if viewModel.status == .closed && !(viewModel.hasPhysicalNotch && activity != .none) {
                     isVisible = false
                 }
             }

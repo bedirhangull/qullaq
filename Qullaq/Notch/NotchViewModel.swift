@@ -95,7 +95,7 @@ final class NotchViewModel: ObservableObject {
 
         EventMonitors.shared.mouseDown
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.handleMouseDown() }
+            .sink { [weak self] event in self?.handleMouseDown(event) }
             .store(in: &cancellables)
 
         NotchRouter.shared.requests
@@ -117,8 +117,14 @@ final class NotchViewModel: ObservableObject {
 
     // MARK: - Mouse
 
+    /// Without a hardware notch the closed panel is hidden (the menu bar item stands in), so it
+    /// takes no hover or clicks.
+    private func isPointInClosedNotch(_ location: CGPoint) -> Bool {
+        hasPhysicalNotch && geometry.isPointInNotch(location, extraWidth: closedExpansion)
+    }
+
     private func handleMouseMove(_ location: CGPoint) {
-        let inNotch = geometry.isPointInNotch(location, extraWidth: closedExpansion)
+        let inNotch = isPointInClosedNotch(location)
         let inOpened = status == .opened && geometry.isPointInOpenedPanel(location, size: openedSize)
         let hovering = inNotch || inOpened
         guard hovering != isHovering else { return }
@@ -136,7 +142,10 @@ final class NotchViewModel: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: work)
     }
 
-    private func handleMouseDown() {
+    private func handleMouseDown(_ event: NSEvent? = nil) {
+        // The menu bar item toggles the panel itself; treating its click as "outside" would
+        // close the panel and let the item's action reopen it.
+        if StatusItemController.owns(event) { return }
         let location = NSEvent.mouseLocation
         switch status {
         case .opened:
@@ -145,7 +154,7 @@ final class NotchViewModel: ObservableObject {
                 repostClick(at: location)
             }
         case .closed:
-            if geometry.isPointInNotch(location, extraWidth: closedExpansion) {
+            if isPointInClosedNotch(location) {
                 open(reason: .click)
             }
         }

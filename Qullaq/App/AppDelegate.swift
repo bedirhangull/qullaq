@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var windowManager: WindowManager?
     private var screenObserver: ScreenObserver?
+    private var statusItem: StatusItemController?
 
     var windowController: NotchWindowController? { windowManager?.windowController }
 
@@ -30,11 +31,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppEnvironment.shared.bootstrap()
 
         windowManager = WindowManager()
-        _ = windowManager?.setupNotchWindow()
+        rebuildNotchWindow()
 
         screenObserver = ScreenObserver { [weak self] in
             Task { @MainActor in
-                _ = self?.windowManager?.setupNotchWindow()
+                self?.rebuildNotchWindow()
             }
         }
     }
@@ -42,6 +43,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Recreate the panel, e.g. after the user picks another screen.
     func rebuildNotchWindow() {
         _ = windowManager?.setupNotchWindow()
+        updateStatusItem()
+    }
+
+    /// The menu bar ear exists only while the panel lives on a screen without a notch.
+    private func updateStatusItem() {
+        let needsItem = windowController.map { !$0.viewModel.hasPhysicalNotch } ?? false
+        if needsItem, statusItem == nil {
+            statusItem = StatusItemController { [weak self] in self?.toggleFromStatusItem() }
+        } else if !needsItem, let statusItem {
+            statusItem.remove()
+            self.statusItem = nil
+        }
+    }
+
+    private func toggleFromStatusItem() {
+        guard let viewModel = windowController?.viewModel else { return }
+        if viewModel.status == .opened {
+            viewModel.close()
+        } else {
+            NotchRouter.shared.open(AppEnvironment.shared.recorder.preferredContent, reason: .click)
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
