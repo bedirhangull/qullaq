@@ -24,7 +24,15 @@ final class AppEnvironment {
 
     private init() {}
 
+    /// True inside the unit-test host (the tests run inside the app).
+    static var isRunningTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
     func bootstrap() {
+        // The test host must not touch the user's sessions (loading writes recovered ones back),
+        // analyze them, or start the meeting watcher (which can auto-record).
+        guard !Self.isRunningTests else { return }
         store.load()
         calendar.refreshAuthorization()
         linear.restore()
@@ -35,5 +43,6 @@ final class AppEnvironment {
             whisper.prepareInBackground()
         }
         meetingWatcher.start()
+        recorder.recoverInterruptedSessions()
     }
 }

@@ -185,6 +185,24 @@ final class MeetingRecorder: ObservableObject {
         environment.store.update(id) { $0.segments = transcriber.segments }
     }
 
+    // MARK: - Recovery
+
+    /// At launch: sessions a quit or crash left unfinished, with speech saved, go through the normal
+    /// pipeline one after another (cleanup → analysis → Notion; Notion skips what it already has).
+    func recoverInterruptedSessions() {
+        let ids = environment.store.takeRecoveredForAnalysis()
+        guard !ids.isEmpty else { return }
+        logger.info("Recovering \(ids.count) interrupted session(s)")
+        Task {
+            for id in ids {
+                // A recording the user started meanwhile wins; the session stays "analyzing" and is
+                // picked up again at the next launch.
+                guard phase == .idle else { break }
+                await analyze(id)
+            }
+        }
+    }
+
     // MARK: - Stop
 
     func stop() {
@@ -312,9 +330,12 @@ final class MeetingRecorder: ObservableObject {
                 // Reanalysis must not forget comments already posted or issues already created.
                 $0.analysis = AnalysisCarryOver.apply(old: $0.analysis, to: analysis)
                 $0.status = .done
-                $0.errorMessage = issues.isEmpty && !self.environment.linear.isConnected
-                    ? "Linear bağlı olmadığı için görev eşleştirmesi yapılmadı."
-                    : nil
+                $0.errorMessage = InterruptedSessionRecovery.message(
+                    interrupted: $0.interruptedAt != nil,
+                    analysisNote: issues.isEmpty && !self.environment.linear.isConnected
+                        ? "Linear bağlı olmadığı için görev eşleştirmesi yapılmadı."
+                        : nil
+                )
             }
         } catch {
             logger.error("Analysis failed: \(error.localizedDescription, privacy: .public)")
