@@ -107,18 +107,20 @@ struct QTertiaryButtonStyle: ButtonStyle {
     }
 }
 
-/// A square icon button (Settings, Küçült). Press scales to 0.9.
+/// A square icon button (Settings, Küçült). Press scales to 0.9. `active` marks the screen
+/// the panel is on (header navigation): white glyph on the hover surface.
 struct QIconButtonStyle: ButtonStyle {
     var size: CGFloat = QTokens.Size.iconButton
+    var active = false
 
     func makeBody(configuration: Configuration) -> some View {
         QPressable(isPressed: configuration.isPressed, pressedScale: QTokens.Motion.pressScaleIcon) { hovering, pressed in
             configuration.label
-                .foregroundStyle(hovering || pressed ? QTokens.Text.primary : QTokens.Text.quiet)
+                .foregroundStyle(active || hovering || pressed ? QTokens.Text.primary : QTokens.Text.quiet)
                 .frame(width: size, height: size)
                 .background(
                     RoundedRectangle(cornerRadius: QTokens.Radius.m, style: .continuous)
-                        .fill(pressed ? QTokens.Fill.iconPressed : (hovering ? QTokens.Fill.iconHover : .clear))
+                        .fill(pressed ? QTokens.Fill.iconPressed : (active || hovering ? QTokens.Fill.iconHover : .clear))
                 )
         }
     }

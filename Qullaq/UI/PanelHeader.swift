@@ -106,20 +106,26 @@ struct PanelHeader: View {
         switch viewModel.content {
         case .greeting:
             EmptyView()
-        case .home:
+        case .home, .history, .session, .settings:
+            // The same three buttons on every browsing screen, so nothing jumps or disappears
+            // while moving between them; the current screen's button is marked and leads home.
             HStack(spacing: QTokens.Size.headerIconGap) {
-                iconButton(.clock, help: "Geçmiş") { viewModel.show(.history) }
-                iconButton(.sliders, help: "Ayarlar") { viewModel.show(.settings) }
+                navButton(.clock, help: "Geçmiş", screen: .history)
+                navButton(.sliders, help: "Ayarlar", screen: .settings)
                 collapseButton
             }
-        case .history, .session:
-            HStack(spacing: QTokens.Size.headerIconGap) {
-                iconButton(.sliders, help: "Ayarlar") { viewModel.show(.settings) }
-                collapseButton
-            }
-        case .live, .processing, .settings:
+        case .live, .processing:
             collapseButton
         }
+    }
+
+    private func navButton(_ icon: QIcon, help: String, screen: NotchContent) -> some View {
+        let active = viewModel.content == screen
+        return Button { viewModel.show(active ? .home : screen) } label: { icon.image(size: QTokens.Size.iconLarge) }
+            .buttonStyle(QIconButtonStyle(active: active))
+            .help(active ? "Ana sayfa" : help)
+            .accessibilityLabel(help)
+            .accessibilityAddTraits(active ? .isSelected : [])
     }
 
     private var collapseButton: some View {
