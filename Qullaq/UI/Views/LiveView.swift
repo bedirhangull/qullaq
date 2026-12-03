@@ -7,11 +7,7 @@
 //  from the bottom under a fade, and a bottom bar with echo cancellation, İptal and Bitir.
 //
 
-import os.log
 import SwiftUI
-
-// DEBUG(meeting-capture): temporary, removed with the fix.
-private let debugLogger = Logger(subsystem: "com.qullaq.app", category: "LiveView")
 
 struct LiveView: View {
     @ObservedObject var viewModel: NotchViewModel
@@ -286,7 +282,6 @@ private struct RecordingBody: View {
                     .buttonStyle(.qTertiary)
                     .focusable(false)
                 Button {
-                    debugLogger.info("DEBUG Bitir tapped")
                     recorder.stop()
                 } label: {
                     QIcon.stop.image(size: QTokens.Size.icon)

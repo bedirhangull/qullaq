@@ -215,8 +215,6 @@ final class MeetingRecorder: ObservableObject {
     // MARK: - Stop
 
     func stop() {
-        // DEBUG(meeting-capture): who ends recordings without "Auto-record: ending"?
-        logger.info("DEBUG stop() called in phase \(String(describing: self.phase), privacy: .public); caller:\n\(Thread.callStackSymbols.prefix(8).joined(separator: "\n"), privacy: .public)")
         guard phase == .recording, let transcriber, let id = currentSessionID else { return }
         autosaveTimer?.invalidate()
         phase = .finishing("Kalan ses yazıya dökülüyor…")
@@ -250,7 +248,6 @@ final class MeetingRecorder: ObservableObject {
     }
 
     func cancel() {
-        logger.info("DEBUG cancel() called; caller:\n\(Thread.callStackSymbols.prefix(8).joined(separator: "\n"), privacy: .public)")
         autosaveTimer?.invalidate()
         transcriber?.cancel()
         transcriber = nil
@@ -266,7 +263,6 @@ final class MeetingRecorder: ObservableObject {
 
     /// App is quitting: keep whatever was transcribed so far.
     func emergencyStop() {
-        logger.info("DEBUG emergencyStop() called")
         autosaveTimer?.invalidate()
         if let id = currentSessionID, let transcriber {
             let segments = transcriber.segments
@@ -505,16 +501,6 @@ final class MeetingRecorder: ObservableObject {
             }
         }
     }
-    #if DEBUG
-    /// DEBUG(meeting-capture): qullaq://debug/record?mode=meeting|room&echo=on|off|auto starts a
-    /// recording with that echo setting; qullaq://debug/stop ends it.
-    func debugRecord(mode: CaptureMode, echo: EchoCancellationMode?) {
-        if let echo { environment.settings.echoMode = echo }
-        logger.info("DEBUG record: mode=\(mode.rawValue, privacy: .public) echo=\(self.environment.settings.echoMode.rawValue, privacy: .public)")
-        start(mode: mode, event: nil)
-    }
-    #endif
-
     #if DEBUG
     /// DEBUG: shows the pipeline at `step` without a meeting (qullaq://debug/processing?step=2);
     /// step 0 hands back to idle.
