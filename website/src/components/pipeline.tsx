@@ -59,8 +59,8 @@ export function Pipeline() {
   return (
     <section id="pipeline" className="flex scroll-mt-16 flex-col gap-12 px-6 py-16 md:px-12 xl:px-10 xl:py-20">
       <SectionTitle
-        lead="Qullaq. Free to download, quiet until you need it."
-        rest="Start the meeting and forget about notes. We’ll handle everything else."
+        lead="How it works."
+        rest="Six steps from the moment a meeting starts to the comment on your issue."
       />
 
       {/* Wide: figure + list */}

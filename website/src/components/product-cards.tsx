@@ -1,49 +1,44 @@
-import type { CSSProperties } from "react";
-import { asset, productCards } from "@/lib/site";
+import { productCards } from "@/lib/site";
 import { ActionLink } from "./action-link";
-import { ArrowUpRight } from "./icons";
+import { DitherArt } from "./dither-art";
 
-/** Four products in a row on wide screens, each with its own art height; two, then one, below. */
+/** Four features, each with a live dither scene and the label it carries in the app. */
 export function ProductCards() {
   return (
-    <section id="features" aria-label="Features" className="scroll-mt-16">
-      <ul className="grid px-6 md:grid-cols-2 md:px-0 xl:grid-cols-4">
-        {productCards.map((card, index) => (
-          <li
-            key={card.title}
-            className={`flex flex-col border-rule max-md:border-t max-md:first:border-t-0 md:odd:border-r xl:border-r xl:last:border-r-0 ${
-              index > 1 ? "md:border-t xl:border-t-0" : ""
-            }`}
-          >
-            <a href={card.href} target="_blank" rel="noreferrer" className="group flex flex-1 flex-col max-md:pt-10 max-md:first:pt-0">
-              <div
-                className="grain relative isolate h-60 overflow-hidden xl:h-(--art-height)"
-                style={{ "--art-height": `${card.artHeight}px`, backgroundColor: card.tint } as CSSProperties}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={asset(card.art)}
-                  alt=""
-                  width={1024}
-                  height={1024}
-                  loading={index < 2 ? "eager" : "lazy"}
-                  decoding="async"
-                  className="absolute inset-0 size-full object-cover transition-transform duration-500 ease-(--ease-out-strong) group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-                />
+    <section id="features" aria-label="Features" className="scroll-mt-16 border-t border-rule">
+      <ul className="grid md:grid-cols-2 xl:grid-cols-4">
+        {productCards.map((card, index) => {
+          return (
+            <li
+              key={card.title}
+              className={`flex flex-col border-rule max-md:border-t max-md:first:border-t-0 md:odd:border-r xl:border-r xl:last:border-r-0 ${
+                index > 1 ? "md:border-t xl:border-t-0" : ""
+              }`}
+            >
+              <div className="flex h-10 items-center justify-between border-b border-rule px-6 font-mono text-[11px] tracking-[0.04em] text-mute uppercase md:px-8 xl:px-6">
+                <span>{String(index + 1).padStart(2, "0")}</span>
+                <span>{card.scene}</span>
               </div>
-              <div className="flex flex-col gap-2 pt-6 pb-10 md:pr-20 md:pl-8">
-                <h3 className="flex items-center gap-2 text-lg/[1.4] font-medium tracking-[-0.02em] text-ink">
-                  {card.title}
-                  <ArrowUpRight className="size-4 text-mute transition-transform duration-100 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </h3>
+              <DitherArt scene={card.scene} bg={card.tint} className="block aspect-[4/3] w-full" />
+              <div className="flex flex-1 flex-col gap-3 px-6 pt-6 pb-8 md:px-8 xl:px-6">
+                <h3 className="text-lg/[1.4] font-medium tracking-[-0.02em] text-ink">{card.title}</h3>
                 <p className="text-base/[1.5] font-medium tracking-[-0.01em] text-pretty text-mute">{card.body}</p>
+                <p className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3">
+                  <span className="inline-flex h-6 items-center gap-1.5 bg-coal px-2 text-[12px] font-medium text-white/90">
+                    {card.ui.recording ? <span className="size-1.5 rounded-full bg-[#ff453a]" /> : null}
+                    <span lang="tr">{card.ui.label}</span>
+                  </span>
+                  <span className="font-mono text-[11px] text-mute">{card.ui.meaning}</span>
+                </p>
               </div>
-            </a>
-            <div className="pb-10 md:pl-8">
-              <ActionLink href={card.href}>{card.action}</ActionLink>
-            </div>
-          </li>
-        ))}
+              <div className="px-6 pb-10 md:px-8 xl:px-6">
+                <ActionLink href={card.href}>
+                  {card.action}
+                </ActionLink>
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

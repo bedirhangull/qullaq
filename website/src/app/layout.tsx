@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Qullaq",
     description: site.description,
-    images: [asset("/art/card-transcribe.webp")],
+    images: [{ url: asset("/og.png"), width: 1200, height: 630 }],
   },
 };
 

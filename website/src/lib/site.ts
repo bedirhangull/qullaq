@@ -21,17 +21,18 @@ export const site = {
 export const nav = [
   { label: "Features", href: "#features" },
   { label: "How it works", href: "#pipeline" },
+  { label: "Privacy", href: "#privacy" },
   { label: "Install", href: "#install" },
-  { label: "Releases", href: "#releases" },
   { label: "Source", href: repo, external: true },
 ];
 
 export const sideNav = [
   { id: "pipeline", label: "How it works" },
-  { id: "install", label: "Install" },
+  { id: "after", label: "After the call" },
+  { id: "privacy", label: "Privacy" },
   { id: "native", label: "Built native" },
-  { id: "inside", label: "Inside" },
-  { id: "releases", label: "Releases" },
+  { id: "install", label: "Install" },
+  { id: "releases", label: "Changelog" },
   { id: "faq", label: "Questions" },
   { id: "source", label: "Source" },
 ];
@@ -39,62 +40,79 @@ export const sideNav = [
 export type ProductCard = {
   title: string;
   body: string;
+  /** The label this feature carries in the app (the interface is Turkish), with its English meaning. */
+  ui: { label: string; meaning: string; recording?: boolean };
   action: string;
   href: string;
-  art: string;
-  /** Background behind the art while it loads; matches the art's flat field. */
+  scene: "notch" | "whisper" | "voices" | "issues";
   tint: string;
-  /** Art height in the four-column layout, in px; uneven on purpose. */
-  artHeight: number;
 };
 
 export const productCards: ProductCard[] = [
   {
     title: "Lives in the notch",
-    body: "Blends into the hardware notch, and shows a red dot only while it listens.",
+    body: "Closed, it is part of the notch. A red dot and a waveform show only while it listens.",
+    ui: { label: "Dinliyor", meaning: "Listening", recording: true },
     action: "Download for Mac",
     href: site.download,
-    art: "/art/card-notch.webp",
+    scene: "notch",
     tint: "#2b5bff",
-    artHeight: 308,
   },
   {
-    title: "Local Whisper",
-    body: "Speech becomes text on your Mac. Audio never leaves it.",
-    action: "How it stays private",
-    href: `${repo}#privacy`,
-    art: "/art/card-transcribe.webp",
+    title: "Whisper on your Mac",
+    body: "Large v3 Turbo runs on the Neural Engine. Speech becomes text locally and the audio is never uploaded.",
+    ui: { label: "Large v3 Turbo · ~1,6 GB", meaning: "Downloaded once" },
+    action: "Where your data goes",
+    href: "#privacy",
+    scene: "whisper",
     tint: "#e2401f",
-    artHeight: 400,
   },
   {
-    title: "Both sides of the call",
-    body: "Your microphone is you, system audio is them. Or listen to the room.",
+    title: "Both sides, or the room",
+    body: "A meeting is two tracks: your mic and the system audio. For a talk across the table, it listens with the mic alone.",
+    ui: { label: "Toplantıyı dinle · Ortamı dinle", meaning: "Listen to the meeting · to the room" },
     action: "Read the docs",
     href: `${repo}#what-it-does`,
-    art: "/art/card-voices.webp",
+    scene: "voices",
     tint: "#111111",
-    artHeight: 216,
   },
   {
     title: "Context for your issues",
-    body: "Each part of the meeting, matched to the Linear issue it belongs to.",
-    action: "Connect Linear",
-    href: `${repo}#linear-login`,
-    art: "/art/card-linear.webp",
+    body: "When it ends, Claude matches what was said to your open Linear issues and drafts a comment for each one.",
+    ui: { label: "Yorum olarak ekle", meaning: "Add as comment" },
+    action: "See a meeting",
+    href: "#after",
+    scene: "issues",
     tint: "#7b8452",
-    artHeight: 330,
   },
 ];
 
-export const facts = [
-  { value: "16 kHz", label: "mono audio" },
-  { value: "Core ML", label: "on-device" },
-  { value: "0 bytes", label: "audio uploaded" },
-  { value: "macOS 15+", label: "required" },
-  { value: "M-series", label: "Apple Silicon" },
-  { value: "1 click", label: "to post" },
-];
+export const compare = {
+  lead: "Stay in the conversation.",
+  rest: "Qullaq takes the notes, finds the issues they belong to, and waits for your click.",
+  before: {
+    title: "Taking notes yourself",
+    steps: [
+      { title: "Open a doc beside the call", body: "Half the screen for the meeting, half for your notes." },
+      { title: "Type while people talk", body: "You miss what is said while you write down the last thing." },
+      { title: "Clean the notes up afterwards", body: "Turn fragments into something your team can read." },
+      { title: "Find the issues it touched", body: "Search Linear for every topic that came up." },
+      { title: "Paste into each one", body: "Copy decisions and to-dos into every issue by hand." },
+    ],
+    result: "Your attention on the doc, and the paperwork after the call.",
+  },
+  after: {
+    title: "With Qullaq",
+    steps: [
+      { title: "The notch notices the meeting", body: "A calendar event starts, or another app starts using the mic.", ui: "Toplantıyı dinle" },
+      { title: "You just talk", body: "Your mic and the other side are transcribed on your Mac as you go." },
+      { title: "End it with one button", body: "Claude reads the transcript against your open Linear issues.", ui: "Bitir ve analiz et" },
+      { title: "A draft lands on each issue", body: "Decisions, requirements, open questions, action items and quotes." },
+      { title: "You post what you want", body: "Nothing reaches Linear until you click it.", ui: "Yorum olarak ekle" },
+    ],
+    result: "Your attention on the call. One click per issue afterwards.",
+  },
+};
 
 export type FigureKind = "detect" | "capture" | "transcribe" | "chunk" | "context" | "writeback";
 
@@ -149,6 +167,21 @@ export const pipeline: PipelineStep[] = [
   },
 ];
 
+// Where each part of a meeting goes. Source: Qullaq/Meeting, Qullaq/Intelligence, Qullaq/Storage.
+export const privacy = {
+  lead: "Where your meeting goes.",
+  rest: "Audio stays on your Mac. Text goes to Claude once, when you end the session. Linear gets only what you click.",
+  columns: ["On your Mac", "Sent to Claude", "Written to Linear"],
+  rows: [
+    { item: "Audio from your mic and the call", cells: ["Transcribed, then dropped", "Never", "Never"] },
+    { item: "Transcript", cells: ["Kept with the session", "Once, at the end", "Never"] },
+    { item: "Meeting title and attendees", cells: ["From your calendar", "Yes, for context", "In the comment's source line"] },
+    { item: "Your open issues", cells: ["Fetched at the start, so Whisper can spell their titles", "Titles and summaries", "Read only"] },
+    { item: "Drafted comments and new issues", cells: ["Kept with the session", "Claude writes them", "Only when you click"] },
+  ],
+  note: "Sessions are saved as JSON and Markdown in Application Support/Qullaq/Sessions; your Claude key and Linear login live in the Keychain. Claude sees up to 50 open issues assigned to you, plus up to 50 of the other people in the meeting (on by default, off in Settings).",
+};
+
 export const native = {
   lead: "Built native for the Mac.",
   rest: "Swift, SwiftUI and Core ML, from the notch down to the audio tap.",
@@ -156,48 +189,48 @@ export const native = {
     { label: "Read the source", href: repo },
     { label: "See the architecture", href: `${repo}#architecture` },
   ],
-  columns: [
+  cells: [
     {
-      title: "Lives where you look.",
-      body: "Closed, it blends into the hardware notch. A red dot and a waveform appear only while it listens.",
+      kind: "art",
+      scene: "local",
+      tint: "#111111",
+      value: "0 bytes",
+      label: "of audio uploaded",
+      body: "WhisperKit runs Large v3 Turbo on the Neural Engine. The model downloads once; after that, transcription needs no network.",
+      href: blob("Qullaq/Transcription/WhisperEngine.swift"),
     },
     {
-      title: "Private by default.",
-      body: "Whisper runs on your Mac and no audio file is kept. Only text goes to Claude, when the session ends.",
+      kind: "text",
+      title: "A Core Audio process tap",
+      body: "Hears the other side of the call straight from macOS. No virtual audio driver to install.",
+      href: blob("Qullaq/Audio/SystemAudioCapture.swift"),
     },
     {
-      title: "Nothing without a click.",
-      body: "Qullaq drafts comments and new issues, but nothing reaches Linear until you confirm it.",
+      kind: "art",
+      scene: "tokens",
+      tint: "#2b5bff",
+      value: "1.2k",
+      label: "tokens per Claude call",
+      body: "Claude Code runs in safe mode with no tools, MCP servers or slash commands. Without that, one call loaded 650k tokens of config.",
+      href: blob("Qullaq/Integrations/Claude/ClaudeCLI.swift"),
+    },
+    {
+      kind: "text",
+      title: "Map, then reduce",
+      body: "Long meetings are split into chunks. Each chunk is matched to issues, then one pass merges the notes per issue.",
+      href: blob("Qullaq/Intelligence/TaskContextExtractor.swift"),
+    },
+    {
+      kind: "art",
+      scene: "samples",
+      tint: "#7b8452",
+      value: "16 kHz",
+      label: "mono, both tracks",
+      body: "Each track is resampled before Whisper hears it, and an energy-based voice detector cuts it where people pause.",
+      href: blob("Qullaq/Audio/AudioResampler.swift"),
     },
   ],
-};
-
-export const inside = [
-  {
-    label: "Tokens per call",
-    value: "1.2k",
-    title: "650k down to 1.2k tokens per Claude call.",
-    meta: "Claude Code, safe mode",
-    href: blob("Qullaq/Integrations/Claude/ClaudeCLI.swift"),
-    art: "/art/stat-stairs.webp",
-  },
-  {
-    label: "Audio uploaded",
-    value: "0 bytes",
-    title: "Whisper on Core ML: the whole meeting is transcribed without a network call.",
-    meta: "Local transcription",
-    href: blob("Qullaq/Transcription/WhisperEngine.swift"),
-    art: "/art/stat-chip.webp",
-  },
-  {
-    label: "Sample rate",
-    value: "16 kHz",
-    title: "Both tracks resampled to 16 kHz mono before Whisper hears them.",
-    meta: "Audio pipeline",
-    href: blob("Qullaq/Audio/AudioResampler.swift"),
-    art: "/art/stat-jump.webp",
-  },
-];
+} as const;
 
 // Mirrors `gh release list`; every build here was published by the Release workflow.
 export const releases = [
@@ -207,15 +240,61 @@ export const releases = [
   { date: "2026.12.03", title: "Qullaq 0.1.0 (build 4)", chip: "Release", channel: "main", tag: "v0.1.0-build.4" },
 ].map((release) => ({ ...release, href: `${repo}/releases/tag/${release.tag}` }));
 
-export const source = [
-  { title: "Notch panel", area: "Interface", path: "Qullaq/Notch" },
-  { title: "Audio capture", area: "Audio", path: "Qullaq/Audio" },
-  { title: "Transcription", area: "Audio", path: "Qullaq/Transcription" },
-  { title: "Issue context", area: "Intelligence", path: "Qullaq/Intelligence" },
-  { title: "Linear client", area: "Integrations", path: "Qullaq/Integrations/Linear" },
-  { title: "Claude client", area: "Integrations", path: "Qullaq/Integrations/Claude" },
-  { title: "Sessions and Keychain", area: "Storage", path: "Qullaq/Storage" },
-].map((row) => ({ ...row, href: tree(row.path) }));
+// Folders under Qullaq/, as CLAUDE.md maps them.
+export const sourceTree = [
+  {
+    path: "Qullaq/Notch",
+    title: "Notch panel",
+    body: "The window that lives in the notch: its geometry, shape, open and close, and which screen it sits on.",
+    files: ["NotchPanel.swift", "NotchWindowController.swift", "NotchViewModel.swift", "NotchGeometry.swift", "NotchShape.swift"],
+  },
+  {
+    path: "Qullaq/Audio",
+    title: "Audio capture",
+    body: "Your microphone, the system audio through a Core Audio process tap, and resampling both to 16 kHz mono.",
+    files: ["MicrophoneCapture.swift", "SystemAudioCapture.swift", "AudioResampler.swift", "MicActivityMonitor.swift"],
+  },
+  {
+    path: "Qullaq/Transcription",
+    title: "Transcription",
+    body: "Voice-activity chunks go to WhisperKit on the Neural Engine. A filter drops the phrases Whisper invents in silence.",
+    files: ["SpeechChunker.swift", "WhisperEngine.swift", "WhisperModelManager.swift", "LiveTranscriber.swift", "HallucinationFilter.swift"],
+  },
+  {
+    path: "Qullaq/Meeting",
+    title: "Meetings",
+    body: "Notices meetings from the calendar and the mic, and runs each session from listening to analysis.",
+    files: ["MeetingWatcher.swift", "MeetingRecorder.swift", "Models.swift"],
+  },
+  {
+    path: "Qullaq/Intelligence",
+    title: "Issue context",
+    body: "Splits the transcript, asks Claude for structured JSON chunk by chunk, merges it per issue, and formats the comments.",
+    files: ["TranscriptChunker.swift", "TaskContextExtractor.swift", "AnalysisSchemas.swift", "AnalysisPrompts.swift", "LinearCommentFormatter.swift"],
+  },
+  {
+    path: "Qullaq/Integrations/Claude",
+    title: "Claude",
+    body: "Calls the claude CLI in safe mode, or the Messages API with your key, and decodes the structured JSON it returns.",
+    files: ["ClaudeService.swift", "ClaudeCLI.swift", "AnthropicAPIClient.swift"],
+  },
+  {
+    path: "Qullaq/Integrations/Linear",
+    title: "Linear",
+    body: "OAuth with PKCE on a loopback port, or a personal key. Reads your open issues; writes only when you click.",
+    files: ["LinearService.swift", "LinearClient.swift", "LinearOAuth.swift"],
+  },
+  {
+    path: "Qullaq/Storage",
+    title: "Storage",
+    body: "Sessions as JSON and Markdown in Application Support, secrets in the Keychain, preferences in one settings type.",
+    files: ["SessionStore.swift", "Keychain.swift", "AppSettings.swift"],
+  },
+].map((folder) => ({
+  ...folder,
+  href: tree(folder.path),
+  files: folder.files.map((name) => ({ name, href: blob(`${folder.path}/${name}`) })),
+}));
 
 export const footer = {
   tagline: "An ear for your meetings.",
@@ -225,7 +304,7 @@ export const footer = {
       links: [
         { label: "Download", href: site.download },
         { label: "Releases", href: site.releases },
-        { label: "Privacy", href: `${repo}#privacy` },
+        { label: "Privacy", href: "#privacy" },
       ],
     },
     {
@@ -279,6 +358,10 @@ export const install = {
 };
 
 export const faq = [
+  {
+    q: "Is the app in English?",
+    a: "Not yet: its interface is in Turkish, as in the demos on this page. Transcription follows the language you pick in Settings: automatic, Turkish or English. Claude writes the analysis in the language the meeting was held in; the headings of the Linear comment are Turkish.",
+  },
   {
     q: "Does any audio leave my Mac?",
     a: "No. Whisper runs on your Mac and no audio file is kept. When a session ends, only text goes to Claude: the transcript, the meeting title and attendees, and your issues’ titles and summaries.",

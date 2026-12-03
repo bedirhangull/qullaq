@@ -1,14 +1,18 @@
+import { AfterDemo } from "@/components/after-demo";
+import { Compare } from "@/components/compare";
 import { Faq } from "@/components/faq";
-import { FactStrip } from "@/components/fact-strip";
 import { Footer } from "@/components/footer";
 import { GitHubBand } from "@/components/github-band";
 import { Header } from "@/components/header";
 import { Hero } from "@/components/hero";
 import { Install } from "@/components/install";
+import { Native } from "@/components/native";
 import { Pipeline } from "@/components/pipeline";
+import { Privacy } from "@/components/privacy";
 import { ProductCards } from "@/components/product-cards";
-import { Inside, Native, Releases, Source } from "@/components/sections";
+import { Releases } from "@/components/sections";
 import { SideNav } from "@/components/side-nav";
+import { SourceExplorer } from "@/components/source-explorer";
 import { getReleases, getRepoStats } from "@/lib/github";
 
 export default async function Home() {
@@ -21,17 +25,18 @@ export default async function Home() {
       <main className="flex-1">
         <Hero stars={stars} />
         <ProductCards />
-        <FactStrip />
+        <Compare />
         <div className="border-t border-rule xl:grid xl:grid-cols-[213px_1fr]">
           <SideNav />
           <div className="min-w-0 border-rule xl:border-l">
             <Pipeline />
-            <Install />
+            <AfterDemo />
+            <Privacy />
             <Native />
-            <Inside />
+            <Install />
             <Releases releases={releases} />
             <Faq />
-            <Source />
+            <SourceExplorer />
           </div>
         </div>
         <GitHubBand stats={stats} />

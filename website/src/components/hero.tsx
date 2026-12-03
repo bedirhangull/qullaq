@@ -17,14 +17,14 @@ export function Hero({ stars }: { stars: number | null }) {
         <div className="mt-8 flex max-w-[560px] flex-col gap-5 text-[17px]/[1.5] text-ink-soft">
           <p>
             An ear in your MacBook&rsquo;s notch. It notices when a meeting starts and transcribes it{" "}
-            <a className="text-link" href="#faq">
+            <a className="text-link" href="#privacy">
               on your Mac
             </a>
             , so the audio never leaves your machine.
           </p>
           <p>
             When the meeting ends, it relates what was said to your{" "}
-            <a className="text-link" href="#pipeline">
+            <a className="text-link" href="#after">
               Linear issues
             </a>
             , each comment ready to post with one click.
