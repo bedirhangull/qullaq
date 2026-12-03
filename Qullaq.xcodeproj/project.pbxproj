@@ -20,6 +20,7 @@
 		1270449E8009248EB452508B /* LinearCommentFormatterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75EF9D0EF8371C06FE410CDA /* LinearCommentFormatterTests.swift */; };
 		1444606772F95815327FAB35 /* NotchOpenContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E648349459A385528D90B7A5 /* NotchOpenContentTests.swift */; };
 		17192E5A2870242DFE4F554F /* QActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABB999B6AA3A8B4B2E3B33FD /* QActivity.swift */; };
+		1B24DD9EEDCA854A704FAA46 /* PanelHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47063CFB1ADBC81857BCA502 /* PanelHeader.swift */; };
 		1BA6FAD216219B6931CD93D6 /* TranscriptMerger.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1B9442DC2D4AC070A114E44 /* TranscriptMerger.swift */; };
 		1C25C0D9EEF6D3640774D52B /* OutputRouteMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 280401FA5D6F1479B21C7919 /* OutputRouteMonitor.swift */; };
 		1C269F8D5BBFF642960E1361 /* AnalysisCarryOver.swift in Sources */ = {isa = PBXBuildFile; fileRef = B64E016265411D06070A4527 /* AnalysisCarryOver.swift */; };
@@ -59,6 +60,7 @@
 		6B4B48584A7D5742AB70F40A /* SpeechChunkerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 780E431908C7A815E438770D /* SpeechChunkerTests.swift */; };
 		71553EA6A82E0E5E756FC89C /* SessionStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C724384CFFACE550DE9E7AA /* SessionStoreTests.swift */; };
 		71BF88B14501F6D373D4AFA3 /* QPixelLogo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8527235512B6BFAE37C077F5 /* QPixelLogo.swift */; };
+		7200C3F48A78CC5DAE76A37A /* PanelSizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE7F448D3C27B763E1272746 /* PanelSizeTests.swift */; };
 		74717D31537FC212323906D9 /* ScreenObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ECCA43189DC91ED854BE437 /* ScreenObserver.swift */; };
 		7509FF1A17BAD17157ED8E20 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D1852F33F69B1FD668BE4EF6 /* Assets.xcassets */; };
 		7BE75642A7C6CC9C5F72174F /* ClosedNotchState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D8697934E46035AE8A65B6E /* ClosedNotchState.swift */; };
@@ -147,6 +149,7 @@
 		3F3FC9FE26C47ED7FABEAC7C /* AudioSourceCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioSourceCapture.swift; sourceTree = "<group>"; };
 		404AC505B4662D420116EC25 /* QButtonStyles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QButtonStyles.swift; sourceTree = "<group>"; };
 		46B04AC86705ACD183BF9CB2 /* EventMonitors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventMonitors.swift; sourceTree = "<group>"; };
+		47063CFB1ADBC81857BCA502 /* PanelHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelHeader.swift; sourceTree = "<group>"; };
 		523AD65659BCBA56A2E55286 /* Qullaq.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Qullaq.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		53D62EFC7683A51B29418528 /* AppEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppEnvironment.swift; sourceTree = "<group>"; };
 		53F67D424F32BC468D3902DA /* TaskContextExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskContextExtractor.swift; sourceTree = "<group>"; };
@@ -191,6 +194,7 @@
 		B64E016265411D06070A4527 /* AnalysisCarryOver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisCarryOver.swift; sourceTree = "<group>"; };
 		BB3428F3B563419F7599ECC7 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		BD1000001D57CA0DB98C9A91 /* LegacySessionFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacySessionFixture.swift; sourceTree = "<group>"; };
+		BE7F448D3C27B763E1272746 /* PanelSizeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelSizeTests.swift; sourceTree = "<group>"; };
 		C1531786D270CCE35BD542AB /* TranscriptCleanerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptCleanerTests.swift; sourceTree = "<group>"; };
 		C3B16553A36D4E95E3F60268 /* WhisperEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhisperEngine.swift; sourceTree = "<group>"; };
 		C3E40C6EE7ADF82C45D33A0C /* ClosedNotchDebug.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClosedNotchDebug.swift; sourceTree = "<group>"; };
@@ -308,6 +312,7 @@
 				91A5CBE90A65811E989CFBBA /* NotionClientTests.swift */,
 				D7364807D9835AFBE656D0E3 /* NotionStub.swift */,
 				A9F9CD01AC3A3C24D049FE9A /* NotionTaskSyncTests.swift */,
+				BE7F448D3C27B763E1272746 /* PanelSizeTests.swift */,
 				5C724384CFFACE550DE9E7AA /* SessionStoreTests.swift */,
 				780E431908C7A815E438770D /* SpeechChunkerTests.swift */,
 				F9E449D8E563EDEE1DD50908 /* StatusItemTests.swift */,
@@ -420,6 +425,7 @@
 				59391CA027D98C99563A4A63 /* Views */,
 				2689440A4643F07C445C829E /* ClosedNotchView.swift */,
 				939F69F4B9E005635005323D /* NotchRootView.swift */,
+				47063CFB1ADBC81857BCA502 /* PanelHeader.swift */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -678,6 +684,7 @@
 				9957AFE0C6EB764894DC648F /* NotionTaskSync.swift in Sources */,
 				9B027A0E514D52E4DD63152D /* OutputRoute.swift in Sources */,
 				1C25C0D9EEF6D3640774D52B /* OutputRouteMonitor.swift in Sources */,
+				1B24DD9EEDCA854A704FAA46 /* PanelHeader.swift in Sources */,
 				AF130B09528C24336AE8C08E /* ProcessRunner.swift in Sources */,
 				29E9F4E1ADFD79A6666E3AC3 /* ProcessingView.swift in Sources */,
 				17192E5A2870242DFE4F554F /* QActivity.swift in Sources */,
@@ -728,6 +735,7 @@
 				64B5017AD925DF15EBF2D118 /* NotionClientTests.swift in Sources */,
 				579A9DAD48ACEB23543D6EA9 /* NotionStub.swift in Sources */,
 				9AC8435FF3E78E472D762C25 /* NotionTaskSyncTests.swift in Sources */,
+				7200C3F48A78CC5DAE76A37A /* PanelSizeTests.swift in Sources */,
 				71553EA6A82E0E5E756FC89C /* SessionStoreTests.swift in Sources */,
 				6B4B48584A7D5742AB70F40A /* SpeechChunkerTests.swift in Sources */,
 				CE8A41FEFD98DD19D4E458AC /* StatusItemTests.swift in Sources */,

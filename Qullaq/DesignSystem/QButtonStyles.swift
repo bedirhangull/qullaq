@@ -124,6 +124,25 @@ struct QIconButtonStyle: ButtonStyle {
     }
 }
 
+/// The header's back link ("‹ Geçmiş"): 26 pt, chevron + 12 pt medium label in secondary
+/// white; hover adds a faint surface and brightens the label, press scales to .96.
+struct QBackButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        QPressable(isPressed: configuration.isPressed, pressedScale: QTokens.Motion.pressScaleSmall) { hovering, _ in
+            HStack(spacing: QTokens.Size.backButtonGap) { configuration.label }
+                .qText(QTokens.Typography.calloutMedium)
+                .foregroundStyle(hovering ? QTokens.Text.primary : QTokens.Text.secondary)
+                .padding(.leading, QTokens.Size.backButtonLeading)
+                .padding(.trailing, QTokens.Size.buttonPaddingMini)
+                .frame(height: QTokens.Size.buttonHeightSmall)
+                .background(
+                    RoundedRectangle(cornerRadius: QTokens.Radius.m, style: .continuous)
+                        .fill(hovering ? QTokens.Fill.secondary : .clear)
+                )
+        }
+    }
+}
+
 /// A full-width list row (history, settings rows that open something).
 struct QRowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -196,6 +215,10 @@ extension ButtonStyle where Self == QTertiaryButtonStyle {
 
 extension ButtonStyle where Self == QIconButtonStyle {
     static var qIcon: QIconButtonStyle { QIconButtonStyle() }
+}
+
+extension ButtonStyle where Self == QBackButtonStyle {
+    static var qBack: QBackButtonStyle { QBackButtonStyle() }
 }
 
 extension ButtonStyle where Self == QRowButtonStyle {

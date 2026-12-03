@@ -234,20 +234,23 @@ struct NotchRootView: View {
 
     private var openedLayout: some View {
         let size = viewModel.openedSize
+        let header = hardwareSize.height
+        let top = viewModel.content == .greeting ? QTokens.Panel.welcomeContentTop : QTokens.Panel.contentTop
+        let bottom = QTokens.Panel.contentBottom
         let inset = QTokens.Panel.contentInset
         return VStack(alignment: .leading, spacing: 0) {
-            OpenedHeader(viewModel: viewModel)
-                .frame(height: hardwareSize.height)
+            PanelHeader(viewModel: viewModel)
+                .frame(height: header)
 
             ZStack(alignment: .top) {
                 contentView
                     .id(viewModel.content)
                     .transition(swapTransition)
             }
-            .frame(width: size.width - 2 * inset, height: size.height - hardwareSize.height - QTokens.Space.m - QTokens.Space.l, alignment: .top)
-            .padding(.top, QTokens.Space.m)
+            .frame(width: size.width - 2 * inset, height: max(0, size.height - header - top - bottom), alignment: .top)
+            .padding(.horizontal, inset)
+            .padding(.top, top)
         }
-        .padding(.horizontal, inset)
         .frame(width: size.width, height: size.height, alignment: .top)
     }
 
@@ -275,52 +278,5 @@ private struct Materialize: ViewModifier {
             .blur(radius: (1 - progress) * QTokens.Motion.contentBlur)
             .scaleEffect(1 - (1 - progress) * (1 - QTokens.Motion.contentScale), anchor: .top)
             .offset(y: (1 - progress) * QTokens.Motion.contentOffset)
-    }
-}
-
-// MARK: - Opened header
-
-private struct OpenedHeader: View {
-    @ObservedObject var viewModel: NotchViewModel
-    @ObservedObject private var recorder = AppEnvironment.shared.recorder
-
-    var body: some View {
-        HStack(spacing: 8) {
-            QPixelLogo(size: QTokens.Size.logoNotch)
-            statusChip
-                .transition(.opacity.animation(Q.enter))
-            Spacer()
-            IconButton(systemName: "house", active: viewModel.content == .home, help: "Ana sayfa") {
-                viewModel.show(recorder.isBusy ? recorder.preferredContent : .home)
-            }
-            IconButton(systemName: "clock", active: viewModel.content == .history, help: "Geçmiş") {
-                viewModel.show(.history)
-            }
-            IconButton(systemName: "gearshape", active: viewModel.content == .settings, help: "Ayarlar") {
-                viewModel.show(viewModel.content == .settings ? .home : .settings)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var statusChip: some View {
-        switch recorder.phase {
-        case .recording:
-            // Doubles as the way back to the live screen.
-            Button {
-                viewModel.show(.live)
-            } label: {
-                HStack(spacing: 6) {
-                    RecordingDot(size: 6)
-                    Text("Dinliyor")
-                }
-            }
-            .buttonStyle(SecondaryButtonStyle(compact: true))
-            .help("Canlı transkripte git")
-        case .preparing: Chip(text: "Hazırlanıyor")
-        case .finishing, .analyzing: Chip(text: "Analiz ediliyor", dot: Q.accent)
-        case .failed: Chip(text: "Hata", dot: Q.warning)
-        case .idle: EmptyView()
-        }
     }
 }
