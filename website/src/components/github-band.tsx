@@ -49,7 +49,7 @@ export function GitHubBand({ stats }: { stats: RepoStats | null }) {
               className="group inline-flex h-10 items-center gap-2 bg-surface px-4 text-sm font-medium text-ink press hover:bg-white"
             >
               <GitHubMark className="size-4" />
-              Star on GitHub
+              Browse on GitHub
               <Chevron className="size-4 transition-transform duration-100 ease-out group-hover:translate-x-0.5" />
             </a>
             <a

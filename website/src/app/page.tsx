@@ -13,7 +13,6 @@ import { ProductCards } from "@/components/product-cards";
 import { Reveal } from "@/components/reveal";
 import { Releases } from "@/components/sections";
 import { SideNav } from "@/components/side-nav";
-import { SourceExplorer } from "@/components/source-explorer";
 import { getReleases, getRepoStats } from "@/lib/github";
 
 export default async function Home() {
@@ -37,7 +36,6 @@ export default async function Home() {
             <Install />
             <Releases releases={releases} />
             <Faq />
-            <SourceExplorer />
           </div>
         </div>
         <GitHubBand stats={stats} />

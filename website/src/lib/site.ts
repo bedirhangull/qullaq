@@ -34,7 +34,6 @@ export const sideNav = [
   { id: "install", label: "Install" },
   { id: "releases", label: "Changelog" },
   { id: "faq", label: "Questions" },
-  { id: "source", label: "Source" },
 ];
 
 export type ProductCard = {
@@ -239,62 +238,6 @@ export const releases = [
   { date: "2026.12.03", title: "Qullaq 0.1.0 (build 6)", chip: "Release", channel: "main", tag: "v0.1.0-build.6" },
   { date: "2026.12.03", title: "Qullaq 0.1.0 (build 4)", chip: "Release", channel: "main", tag: "v0.1.0-build.4" },
 ].map((release) => ({ ...release, href: `${repo}/releases/tag/${release.tag}` }));
-
-// Folders under Qullaq/, as CLAUDE.md maps them.
-export const sourceTree = [
-  {
-    path: "Qullaq/Notch",
-    title: "Notch panel",
-    body: "The window that lives in the notch: its geometry, shape, open and close, and which screen it sits on.",
-    files: ["NotchPanel.swift", "NotchWindowController.swift", "NotchViewModel.swift", "NotchGeometry.swift", "NotchShape.swift"],
-  },
-  {
-    path: "Qullaq/Audio",
-    title: "Audio capture",
-    body: "Your microphone, the system audio through a Core Audio process tap, and resampling both to 16 kHz mono.",
-    files: ["MicrophoneCapture.swift", "SystemAudioCapture.swift", "AudioResampler.swift", "MicActivityMonitor.swift"],
-  },
-  {
-    path: "Qullaq/Transcription",
-    title: "Transcription",
-    body: "Voice-activity chunks go to WhisperKit on the Neural Engine. A filter drops the phrases Whisper invents in silence.",
-    files: ["SpeechChunker.swift", "WhisperEngine.swift", "WhisperModelManager.swift", "LiveTranscriber.swift", "HallucinationFilter.swift"],
-  },
-  {
-    path: "Qullaq/Meeting",
-    title: "Meetings",
-    body: "Notices meetings from the calendar and the mic, and runs each session from listening to analysis.",
-    files: ["MeetingWatcher.swift", "MeetingRecorder.swift", "Models.swift"],
-  },
-  {
-    path: "Qullaq/Intelligence",
-    title: "Issue context",
-    body: "Splits the transcript, asks Claude for structured JSON chunk by chunk, merges it per issue, and formats the comments.",
-    files: ["TranscriptChunker.swift", "TaskContextExtractor.swift", "AnalysisSchemas.swift", "AnalysisPrompts.swift", "LinearCommentFormatter.swift"],
-  },
-  {
-    path: "Qullaq/Integrations/Claude",
-    title: "Claude",
-    body: "Calls the claude CLI in safe mode, or the Messages API with your key, and decodes the structured JSON it returns.",
-    files: ["ClaudeService.swift", "ClaudeCLI.swift", "AnthropicAPIClient.swift"],
-  },
-  {
-    path: "Qullaq/Integrations/Linear",
-    title: "Linear",
-    body: "OAuth with PKCE on a loopback port, or a personal key. Reads your open issues; writes only when you click.",
-    files: ["LinearService.swift", "LinearClient.swift", "LinearOAuth.swift"],
-  },
-  {
-    path: "Qullaq/Storage",
-    title: "Storage",
-    body: "Sessions as JSON and Markdown in Application Support, secrets in the Keychain, preferences in one settings type.",
-    files: ["SessionStore.swift", "Keychain.swift", "AppSettings.swift"],
-  },
-].map((folder) => ({
-  ...folder,
-  href: tree(folder.path),
-  files: folder.files.map((name) => ({ name, href: blob(`${folder.path}/${name}`) })),
-}));
 
 export const footer = {
   tagline: "An ear for your meetings.",
