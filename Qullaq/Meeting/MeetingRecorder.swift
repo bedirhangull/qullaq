@@ -48,6 +48,14 @@ final class MeetingRecorder: ObservableObject {
 
     var isRecording: Bool { phase == .recording }
 
+    /// While a recording starts or runs, the notch panel takes no keyboard focus or keys.
+    var blocksPanelKeyboard: Bool {
+        switch phase {
+        case .preparing, .recording: return true
+        default: return false
+        }
+    }
+
     var isBusy: Bool {
         switch phase {
         case .idle, .failed: return false

@@ -55,6 +55,7 @@ final class NotchWindowController: NSWindowController {
         )
 
         let panel = NotchPanel(contentRect: windowFrame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.keyboardBlocked = { AppEnvironment.shared.recorder.blocksPanelKeyboard }
         super.init(window: panel)
 
         let hostingView = PassThroughHostingView(rootView: NotchRootView(viewModel: viewModel))

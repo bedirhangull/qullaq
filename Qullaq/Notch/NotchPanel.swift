@@ -7,8 +7,20 @@
 //
 
 import AppKit
+import os.log
+
+private let logger = Logger(subsystem: "com.qullaq.app", category: "Notch")
 
 final class NotchPanel: NSPanel {
+    /// True while a recording is starting or running: the panel then never becomes key and drops
+    /// every key event, so Space / Return typed while the user works elsewhere can't press "Bitir".
+    var keyboardBlocked: () -> Bool = { false }
+
+    /// Whether `sendEvent` drops this event instead of handing it to the panel's controls.
+    static func swallows(_ type: NSEvent.EventType, keyboardBlocked: Bool) -> Bool {
+        keyboardBlocked && [.keyDown, .keyUp, .flagsChanged].contains(type)
+    }
+
     override init(
         contentRect: NSRect,
         styleMask style: NSWindow.StyleMask,
@@ -39,10 +51,16 @@ final class NotchPanel: NSPanel {
         acceptsMouseMovedEvents = false
     }
 
-    override var canBecomeKey: Bool { true }
+    override var canBecomeKey: Bool { !keyboardBlocked() }
     override var canBecomeMain: Bool { false }
 
     override func sendEvent(_ event: NSEvent) {
+        if Self.swallows(event.type, keyboardBlocked: keyboardBlocked()) {
+            if event.type == .keyDown {
+                logger.info("Key \(event.keyCode) dropped: recording, the panel takes no keyboard")
+            }
+            return
+        }
         let isClick = [.leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp].contains(event.type)
         if isClick, let contentView, contentView.hitTest(event.locationInWindow) == nil {
             // Nothing of ours under the cursor: hand the click to whatever is behind.
