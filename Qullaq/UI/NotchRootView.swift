@@ -29,7 +29,7 @@ struct NotchRootView: View {
         #if DEBUG
         if let forced = debug.forced { return forced }
         #endif
-        return ClosedNotchState.resolve(phase: recorder.phase, hasPrompt: watcher.prompt != nil || watcher.autoStart != nil, done: doneSummary)
+        return ClosedNotchState.resolve(phase: recorder.phase, pipelineStep: recorder.pipeline?.step, hasPrompt: watcher.prompt != nil || watcher.autoStart != nil, done: doneSummary)
     }
 
     private var doneSummary: ClosedNotchState.DoneSummary? {

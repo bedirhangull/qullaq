@@ -20,32 +20,24 @@ final class ClosedNotchStateTests: XCTestCase {
     }
 
     func testResolveFromRecorderPhase() {
-        XCTAssertEqual(ClosedNotchState.resolve(phase: .idle, hasPrompt: false, done: nil), .idle)
-        XCTAssertEqual(ClosedNotchState.resolve(phase: .idle, hasPrompt: true, done: nil), .detected)
-        XCTAssertEqual(ClosedNotchState.resolve(phase: .idle, hasPrompt: false, done: summary), .done(summary))
-        XCTAssertEqual(ClosedNotchState.resolve(phase: .idle, hasPrompt: true, done: summary), .detected, "a new meeting wins")
-        XCTAssertEqual(ClosedNotchState.resolve(phase: .preparing("Whisper hazırlanıyor…"), hasPrompt: false, done: nil), .processing(step: nil))
-        XCTAssertEqual(ClosedNotchState.resolve(phase: .recording, hasPrompt: true, done: summary), .recording)
-        XCTAssertEqual(ClosedNotchState.resolve(phase: .finishing("Kalan ses yazıya dökülüyor…"), hasPrompt: false, done: nil), .processing(step: 1))
-        XCTAssertEqual(ClosedNotchState.resolve(phase: .failed("Mikrofon izni yok"), hasPrompt: true, done: summary), .failed)
+        func resolve(_ phase: MeetingRecorder.Phase, step: PipelineProgress.Step? = nil, prompt: Bool = false,
+                     done: ClosedNotchState.DoneSummary? = nil) -> ClosedNotchState {
+            ClosedNotchState.resolve(phase: phase, pipelineStep: step, hasPrompt: prompt, done: done)
+        }
+        XCTAssertEqual(resolve(.idle), .idle)
+        XCTAssertEqual(resolve(.idle, prompt: true), .detected)
+        XCTAssertEqual(resolve(.idle, done: summary), .done(summary))
+        XCTAssertEqual(resolve(.idle, prompt: true, done: summary), .detected, "a new meeting wins")
+        XCTAssertEqual(resolve(.preparing("Whisper hazırlanıyor…")), .processing(step: nil))
+        XCTAssertEqual(resolve(.recording, prompt: true, done: summary), .recording)
+        XCTAssertEqual(resolve(.failed("Mikrofon izni yok"), prompt: true, done: summary), .failed)
     }
 
-    func testProcessingStepFollowsTheRecorderMessages() {
-        func step(_ message: String) -> Int? { ClosedNotchState.processingStep(for: .analyzing(message)) }
-        // Step 1: transcript.
-        XCTAssertEqual(step("Claude bağlantısı kontrol ediliyor…"), 1)
-        XCTAssertEqual(step("Linear görevlerin alınıyor…"), 1)
-        XCTAssertEqual(step("Metin düzeltiliyor…"), 1)
-        XCTAssertEqual(step("Metin düzeltiliyor (2/4)…"), 1)
-        // Step 2: tasks (TaskContextExtractor progress).
-        XCTAssertEqual(step("Claude toplantıyı okuyor…"), 2)
-        XCTAssertEqual(step("Metin 3 parçaya bölündü"), 2)
-        XCTAssertEqual(step("Claude parça 1/3'ü okuyor…"), 2)
-        XCTAssertEqual(step("Claude 2/3 parçayı okudu"), 2)
-        XCTAssertEqual(step("Bağlam birleştiriliyor…"), 2)
-        // Step 3: Notion.
-        XCTAssertEqual(step("Notion'a gönderiliyor…"), 3)
-        XCTAssertNil(ClosedNotchState.processingStep(for: .recording))
+    func testProcessingStepComesFromThePipeline() {
+        // The step is the recorder's pipeline step, whatever its progress message says.
+        XCTAssertEqual(ClosedNotchState.resolve(phase: .finishing("…"), pipelineStep: nil, hasPrompt: false, done: nil), .processing(step: 1))
+        XCTAssertEqual(ClosedNotchState.resolve(phase: .analyzing("Metin düzeltiliyor…"), pipelineStep: .tasks, hasPrompt: false, done: nil), .processing(step: 2))
+        XCTAssertEqual(ClosedNotchState.resolve(phase: .analyzing("x"), pipelineStep: .notion, hasPrompt: false, done: nil), .processing(step: 3))
     }
 
     func testKindIgnoresValues() {

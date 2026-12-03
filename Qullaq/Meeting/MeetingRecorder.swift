@@ -27,6 +27,8 @@ final class MeetingRecorder: ObservableObject {
     }
 
     @Published private(set) var phase: Phase = .idle
+    /// The post-meeting pipeline's step and counters while finishing / analyzing; nil otherwise.
+    @Published private(set) var pipeline: PipelineProgress?
     @Published private(set) var currentSessionID: UUID?
     @Published private(set) var transcriber: LiveTranscriber?
     /// Finished session the user has not opened yet (drives the ✓ in the closed notch).
@@ -189,6 +191,7 @@ final class MeetingRecorder: ObservableObject {
         guard phase == .recording, let transcriber, let id = currentSessionID else { return }
         autosaveTimer?.invalidate()
         phase = .finishing("Kalan ses yazıya dökülüyor…")
+        pipeline = PipelineProgress(startedAt: Date())
         NotchRouter.shared.open(.processing, reason: .click)
         environment.store.update(id) {
             $0.endedAt = Date()
@@ -227,6 +230,7 @@ final class MeetingRecorder: ObservableObject {
         }
         currentSessionID = nil
         phase = .idle
+        pipeline = nil
         NotchRouter.shared.open(.home, reason: .click)
     }
 
@@ -261,6 +265,7 @@ final class MeetingRecorder: ObservableObject {
     private func analyze(_ id: UUID) async {
         guard environment.store.session(id) != nil else { return }
         currentSessionID = id
+        if pipeline == nil { pipeline = PipelineProgress(startedAt: Date()) }
 
         phase = .analyzing("Claude bağlantısı kontrol ediliyor…")
         await environment.claude.refreshStatus()
@@ -290,6 +295,7 @@ final class MeetingRecorder: ObservableObject {
         if let pending = environment.store.session(id), pending.cleanup == nil, !pending.segments.isEmpty {
             await cleanTranscript(id, issues: issues)
         }
+        pipeline?.finishTranscript(at: Date())
         guard let session = environment.store.session(id) else { return }
 
         do {
@@ -317,6 +323,10 @@ final class MeetingRecorder: ObservableObject {
                 $0.errorMessage = "Analiz başarısız: \(error.localizedDescription)"
             }
         }
+        let tasks = environment.store.session(id)?.analysis?.tasks ?? []
+        let unsent = tasks.filter { $0.notionPageID == nil }.count
+        let willSend = environment.settings.notionAutoSend && environment.notion.isConfigured && unsent > 0
+        pipeline?.finishTasks(count: tasks.count, notionTotal: willSend ? unsent : nil)
         if environment.settings.notionAutoSend, environment.notion.isConfigured {
             await syncToNotion(id)
         }
@@ -347,6 +357,7 @@ final class MeetingRecorder: ObservableObject {
             let sync = NotionTaskSync(client: try environment.notion.makeClient(), databaseID: environment.settings.notionDatabaseID)
             guard !environment.settings.notionDatabaseID.isEmpty else { throw NotionError.missingDatabase }
             let created = try await sync.send(tasks, session: session) { [weak self] title, page in
+                self?.pipeline?.notionPageCreated()
                 self?.environment.store.update(id) { session in
                     guard let index = session.analysis?.tasks?.firstIndex(where: { $0.title == title }) else { return }
                     session.analysis?.tasks?[index].notionPageID = page.id
@@ -355,6 +366,7 @@ final class MeetingRecorder: ObservableObject {
                 }
             }
             environment.store.update(id) { $0.notionError = nil }
+            pipeline?.finishNotion()
             logger.info("Notion: \(created) pages created")
         } catch {
             logger.error("Notion send failed: \(error.localizedDescription, privacy: .public)")
@@ -400,6 +412,7 @@ final class MeetingRecorder: ObservableObject {
 
     private func finish(_ id: UUID) {
         phase = .idle
+        pipeline = nil
         currentSessionID = nil
         unseenSessionID = id
         NotchRouter.shared.open(.session(id), reason: .notification)
