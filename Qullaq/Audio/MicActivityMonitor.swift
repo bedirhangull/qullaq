@@ -132,12 +132,19 @@ final class MicActivityMonitor: ObservableObject {
             let bundleID = (try? AudioHW.readString(process, kAudioProcessPropertyBundleID)) ?? ""
             if !bundleID.isEmpty, bundleID == excludingBundleID || bundleID.hasPrefix(excludingBundleID + ".") { continue }
             if MeetingApps.isSystemSpeechService(bundleID) { continue }
+            if MeetingApps.isSystemDaemon(bundleID: bundleID, executablePath: executablePath(pid: pid)) { continue }
             let app = InputApp(name: appName(pid: pid, bundleID: bundleID), bundleID: bundleID, pid: pid)
             if !apps.contains(app) {
                 apps.append(app)
             }
         }
         return apps.sorted { ($0.name, $0.pid) < ($1.name, $1.pid) }
+    }
+
+    nonisolated static func executablePath(pid: pid_t) -> String? {
+        var buffer = [CChar](repeating: 0, count: 4096)
+        guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 else { return nil }
+        return String(cString: buffer)
     }
 
     /// Resolves helper processes ("com.google.Chrome.helper") to their app's name ("Google Chrome").

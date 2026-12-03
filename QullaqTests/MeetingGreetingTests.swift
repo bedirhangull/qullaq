@@ -103,4 +103,12 @@ final class MeetingGreetingTests: XCTestCase {
         XCTAssertFalse(MeetingApps.isSystemSpeechService("com.apple.FaceTime"))
         XCTAssertFalse(MeetingApps.isSystemSpeechService("us.zoom.xos"))
     }
+
+    func testSystemDaemonsWithoutBundleIDAreNotMicUsers() {
+        XCTAssertTrue(MeetingApps.isSystemDaemon(bundleID: "", executablePath: "/usr/libexec/historicalaudiod"))
+        XCTAssertTrue(MeetingApps.isSystemDaemon(bundleID: "", executablePath: "/System/Library/PrivateFrameworks/X.framework/x"))
+        XCTAssertFalse(MeetingApps.isSystemDaemon(bundleID: "", executablePath: "/opt/homebrew/bin/ffmpeg"), "a command-line recorder counts")
+        XCTAssertFalse(MeetingApps.isSystemDaemon(bundleID: "", executablePath: nil))
+        XCTAssertFalse(MeetingApps.isSystemDaemon(bundleID: "us.zoom.xos", executablePath: "/System/Library/x"), "only processes without a bundle ID")
+    }
 }
