@@ -277,11 +277,14 @@ private struct RecordingBody: View {
                     .foregroundStyle(QTokens.Text.muted)
                 Button("Sil") { recorder.cancel() }
                     .buttonStyle(.qDanger)
+                    .focusable(false)
                 Button("Vazgeç") { confirmCancel = false }
                     .buttonStyle(.qTertiary)
+                    .focusable(false)
             } else {
                 Button("İptal") { confirmCancel = true }
                     .buttonStyle(.qTertiary)
+                    .focusable(false)
                 Button {
                     debugLogger.info("DEBUG Bitir tapped")
                     recorder.stop()
@@ -292,6 +295,7 @@ private struct RecordingBody: View {
                 // No Return shortcut: the panel can be key while the user types elsewhere, and a
                 // stray Return must not end the recording.
                 .buttonStyle(QPrimaryButtonStyle(horizontalPadding: QTokens.Size.buttonPaddingWide))
+                .focusable(false)
             }
         }
         .frame(height: QTokens.Size.liveBottomBar)

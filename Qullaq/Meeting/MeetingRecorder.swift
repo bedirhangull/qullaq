@@ -86,6 +86,7 @@ final class MeetingRecorder: ObservableObject {
         environment.meetingWatcher.dismiss()
         phase = .preparing("Mikrofon izni kontrol ediliyor…")
         NotchRouter.shared.open(.live, reason: .click)
+        NotchRouter.shared.releaseFocus()
 
         Task {
             do {
