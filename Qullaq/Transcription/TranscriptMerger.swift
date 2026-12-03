@@ -17,6 +17,15 @@ enum TranscriptMerger {
     static let echoContainment = 0.6
     /// Shorter microphone segments ("evet", "tamam") are kept: both people say these.
     static let echoMinWords = 3
+    /// Fuzzy match: share of the mic segment's character trigrams (Turkish-folded, words joined
+    /// without spaces) found in the other side's speech. Whisper writes the same audio differently
+    /// on the two lanes ("Üç DS" / "3DS", "iOS'ta" / "iOS da", "üretebildim" / "ürettim"), which
+    /// pushes word containment down to 0.43–0.55 for a real echo; trigrams stay at 0.80–0.81.
+    /// Different sentences on the same topic, and short replies, stay at or below 0.42 (fixtures in
+    /// TranscriptMergerTests), so 0.6 leaves about 0.2 on both sides.
+    static let echoTrigramContainment = 0.6
+    /// The fuzzy match needs this many letters, so short replies never match by accident.
+    static let echoMinLetters = 12
 
     /// Echo removal followed by time ordering. Idempotent.
     static func merge(_ segments: [TranscriptSegment]) -> [TranscriptSegment] {
@@ -59,8 +68,39 @@ enum TranscriptMerger {
                 index += 1
             }
             guard !nearby.isEmpty else { return true }
-            return containment(of: mine, in: nearby) < echoContainment
+            return !isEcho(mine, of: nearby)
         }
+    }
+
+    /// Word containment (exact repeats) or trigram containment (the same sentence written
+    /// differently by Whisper) against the other side's speech from around the same time.
+    static func isEcho(_ mine: [String], of nearby: [String]) -> Bool {
+        if containment(of: mine, in: nearby) >= echoContainment { return true }
+        guard mine.joined().count >= echoMinLetters else { return false }
+        return trigramContainment(of: mine, in: nearby) >= echoTrigramContainment
+    }
+
+    /// Share of `words`' character trigrams found in `pool`'s, counting repeats. Both sides are
+    /// joined without spaces first, so suffixes Whisper splits off or attaches still match.
+    static func trigramContainment(of words: [String], in pool: [String]) -> Double {
+        let mine = trigrams(words.joined())
+        guard !mine.isEmpty else { return 0 }
+        var available: [String: Int] = [:]
+        for gram in trigrams(pool.joined()) { available[gram, default: 0] += 1 }
+        var hits = 0
+        for gram in mine {
+            if let count = available[gram], count > 0 {
+                hits += 1
+                available[gram] = count - 1
+            }
+        }
+        return Double(hits) / Double(mine.count)
+    }
+
+    static func trigrams(_ text: String) -> [String] {
+        let characters = Array(text)
+        guard characters.count >= 3 else { return [] }
+        return (0...(characters.count - 3)).map { String(characters[$0..<($0 + 3)]) }
     }
 
     /// Share of `words` found in `pool`, counting repeats (multiset intersection).
