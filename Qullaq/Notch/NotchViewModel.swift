@@ -27,6 +27,8 @@ enum NotchOpenReason: Equatable {
 enum NotchContent: Hashable {
     /// "Selam 👋" card when a meeting or the microphone is detected.
     case greeting
+    /// Auto-record countdown for a calendar meeting that just started.
+    case autoStart
     case home
     /// Setup checklist: Claude, Whisper, calendar, Linear, Notion.
     case setup
@@ -85,6 +87,7 @@ final class NotchViewModel: ObservableObject {
     static func panelSize(for content: NotchContent) -> CGSize {
         switch content {
         case .greeting:   return QTokens.Panel.welcome
+        case .autoStart:  return QTokens.Panel.autoStart
         case .home:       return QTokens.Panel.home
         case .setup:      return QTokens.Panel.setup
         case .live:       return QTokens.Panel.live

@@ -37,7 +37,7 @@ struct PanelHeader: View {
     @ViewBuilder
     private var leading: some View {
         switch viewModel.content {
-        case .greeting:
+        case .greeting, .autoStart:
             EmptyView()
         case .live:
             activity(live: true)
@@ -104,7 +104,7 @@ struct PanelHeader: View {
     @ViewBuilder
     private var trailing: some View {
         switch viewModel.content {
-        case .greeting:
+        case .greeting, .autoStart:
             EmptyView()
         case .home, .history, .session, .settings, .setup:
             // The same three buttons on every browsing screen, so nothing jumps or disappears

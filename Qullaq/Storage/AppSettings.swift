@@ -53,6 +53,9 @@ final class AppSettings: ObservableObject {
     @Published var openOnHover: Bool { didSet { defaults.set(openOnHover, forKey: "openOnHover") } }
     /// Pop the notch when a calendar meeting starts or another app grabs the microphone.
     @Published var autoPromptOnMeeting: Bool { didSet { defaults.set(autoPromptOnMeeting, forKey: "autoPromptOnMeeting") } }
+    /// Record calendar meetings on their own after a short countdown (on by default, also for
+    /// existing users: the key is only registered, never migrated).
+    @Published var autoRecordCalendarMeetings: Bool { didSet { defaults.set(autoRecordCalendarMeetings, forKey: "autoRecordCalendarMeetings") } }
     /// Apple voice processing on the microphone (removes speaker echo; may lower other apps' volume).
     /// `.auto` turns it on for speakers and off for headphones.
     @Published var echoMode: EchoCancellationMode { didSet { defaults.set(echoMode.rawValue, forKey: "echoMode") } }
@@ -80,6 +83,7 @@ final class AppSettings: ObservableObject {
             "includeAttendeeIssues": true,
             "openOnHover": true,
             "autoPromptOnMeeting": true,
+            "autoRecordCalendarMeetings": true,
             "preloadWhisperOnLaunch": false,
             "myName": "Ben",
         ])
@@ -97,6 +101,7 @@ final class AppSettings: ObservableObject {
         includeAttendeeIssues = defaults.bool(forKey: "includeAttendeeIssues")
         openOnHover = defaults.bool(forKey: "openOnHover")
         autoPromptOnMeeting = defaults.bool(forKey: "autoPromptOnMeeting")
+        autoRecordCalendarMeetings = defaults.bool(forKey: "autoRecordCalendarMeetings")
         echoMode = Self.migratedEchoMode(defaults)
         preloadWhisperOnLaunch = defaults.bool(forKey: "preloadWhisperOnLaunch")
         myName = defaults.string(forKey: "myName") ?? "Ben"

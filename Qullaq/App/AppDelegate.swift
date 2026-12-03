@@ -94,6 +94,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // qullaq://debug/notch?state=<closed state> forces the closed notch (see ClosedNotchDebug).
                 if url.lastPathComponent == "notch" {
                     ClosedNotchDebug.shared.apply(url)
+                } else if url.lastPathComponent == "autorecord" {
+                    // qullaq://debug/autorecord?in=10&minutes=2&link=1: a calendar event to auto-record.
+                    let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+                    func value(_ name: String) -> String? { items.first(where: { $0.name == name })?.value }
+                    // ?cancel=1 presses "İptal" on the countdown.
+                    if value("cancel") == "1" {
+                        AppEnvironment.shared.meetingWatcher.cancelAutoRecording()
+                        continue
+                    }
+                    AppEnvironment.shared.meetingWatcher.debugAddEvent(
+                        startingIn: value("in").flatMap(Double.init) ?? 10,
+                        minutes: value("minutes").flatMap(Double.init) ?? 2,
+                        withLink: value("link") != "0"
+                    )
                 } else if url.lastPathComponent == "greeting" {
                     // qullaq://debug/greeting[?soft=1]: the welcome card for a sample meeting.
                     AppEnvironment.shared.meetingWatcher.debugShowSample(warm: !url.absoluteString.contains("soft=1"))
