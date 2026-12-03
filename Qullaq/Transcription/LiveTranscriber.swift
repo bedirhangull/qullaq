@@ -114,7 +114,8 @@ final class LiveTranscriber: ObservableObject {
             chunking.queue.async {
                 chunking.isClosed = true
                 let chunks = chunking.flushAll()
-                for chunk in chunks {
+                for var chunk in chunks {
+                    chunk.cutAt = CFAbsoluteTimeGetCurrent()
                     continuation?.yield(chunk)
                 }
                 continuation?.finish()
@@ -186,7 +187,8 @@ final class LiveTranscriber: ObservableObject {
                 guard !chunking.isClosed else { return }
                 let chunks = chunking.append(samples, at: time, from: source)
                 guard !chunks.isEmpty else { return }
-                for chunk in chunks {
+                for var chunk in chunks {
+                    chunk.cutAt = CFAbsoluteTimeGetCurrent()
                     continuation?.yield(chunk)
                 }
                 let count = chunks.count
@@ -217,8 +219,13 @@ final class LiveTranscriber: ObservableObject {
             for await chunk in stream {
                 if Task.isCancelled { break }
                 let pieces: [WhisperPiece]
+                let whisperStart = CFAbsoluteTimeGetCurrent()
                 do {
                     pieces = try await engine.transcribe(chunk.samples, language: language, prompt: prompt)
+                    let done = CFAbsoluteTimeGetCurrent()
+                    let waiting = await MainActor.run { self?.pendingChunks ?? 0 }
+                    // Live latency, per chunk: speech end → cut, queue wait, Whisper, cut → text.
+                    logger.info("Chunk latency: src=\(chunk.source.rawValue, privacy: .public) dur=\(chunk.duration, format: .fixed(precision: 2))s byLength=\(chunk.cutByLength) speechEnd→cut=\(chunk.speechEndToCut, format: .fixed(precision: 2))s queue=\(whisperStart - chunk.cutAt, format: .fixed(precision: 2))s whisper=\(done - whisperStart, format: .fixed(precision: 2))s cut→text=\(done - chunk.cutAt, format: .fixed(precision: 2))s pending=\(waiting)")
                 } catch {
                     logger.error("Whisper failed on a \(chunk.duration, format: .fixed(precision: 1))s chunk: \(error.localizedDescription, privacy: .public)")
                     pieces = []
