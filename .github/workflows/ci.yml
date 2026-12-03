@@ -3,11 +3,14 @@ name: CI
 # Every PR and push: build + unit tests, then a Release build packaged as a DMG.
 # The packaged artifact (`qullaq-dist`) is what the Release workflow publishes for pushes to
 # staging/main, so the DMG users download is exactly the build that passed here.
+# Website-only changes skip it (and so skip Release); website.yml builds those.
 on:
   pull_request:
     branches: [main, staging]
+    paths-ignore: ["website/**", ".github/workflows/website.yml"]
   push:
     branches: [main, staging]
+    paths-ignore: ["website/**", ".github/workflows/website.yml"]
   workflow_dispatch:
 
 concurrency:

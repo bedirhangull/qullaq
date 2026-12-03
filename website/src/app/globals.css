@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+/*
+ * Warm off-white page, near-black ink, sand greys for secondary text and hairline rules.
+ * Instrument Sans for text, IBM Plex Mono for figure labels and numbers.
+ */
+@theme {
+  --color-surface: #fdfdfc;
+  --color-ink: #21201c;
+  --color-ink-soft: #63635e;
+  --color-mute: #8d8d86;
+  --color-rule: #e9e8e6;
+  --color-chip: #f1f0ee;
+  --color-cobalt: #2b5bff;
+  --color-vermilion: #e2401f;
+  --color-coal: #111111;
+  --color-olive: #7b8452;
+  --color-mist: #e8e8e6;
+
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", monospace;
+
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+html {
+  scroll-padding-top: 5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  letter-spacing: -0.012em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-cobalt) 22%, transparent);
+}
+
+/* Link text that underlines on hover, as in the card and section actions. */
+.hover-underline {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  text-decoration-color: transparent;
+  transition: text-decoration-color 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group\/action:hover .hover-underline {
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  }
+}
+
+/* Inline links in running text. */
+.text-link {
+  color: var(--color-ink);
+  font-weight: 500;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, var(--color-ink) 40%, transparent);
+  transition: text-decoration-color 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .text-link:hover {
+    text-decoration-color: var(--color-ink);
+  }
+}
+
+/* Film grain over the generated art, so every card shares one texture. */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.22;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 1.4 -0.2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Figure line that draws itself when a figure becomes active. */
+@media (prefers-reduced-motion: no-preference) {
+  .fig-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: fig-draw 900ms var(--ease-out-strong) 80ms forwards;
+  }
+
+  .fig-grow {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    transform: scaleY(0.04);
+    animation: fig-grow 700ms var(--ease-out-strong) forwards;
+  }
+
+  .fig-grow-x {
+    transform-box: fill-box;
+    transform-origin: left;
+    transform: scaleX(0.04);
+    animation: fig-grow-x 900ms var(--ease-out-strong) forwards;
+  }
+}
+
+@keyframes notch-wave {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes fig-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fig-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fig-grow {
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes fig-grow-x {
+  to {
+    transform: scaleX(1);
+  }
+}
