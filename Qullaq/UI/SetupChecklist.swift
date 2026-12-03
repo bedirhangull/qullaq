@@ -64,6 +64,18 @@ enum SetupChecklist {
         ]
     }
 
+    /// Home's one-line wording for a step: what is done, or what to do.
+    static func homeTitle(_ step: SetupStep) -> String {
+        let done = step.state.isDone
+        switch step.id {
+        case .claude: return done ? "Claude hazır" : "Claude'a giriş yap"
+        case .whisper: return done ? "Whisper modeli hazır" : "Whisper modelini indir"
+        case .calendar: return done ? "Takvim izni verildi" : "Takvime izin ver"
+        case .linear: return done ? "Linear bağlı" : "Linear'ı bağla"
+        case .notion: return done ? "Notion bağlı" : "Notion'u bağla"
+        }
+    }
+
     /// "3/5 hazır".
     static func summary(_ steps: [SetupStep]) -> String {
         "\(steps.filter(\.state.isDone).count)/\(steps.count) hazır"

@@ -466,8 +466,8 @@ enum QTokens {
 
         /// Open sizes.
         static let welcome = CGSize(width: 440, height: 252)
-        /// Not in the spec (its idle click opens history): the redesigned home and setup screens.
-        static let home = CGSize(width: 520, height: 400)
+        /// Not in the spec (its idle click opens history): home (previous design, five setup rows) and setup.
+        static let home = CGSize(width: 520, height: 470)
         static let setup = CGSize(width: 520, height: 410)
         static let live = CGSize(width: 520, height: 620)
         static let processing = CGSize(width: 520, height: 500)

@@ -42,6 +42,14 @@ final class SetupChecklistTests: XCTestCase {
         XCTAssertEqual(SetupChecklist.claudeState(.cliMissing), .failed(message: "Claude Code bulunamadı", action: "Ayarlar"))
     }
 
+    func testHomeTitles() {
+        let pending = steps(claude: .notLoggedIn, whisper: .notInstalled, calendar: false, linear: false, notion: false)
+        XCTAssertEqual(pending.map(SetupChecklist.homeTitle),
+                       ["Claude'a giriş yap", "Whisper modelini indir", "Takvime izin ver", "Linear'ı bağla", "Notion'u bağla"])
+        XCTAssertEqual(steps().map(SetupChecklist.homeTitle),
+                       ["Claude hazır", "Whisper modeli hazır", "Takvim izni verildi", "Linear bağlı", "Notion bağlı"])
+    }
+
     func testWhisperStates() {
         XCTAssertEqual(SetupChecklist.whisperState(.installed), .done("Hazır"))
         XCTAssertEqual(SetupChecklist.whisperState(.notInstalled), .pending(action: "İndir"))
