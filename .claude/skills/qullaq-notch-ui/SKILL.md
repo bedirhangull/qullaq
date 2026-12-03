@@ -23,8 +23,17 @@ The user rejected the first, heavily purple UI ("çok mor, çok kötü"). The lo
 macOS HUD: calm, black, type-driven.
 
 - **Closed notch is pure black** so it merges with the camera housing. Activity shows as small "ears":
-  recording = `RecordingDot` (red, `Q.recording`) left + white waveform and timer right; preparing /
-  analyzing = pixel ear + `Spinner`; done = `Q.success` check; prompt = breathing ear + tiny accent dot.
+  recording = `RecordingDot` (red, `Q.recording`) + waveform left, breathing pixel ear + timer right;
+  preparing / analyzing = pixel ear + `Spinner`; done = `Q.success` check; prompt = tiny accent dot left,
+  breathing ear right. The ear always sits right of the camera when Qullaq listens or wants to.
+- **No notch** (`!viewModel.hasPhysicalNotch`): the closed panel is hidden and takes no hover/clicks;
+  `StatusItemController` shows the ear in the menu bar (`Q.statusIcon` #9418ED, full-color, not a
+  template; blinks while listening). Its click toggles the panel; `StatusItemController.owns(event)`
+  keeps the outside-click monitor from closing what the item just opened.
+- **Greeting** (`NotchContent.greeting`, 460×170, `GreetingView`): opened by `MeetingWatcher` with
+  `.notification` (no focus steal). Listening ear with sound arcs, warm or soft headline, "Şimdi değil"
+  + "Dinle", a hairline countdown; closes after `MeetingPrompt.duration` (20 s) only if still shown
+  (`NotchRouter.close(ifShowing:)`).
   Set `viewModel.closedExpansion` to the ear width so hover/click hit-testing matches what is drawn.
 - **Opened panel**: pure black, no glow, no colored border; a soft black shadow only. Hierarchy comes
   from type and white opacity: `Q.text`, `Q.textSecondary`, `Q.textTertiary`; surfaces `Q.surface` /
