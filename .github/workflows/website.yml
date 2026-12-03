@@ -28,6 +28,8 @@ permissions:
 jobs:
   build:
     name: Build
+    # Every CI run ends in a Release run, most of them skipped: rebuild only after a real release.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     defaults:
       run:
