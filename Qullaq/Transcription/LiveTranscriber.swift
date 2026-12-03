@@ -37,6 +37,12 @@ final class LiveTranscriber: ObservableObject {
 
     private var captures: [TranscriptSource: AudioSourceCapture] = [:]
     private let chunking = ChunkingState()
+    #if DEBUG
+    /// Test recordings log each source's 2 s peak level (-1 = no audio callbacks at all).
+    var logsLevels = false {
+        didSet { chunking.logsLevels = logsLevels }
+    }
+    #endif
     private var continuation: AsyncStream<AudioChunk>.Continuation?
     private var consumerTask: Task<Void, Never>?
     private var isStarted = false
@@ -174,6 +180,9 @@ final class LiveTranscriber: ObservableObject {
 
         capture.onLevel = { [weak self] level in
             chunking.queue.async {
+                #if DEBUG
+                chunking.trackLevel(level, from: source)
+                #endif
                 guard let value = chunking.throttledLevel(level, from: source) else { return }
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
@@ -251,6 +260,22 @@ private final class ChunkingState: @unchecked Sendable {
         }
         return chunks
     }
+
+    #if DEBUG
+    var logsLevels = false
+    private var levelPeak: [TranscriptSource: Float] = [:]
+    private var levelLogged = CFAbsoluteTimeGetCurrent()
+
+    func trackLevel(_ level: Float, from source: TranscriptSource) {
+        guard logsLevels else { return }
+        levelPeak[source] = max(levelPeak[source] ?? 0, level)
+        let now = CFAbsoluteTimeGetCurrent()
+        guard now - levelLogged >= 2 else { return }
+        levelLogged = now
+        logger.info("Test levels (2 s peak): me=\(self.levelPeak[.me] ?? -1, format: .fixed(precision: 4)) them=\(self.levelPeak[.them] ?? -1, format: .fixed(precision: 4))")
+        levelPeak = [:]
+    }
+    #endif
 
     /// Peak level over ~60 ms windows, so meters update ~16×/s per source.
     func throttledLevel(_ level: Float, from source: TranscriptSource) -> Float? {

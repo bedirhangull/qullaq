@@ -122,6 +122,9 @@ final class MicrophoneCapture: AudioSourceCapture {
         }
 
         let format = input.outputFormat(forBus: 0)
+        #if DEBUG
+        logger.info("Mic engine start: voice processing \(input.isVoiceProcessingEnabled ? "on" : "off", privacy: .public), \(format.sampleRate, format: .fixed(precision: 0)) Hz × \(format.channelCount) ch")
+        #endif
         guard format.sampleRate > 0, format.channelCount > 0 else { throw AudioCaptureError.noInputDevice }
         guard let resampler = AudioResampler(inputFormat: format) else { throw AudioCaptureError.formatUnsupported }
 

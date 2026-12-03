@@ -108,6 +108,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         minutes: value("minutes").flatMap(Double.init) ?? 2,
                         withLink: value("link") != "0"
                     )
+                } else if url.lastPathComponent == "record" {
+                    // qullaq://debug/record?mode=meeting|room&echo=on|off|auto: a test recording that never
+                    // reaches Claude, Linear or Notion (TestRecording).
+                    let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+                    func value(_ name: String) -> String? { items.first(where: { $0.name == name })?.value }
+                    AppEnvironment.shared.recorder.debugRecord(
+                        mode: value("mode") == "room" ? .room : .meeting,
+                        echo: value("echo").flatMap(EchoCancellationMode.init(rawValue:))
+                    )
+                } else if url.lastPathComponent == "stop" {
+                    // qullaq://debug/stop: "Bitir" for scripts.
+                    AppEnvironment.shared.recorder.stop()
                 } else if url.lastPathComponent == "processing" {
                     // qullaq://debug/processing?step=1…3 (0 = back to idle): the processing screen.
                     let step = URLComponents(url: url, resolvingAgainstBaseURL: false)?
