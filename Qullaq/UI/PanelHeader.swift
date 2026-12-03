@@ -27,7 +27,7 @@ struct PanelHeader: View {
 
     private var leadingInset: CGFloat {
         switch viewModel.content {
-        case .session, .settings: return QTokens.Panel.headerLeadingBack
+        case .session, .settings, .setup: return QTokens.Panel.headerLeadingBack
         default: return QTokens.Panel.headerLeading
         }
     }
@@ -45,7 +45,7 @@ struct PanelHeader: View {
             activity(live: false)
         case .session:
             back("Geçmiş", to: .history)
-        case .settings:
+        case .settings, .setup:
             back("Ana sayfa", to: .home)
         case .home, .history:
             if recorder.isBusy {
@@ -106,7 +106,7 @@ struct PanelHeader: View {
         switch viewModel.content {
         case .greeting:
             EmptyView()
-        case .home, .history, .session, .settings:
+        case .home, .history, .session, .settings, .setup:
             // The same three buttons on every browsing screen, so nothing jumps or disappears
             // while moving between them; the current screen's button is marked and leads home.
             HStack(spacing: QTokens.Size.headerIconGap) {

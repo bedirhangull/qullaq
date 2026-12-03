@@ -259,6 +259,7 @@ struct NotchRootView: View {
         switch viewModel.content {
         case .greeting: GreetingView(viewModel: viewModel)
         case .home: HomeView(viewModel: viewModel)
+        case .setup: SetupView(viewModel: viewModel)
         case .live: LiveView(viewModel: viewModel)
         case .processing: ProcessingView(viewModel: viewModel)
         case .session(let id): SessionDetailView(viewModel: viewModel, sessionID: id)

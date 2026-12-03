@@ -85,7 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if url.pathComponents.dropFirst().first == "session", let id = UUID(uuidString: url.lastPathComponent) {
                     NotchRouter.shared.open(.session(id), reason: .click)
                 } else {
-                    let screens: [String: NotchContent] = ["home": .home, "history": .history, "settings": .settings]
+                    let screens: [String: NotchContent] = ["home": .home, "setup": .setup, "history": .history, "settings": .settings]
                     NotchRouter.shared.open(screens[url.lastPathComponent] ?? .home, reason: .click)
                 }
             #if DEBUG

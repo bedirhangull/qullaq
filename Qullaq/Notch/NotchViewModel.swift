@@ -28,6 +28,8 @@ enum NotchContent: Hashable {
     /// "Selam 👋" card when a meeting or the microphone is detected.
     case greeting
     case home
+    /// Setup checklist: Claude, Whisper, calendar, Linear, Notion.
+    case setup
     case live
     case processing
     case session(UUID)
@@ -84,6 +86,7 @@ final class NotchViewModel: ObservableObject {
         switch content {
         case .greeting:   return QTokens.Panel.welcome
         case .home:       return QTokens.Panel.home
+        case .setup:      return QTokens.Panel.setup
         case .live:       return QTokens.Panel.live
         case .processing: return QTokens.Panel.processing
         case .session:    return QTokens.Panel.detail

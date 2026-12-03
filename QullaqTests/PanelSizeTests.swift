@@ -8,7 +8,7 @@ import XCTest
 
 @MainActor
 final class PanelSizeTests: XCTestCase {
-    private let screens: [NotchContent] = [.greeting, .home, .live, .processing, .session(UUID()), .history, .settings]
+    private let screens: [NotchContent] = [.greeting, .home, .setup, .live, .processing, .session(UUID()), .history, .settings]
 
     func testPanelsFollowTheSpecWidths() {
         for content in screens {
