@@ -14,6 +14,7 @@
 		0B40763885AE63333FF84E6E /* NSScreen+Notch.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3F3F77CFDE0D04B71435EEC /* NSScreen+Notch.swift */; };
 		0B6B64AF871C66006B1AFB65 /* MeetingGreetingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E954B3DFB81067E55159827D /* MeetingGreetingTests.swift */; };
 		10590D69E9ECCAAB5580B295 /* LegacySessionFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD1000001D57CA0DB98C9A91 /* LegacySessionFixture.swift */; };
+		1085E9EF20AFABD11E90A21C /* ClosedNotchStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 033A19D890E107E48C31FFA6 /* ClosedNotchStateTests.swift */; };
 		10E36AF56311D3DBEC064ECE /* NotionSchema.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2BB8C212319A9F00EEED68F /* NotionSchema.swift */; };
 		123985D5D53932EFF3E3ECFA /* DesignComponentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DEDC3F7D7497AE4EE57C62D /* DesignComponentTests.swift */; };
 		1270449E8009248EB452508B /* LinearCommentFormatterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75EF9D0EF8371C06FE410CDA /* LinearCommentFormatterTests.swift */; };
@@ -57,6 +58,7 @@
 		71BF88B14501F6D373D4AFA3 /* QPixelLogo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8527235512B6BFAE37C077F5 /* QPixelLogo.swift */; };
 		74717D31537FC212323906D9 /* ScreenObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ECCA43189DC91ED854BE437 /* ScreenObserver.swift */; };
 		7509FF1A17BAD17157ED8E20 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D1852F33F69B1FD668BE4EF6 /* Assets.xcassets */; };
+		7BE75642A7C6CC9C5F72174F /* ClosedNotchState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D8697934E46035AE8A65B6E /* ClosedNotchState.swift */; };
 		7D9DD753A2446C629262C12A /* SystemAudioCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92DD233458BCB4889EFA63D8 /* SystemAudioCapture.swift */; };
 		83C27AD5A948CEFD2FC426FA /* NotchGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97F5FF6D3AA160BEA5F93D19 /* NotchGeometry.swift */; };
 		870C6399617EEDD4C0F8CC81 /* NotchShapeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 766A5B8CB154599D41E3AA64 /* NotchShapeTests.swift */; };
@@ -119,6 +121,7 @@
 /* Begin PBXFileReference section */
 		00092B6877AAC68AF65D178E /* PixelArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PixelArt.swift; sourceTree = "<group>"; };
 		0338BE1CE729CF9C86321F42 /* OutputRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputRoute.swift; sourceTree = "<group>"; };
+		033A19D890E107E48C31FFA6 /* ClosedNotchStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClosedNotchStateTests.swift; sourceTree = "<group>"; };
 		0374A716574F546FB4EE34E6 /* NotchWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchWindowController.swift; sourceTree = "<group>"; };
 		047FA48509A8890CC5027AB2 /* WhisperModelManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhisperModelManager.swift; sourceTree = "<group>"; };
 		04F3DBAE3287C5714548102A /* LiveTranscriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTranscriber.swift; sourceTree = "<group>"; };
@@ -134,6 +137,7 @@
 		280401FA5D6F1479B21C7919 /* OutputRouteMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputRouteMonitor.swift; sourceTree = "<group>"; };
 		29E267E51920CEF29E368399 /* Qullaq.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Qullaq.entitlements; sourceTree = "<group>"; };
 		29E40320B5566B59ECD17F95 /* ProcessRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessRunner.swift; sourceTree = "<group>"; };
+		2D8697934E46035AE8A65B6E /* ClosedNotchState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClosedNotchState.swift; sourceTree = "<group>"; };
 		35A9151229A264C7BCB061D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		366EA71C3583EBDC62D477A1 /* ClaudeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeService.swift; sourceTree = "<group>"; };
 		376D3CE398D35DC9A76D1663 /* NotionClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotionClient.swift; sourceTree = "<group>"; };
@@ -272,6 +276,7 @@
 		296FADDC98B7B7F5ACAED112 /* Notch */ = {
 			isa = PBXGroup;
 			children = (
+				2D8697934E46035AE8A65B6E /* ClosedNotchState.swift */,
 				46B04AC86705ACD183BF9CB2 /* EventMonitors.swift */,
 				97F5FF6D3AA160BEA5F93D19 /* NotchGeometry.swift */,
 				66F7B250E3B4CCDCF1CD2769 /* NotchPanel.swift */,
@@ -289,6 +294,7 @@
 			children = (
 				FF221E494D72A720FC71ABD7 /* AnalysisCarryOverTests.swift */,
 				15430BA1788E36114365460A /* AnalysisDecodingTests.swift */,
+				033A19D890E107E48C31FFA6 /* ClosedNotchStateTests.swift */,
 				9DEDC3F7D7497AE4EE57C62D /* DesignComponentTests.swift */,
 				6A4A73D39735F78688C1CBCD /* DesignSystemTests.swift */,
 				6F4A3EABC9847C4A11009470 /* EchoPolicyTests.swift */,
@@ -634,6 +640,7 @@
 				1D9BB858CBF348976B0F3E62 /* ClaudeCLI.swift in Sources */,
 				FE8E7C4BC6EC4B8B4ED8DE46 /* ClaudeError.swift in Sources */,
 				5024D2A032D0BE632CF6C599 /* ClaudeService.swift in Sources */,
+				7BE75642A7C6CC9C5F72174F /* ClosedNotchState.swift in Sources */,
 				E62D69DCF149BB4278CCFF83 /* Components.swift in Sources */,
 				C63453B18ED26A8441243121 /* DesignKit.swift in Sources */,
 				5767C674B5F0FC5774ADBE2D /* EventMonitors.swift in Sources */,
@@ -705,6 +712,7 @@
 			files = (
 				3F8F2A84F3402F7FB3E2D43E /* AnalysisCarryOverTests.swift in Sources */,
 				62B389EE310A1782B13B7ED3 /* AnalysisDecodingTests.swift in Sources */,
+				1085E9EF20AFABD11E90A21C /* ClosedNotchStateTests.swift in Sources */,
 				123985D5D53932EFF3E3ECFA /* DesignComponentTests.swift in Sources */,
 				CA4715E9B35BE0A6765A5435 /* DesignSystemTests.swift in Sources */,
 				948499A4254D04A0B7A5361D /* EchoPolicyTests.swift in Sources */,

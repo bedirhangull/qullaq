@@ -440,7 +440,11 @@ enum QTokens {
             static let recording: CGFloat = 80
             static let processing: CGFloat = 60
             static let done: CGFloat = 80
+            /// Not in the spec: an error mark + "Hata" needs the same room as "Bitti".
+            static let failed: CGFloat = 80
         }
+        /// Inset of the detected state's lone logo from the shape's edge.
+        static let detectedContentInset: CGFloat = 7
 
         /// Open sizes.
         static let welcome = CGSize(width: 440, height: 252)
@@ -477,6 +481,10 @@ enum QTokens {
         /// Closing: content fades first, then the shape folds.
         static let contentOut = Animation.easeOut(duration: 0.12)
         static let contentOutDuration: Double = 0.12
+        /// Content materializing in the notch or panel (CSS qIn: .4s, ease .2,.8,.2,1).
+        static let materialize = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.4)
+        /// Closed-notch content waits for the wings to start opening.
+        static let closedContentDelay: Double = 0.12
 
         /// Screen swap inside the open panel.
         static let screen = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.32)
