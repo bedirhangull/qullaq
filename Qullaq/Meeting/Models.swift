@@ -164,13 +164,22 @@ struct MeetingSession: Codable, Identifiable, Hashable, Sendable {
     var endedAt: Date?
     var mode: CaptureMode
     var calendarEvent: CalendarEventInfo?
+    /// The transcript used everywhere: echo removed, time-ordered and (once cleaned) corrected.
     var segments: [TranscriptSegment] = []
+    /// What Whisper produced, untouched; nil for sessions recorded before v0.2 or interrupted ones.
+    /// Every field added after v0.1.0 is optional so older session files keep decoding.
+    var rawSegments: [TranscriptSegment]?
     var analysis: MeetingAnalysis?
     var status: SessionStatus = .recording
     var errorMessage: String?
 
     var duration: TimeInterval {
         (endedAt ?? Date()).timeIntervalSince(startedAt)
+    }
+
+    /// The raw Whisper transcript when asked for and available, else the working transcript.
+    func transcriptForDisplay(raw: Bool) -> [TranscriptSegment] {
+        raw ? (rawSegments ?? segments) : segments
     }
 
     var wordCount: Int {

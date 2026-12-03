@@ -195,10 +195,12 @@ final class MeetingRecorder: ObservableObject {
         }
 
         Task {
-            let segments = await transcriber.finish()
+            let raw = await transcriber.finish()
+            let segments = TranscriptMerger.merge(raw)
             self.transcriber = nil
             transcriberCancellable = nil
             environment.store.update(id) {
+                $0.rawSegments = raw
                 $0.segments = segments
                 $0.status = .analyzing
             }
