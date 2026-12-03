@@ -10,7 +10,7 @@ import SwiftUI
 
 // MARK: - Spinner
 
-/// A thin ring with a violet arc, one turn per 0.8 s.
+/// A thin ring with a violet arc, one eased turn per 0.8 s.
 struct QSpinner: View {
     var size: CGFloat = QTokens.Size.spinner
     var color: Color = QTokens.Palette.primaryLight
@@ -20,7 +20,9 @@ struct QSpinner: View {
     var body: some View {
         TimelineView(.animation(paused: reduceMotion)) { context in
             let period = QTokens.Motion.spinnerPeriod
-            let turn = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period
+            let t = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period
+            // Each turn eases in and out (spec: cubic-bezier(.5,.15,.5,.85)); no linear motion.
+            let turn = 0.5 - 0.5 * cos(t * .pi)
             ZStack {
                 Circle().stroke(QTokens.Fill.spinnerTrack, lineWidth: QTokens.Stroke.spinner)
                 Circle()
