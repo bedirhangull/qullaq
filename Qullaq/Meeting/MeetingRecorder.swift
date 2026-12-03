@@ -467,6 +467,27 @@ final class MeetingRecorder: ObservableObject {
             }
         }
     }
+    #if DEBUG
+    /// DEBUG: shows the pipeline at `step` without a meeting (qullaq://debug/processing?step=2);
+    /// step 0 hands back to idle.
+    func debugShowPipeline(step: Int) {
+        guard step > 0 else {
+            pipeline = nil
+            phase = .idle
+            return
+        }
+        var progress = PipelineProgress(startedAt: Date().addingTimeInterval(-1.2))
+        if step >= 2 { progress.finishTranscript(at: Date()) }
+        if step >= 3 {
+            progress.finishTasks(count: 6, notionTotal: 6)
+            for _ in 0..<4 { progress.notionPageCreated() }
+        }
+        pipeline = progress
+        phase = .analyzing(step == 2 ? "Claude parça 2/3'ü okuyor…" : step == 3 ? "Notion'a gönderiliyor…" : "Metin düzeltiliyor (1/2)…")
+        NotchRouter.shared.open(.processing, reason: .click)
+    }
+    #endif
+
 }
 
 enum RecorderError: LocalizedError {

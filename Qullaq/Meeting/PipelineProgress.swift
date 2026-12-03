@@ -82,10 +82,10 @@ struct PipelineProgress: Equatable {
         return .running
     }
 
-    /// 0…1 for the top progress line: finished steps count whole, the running one half.
+    /// 0…1 for the top progress line: finished steps count whole, the running one 0.4 (as the spec).
     var fraction: Double {
         let done = Step.allCases.filter { [.done, .skipped].contains(state(of: $0)) }.count
-        let running = Step.allCases.contains { state(of: $0) == .running } ? 0.5 : 0
+        let running = Step.allCases.contains { state(of: $0) == .running } ? 0.4 : 0
         return min(1, (Double(done) + running) / Double(Step.allCases.count))
     }
 

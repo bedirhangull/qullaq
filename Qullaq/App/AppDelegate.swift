@@ -108,6 +108,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         minutes: value("minutes").flatMap(Double.init) ?? 2,
                         withLink: value("link") != "0"
                     )
+                } else if url.lastPathComponent == "processing" {
+                    // qullaq://debug/processing?step=1…3 (0 = back to idle): the processing screen.
+                    let step = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                        .queryItems?.first(where: { $0.name == "step" })?.value.flatMap(Int.init) ?? 1
+                    AppEnvironment.shared.recorder.debugShowPipeline(step: step)
                 } else if url.lastPathComponent == "greeting" {
                     // qullaq://debug/greeting[?soft=1]: the welcome card for a sample meeting.
                     AppEnvironment.shared.meetingWatcher.debugShowSample(warm: !url.absoluteString.contains("soft=1"))

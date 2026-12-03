@@ -44,11 +44,11 @@ final class PipelineProgressTests: XCTestCase {
         XCTAssertEqual(p.fraction, 1)
     }
 
-    func testFractionCountsTheRunningStepHalf() {
+    func testFractionCountsTheRunningStepAsFourTenths() {
         var p = PipelineProgress(startedAt: t0)
-        XCTAssertEqual(p.fraction, 0.5 / 3, accuracy: 0.0001)
+        XCTAssertEqual(p.fraction, 0.4 / 3, accuracy: 0.0001)
         p.finishTranscript(at: t0)
-        XCTAssertEqual(p.fraction, 1.5 / 3, accuracy: 0.0001)
+        XCTAssertEqual(p.fraction, 1.4 / 3, accuracy: 0.0001)
     }
 
     func testSecondsFormatting() {
