@@ -15,6 +15,8 @@ enum KeychainAccount: String, CaseIterable {
     case linearPersonalKey = "linear.personalKey"
     case linearClientSecret = "linear.clientSecret"
     case anthropicAPIKey = "anthropic.apiKey"
+    /// Notion internal integration token.
+    case notionToken = "notion.token"
 }
 
 enum Keychain {

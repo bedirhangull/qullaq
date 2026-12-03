@@ -40,6 +40,8 @@ final class AppSettings: ObservableObject {
     /// Model and effort for the post-session transcript cleanup pass (separate from analysis).
     @Published var cleanupModel: String { didSet { defaults.set(cleanupModel, forKey: "cleanupModel") } }
     @Published var cleanupEffort: String { didSet { defaults.set(cleanupEffort, forKey: "cleanupEffort") } }
+    /// The team's Notion task database (dashed UUID); empty = not set.
+    @Published var notionDatabaseID: String { didSet { defaults.set(notionDatabaseID, forKey: "notionDatabaseID") } }
     /// OAuth client ID of the user's Linear OAuth application.
     @Published var linearClientID: String { didSet { defaults.set(linearClientID, forKey: "linearClientID") } }
     /// Team new issues are created in; nil = the issue's team or the first team.
@@ -71,6 +73,7 @@ final class AppSettings: ObservableObject {
             "cleanupModel": Self.defaultCleanupModel,
             "cleanupEffort": Self.defaultCleanupEffort,
             "linearClientID": "",
+            "notionDatabaseID": "",
             "includeAttendeeIssues": true,
             "openOnHover": true,
             "autoPromptOnMeeting": true,
@@ -85,6 +88,7 @@ final class AppSettings: ObservableObject {
         cleanupModel = defaults.string(forKey: "cleanupModel") ?? Self.defaultCleanupModel
         cleanupEffort = defaults.string(forKey: "cleanupEffort") ?? Self.defaultCleanupEffort
         linearClientID = defaults.string(forKey: "linearClientID") ?? ""
+        notionDatabaseID = defaults.string(forKey: "notionDatabaseID") ?? ""
         linearDefaultTeamID = defaults.string(forKey: "linearDefaultTeamID")
         includeAttendeeIssues = defaults.bool(forKey: "includeAttendeeIssues")
         openOnHover = defaults.bool(forKey: "openOnHover")
