@@ -13,6 +13,7 @@
 		0A9ED47BEA5F98F284F83B98 /* TranscriptChunkerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D52E999B7B661BD51D23B67 /* TranscriptChunkerTests.swift */; };
 		0B40763885AE63333FF84E6E /* NSScreen+Notch.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3F3F77CFDE0D04B71435EEC /* NSScreen+Notch.swift */; };
 		1270449E8009248EB452508B /* LinearCommentFormatterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75EF9D0EF8371C06FE410CDA /* LinearCommentFormatterTests.swift */; };
+		1BA6FAD216219B6931CD93D6 /* TranscriptMerger.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1B9442DC2D4AC070A114E44 /* TranscriptMerger.swift */; };
 		1C25C0D9EEF6D3640774D52B /* OutputRouteMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 280401FA5D6F1479B21C7919 /* OutputRouteMonitor.swift */; };
 		1D9BB858CBF348976B0F3E62 /* ClaudeCLI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 624A46C533F5D308E9EB97AF /* ClaudeCLI.swift */; };
 		2783608002A240F4C19BC643 /* WhisperModelManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 047FA48509A8890CC5027AB2 /* WhisperModelManager.swift */; };
@@ -57,6 +58,7 @@
 		C12F7BF7B90DFF5651FA023F /* AppEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D62EFC7683A51B29418528 /* AppEnvironment.swift */; };
 		C1CEEBB709760D4A6715462F /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E67A6AC0839BB46A86877814 /* SessionStore.swift */; };
 		C20D6B9BE377605CCB1FA37C /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35A9151229A264C7BCB061D9 /* AppDelegate.swift */; };
+		C28CD02481FA4FC051C4D9CB /* TranscriptMergerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F2C5251E4C5948D1CA52295 /* TranscriptMergerTests.swift */; };
 		C588A7419526791312517602 /* SpeechChunker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B847AFF79A7F9AFF2438BC1 /* SpeechChunker.swift */; };
 		C783EC7A501834FB83871BC2 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50135CE46F7A115B5574DC0 /* HistoryView.swift */; };
 		C7ECB754BE9979134A0B813E /* QullaqTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDB8470F3E57FC0D01914525 /* QullaqTheme.swift */; };
@@ -112,6 +114,7 @@
 		53F67D424F32BC468D3902DA /* TaskContextExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskContextExtractor.swift; sourceTree = "<group>"; };
 		5BE6AA46E81DA862A083CCAF /* NotchShape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchShape.swift; sourceTree = "<group>"; };
 		5C724384CFFACE550DE9E7AA /* SessionStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStoreTests.swift; sourceTree = "<group>"; };
+		5F2C5251E4C5948D1CA52295 /* TranscriptMergerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptMergerTests.swift; sourceTree = "<group>"; };
 		624A46C533F5D308E9EB97AF /* ClaudeCLI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeCLI.swift; sourceTree = "<group>"; };
 		6285AB3B56559DB9A58EAEAC /* TranscriptChunker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptChunker.swift; sourceTree = "<group>"; };
 		641E0226B45C0F437CE8693E /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
@@ -145,6 +148,7 @@
 		D50135CE46F7A115B5574DC0 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
 		D9E4DB0A5CBE36534AB71625 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		E094D9966A80400D7461F323 /* HallucinationFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HallucinationFilterTests.swift; sourceTree = "<group>"; };
+		E1B9442DC2D4AC070A114E44 /* TranscriptMerger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptMerger.swift; sourceTree = "<group>"; };
 		E39F11135E04F3FFD849E857 /* AudioHardware.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioHardware.swift; sourceTree = "<group>"; };
 		E4E238B19EA82590E909FD55 /* LinearService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinearService.swift; sourceTree = "<group>"; };
 		E67A6AC0839BB46A86877814 /* SessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStore.swift; sourceTree = "<group>"; };
@@ -187,6 +191,7 @@
 				1207DAC2667B53DBDDCFF84E /* HallucinationFilter.swift */,
 				04F3DBAE3287C5714548102A /* LiveTranscriber.swift */,
 				3B847AFF79A7F9AFF2438BC1 /* SpeechChunker.swift */,
+				E1B9442DC2D4AC070A114E44 /* TranscriptMerger.swift */,
 				C3B16553A36D4E95E3F60268 /* WhisperEngine.swift */,
 				047FA48509A8890CC5027AB2 /* WhisperModelManager.swift */,
 			);
@@ -230,6 +235,7 @@
 				5C724384CFFACE550DE9E7AA /* SessionStoreTests.swift */,
 				780E431908C7A815E438770D /* SpeechChunkerTests.swift */,
 				7D52E999B7B661BD51D23B67 /* TranscriptChunkerTests.swift */,
+				5F2C5251E4C5948D1CA52295 /* TranscriptMergerTests.swift */,
 			);
 			path = QullaqTests;
 			sourceTree = "<group>";
@@ -557,6 +563,7 @@
 				462789C5A15B7067D285EB8C /* TaskContextExtractor.swift in Sources */,
 				495A4CA07CCDF0EC26199C05 /* TranscriptChunker.swift in Sources */,
 				CE27E0B3DC70CEE40BB2F1B6 /* TranscriptFormatter.swift in Sources */,
+				1BA6FAD216219B6931CD93D6 /* TranscriptMerger.swift in Sources */,
 				B18C131042B86BB7FD313D75 /* WhisperEngine.swift in Sources */,
 				2783608002A240F4C19BC643 /* WhisperModelManager.swift in Sources */,
 				397BD14DF8D8D4F2807C4022 /* WindowManager.swift in Sources */,
@@ -574,6 +581,7 @@
 				71553EA6A82E0E5E756FC89C /* SessionStoreTests.swift in Sources */,
 				6B4B48584A7D5742AB70F40A /* SpeechChunkerTests.swift in Sources */,
 				0A9ED47BEA5F98F284F83B98 /* TranscriptChunkerTests.swift in Sources */,
+				C28CD02481FA4FC051C4D9CB /* TranscriptMergerTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

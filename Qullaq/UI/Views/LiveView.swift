@@ -194,7 +194,7 @@ private struct RecordingBody: View {
         ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: false) {
                 LazyVStack(alignment: .leading, spacing: 10) {
-                    if transcriber.segments.isEmpty {
+                    if transcriber.visibleSegments.isEmpty {
                         HStack(spacing: 8) {
                             WaveformBars(level: max(transcriber.levels[.me] ?? 0, transcriber.levels[.them] ?? 0), bars: 4, height: 12, color: Q.textSecondary)
                             Text("Dinliyorum. İlk cümleler birkaç saniye içinde burada.")
@@ -203,7 +203,7 @@ private struct RecordingBody: View {
                         }
                         .padding(.top, 2)
                     }
-                    ForEach(transcriber.segments) { segment in
+                    ForEach(transcriber.visibleSegments) { segment in
                         TranscriptLineView(segment: segment, names: names)
                             .id(segment.id)
                             .transition(.opacity.animation(Q.enter))
@@ -221,8 +221,8 @@ private struct RecordingBody: View {
                 }
                 .padding(.vertical, 2)
             }
-            .onChange(of: transcriber.segments.count) { _, _ in
-                if let last = transcriber.segments.last {
+            .onChange(of: transcriber.visibleSegments.count) { _, _ in
+                if let last = transcriber.visibleSegments.last {
                     withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(last.id, anchor: .bottom) }
                 }
             }

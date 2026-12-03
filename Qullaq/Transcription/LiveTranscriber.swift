@@ -15,8 +15,10 @@ private let logger = Logger(subsystem: "com.qullaq.app", category: "LiveTranscri
 
 @MainActor
 final class LiveTranscriber: ObservableObject {
-    /// Sorted by start time.
+    /// Everything Whisper produced, sorted by start time (the raw transcript).
     @Published private(set) var segments: [TranscriptSegment] = []
+    /// `segments` without the microphone's echo of the other side, for the live view.
+    @Published private(set) var visibleSegments: [TranscriptSegment] = []
     @Published private(set) var levels: [TranscriptSource: Float] = [.me: 0, .them: 0]
     /// Chunks cut but not yet transcribed (backlog when Whisper is slower than speech).
     @Published private(set) var pendingChunks = 0
@@ -237,10 +239,9 @@ final class LiveTranscriber: ObservableObject {
                 text: piece.text
             )
         }
-        var merged = segments
-        merged.append(contentsOf: new)
-        merged.sort { $0.start < $1.start }
+        let merged = TranscriptMerger.ordered(segments + new)
         segments = merged
+        visibleSegments = mode == .meeting ? TranscriptMerger.droppingEcho(merged) : merged
     }
 }
 
