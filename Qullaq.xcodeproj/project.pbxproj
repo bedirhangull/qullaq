@@ -81,6 +81,7 @@
 		C28CD02481FA4FC051C4D9CB /* TranscriptMergerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F2C5251E4C5948D1CA52295 /* TranscriptMergerTests.swift */; };
 		C46B30861218DBC4A8EE74C2 /* MeetingApps.swift in Sources */ = {isa = PBXBuildFile; fileRef = D671FC406552C77C6460434C /* MeetingApps.swift */; };
 		C588A7419526791312517602 /* SpeechChunker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B847AFF79A7F9AFF2438BC1 /* SpeechChunker.swift */; };
+		C63453B18ED26A8441243121 /* DesignKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF2DF5C5E2EB770AB8BF2A34 /* DesignKit.swift */; };
 		C783EC7A501834FB83871BC2 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50135CE46F7A115B5574DC0 /* HistoryView.swift */; };
 		C7ECB754BE9979134A0B813E /* QullaqTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDB8470F3E57FC0D01914525 /* QullaqTheme.swift */; };
 		C83E9F49401BEB07C102A6E4 /* QIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D969B94FACA0C014CC10E1F /* QIcon.swift */; };
@@ -205,6 +206,7 @@
 		EA408D9B83FBB3BF44A7A138 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		EB742C8EE76C415FC6E7E048 /* WindowManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowManager.swift; sourceTree = "<group>"; };
 		EDB8470F3E57FC0D01914525 /* QullaqTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QullaqTheme.swift; sourceTree = "<group>"; };
+		EF2DF5C5E2EB770AB8BF2A34 /* DesignKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignKit.swift; sourceTree = "<group>"; };
 		F06BE2C67B3D4A99548D1F71 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		F162EC30E81981D47C032FF1 /* QullaqApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QullaqApp.swift; sourceTree = "<group>"; };
 		F163ABC00C8BE0A691379886 /* LinearCommentFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinearCommentFormatter.swift; sourceTree = "<group>"; };
@@ -359,6 +361,7 @@
 				0C980F93CA9D3E30CB88E308 /* App */,
 				8CDF327C2D13BCF2477CFC09 /* Audio */,
 				A59A9297683E0F9E075C0D13 /* Calendar */,
+				BAB816ED54B204EE1D662FF2 /* Debug */,
 				C5D8B6CDC7FFEF94E90ED582 /* DesignSystem */,
 				B32EC1AE20ECF336A4CADDC7 /* Integrations */,
 				E4D62175EC1A022D1C2FCB69 /* Intelligence */,
@@ -453,6 +456,14 @@
 				E67A6AC0839BB46A86877814 /* SessionStore.swift */,
 			);
 			path = Storage;
+			sourceTree = "<group>";
+		};
+		BAB816ED54B204EE1D662FF2 /* Debug */ = {
+			isa = PBXGroup;
+			children = (
+				EF2DF5C5E2EB770AB8BF2A34 /* DesignKit.swift */,
+			);
+			path = Debug;
 			sourceTree = "<group>";
 		};
 		BF3DF0515F03069BD5C7BAEB = {
@@ -618,6 +629,7 @@
 				FE8E7C4BC6EC4B8B4ED8DE46 /* ClaudeError.swift in Sources */,
 				5024D2A032D0BE632CF6C599 /* ClaudeService.swift in Sources */,
 				E62D69DCF149BB4278CCFF83 /* Components.swift in Sources */,
+				C63453B18ED26A8441243121 /* DesignKit.swift in Sources */,
 				5767C674B5F0FC5774ADBE2D /* EventMonitors.swift in Sources */,
 				4999B69725AB3475B8B65352 /* GreetingView.swift in Sources */,
 				54437FAF83115370E588E8DF /* HallucinationFilter.swift in Sources */,
