@@ -28,8 +28,8 @@ export function SourceExplorer() {
         action={<ActionLink href={repo}>Browse on GitHub</ActionLink>}
       />
 
-      <div className="grid border border-rule md:grid-cols-[260px_1fr]">
-        <div className="flex flex-col border-rule max-md:border-b md:border-r">
+      <div className="grid grid-cols-1 border border-rule md:grid-cols-[260px_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col border-rule max-md:border-b md:border-r">
           <div className="flex h-10 items-center border-b border-rule px-4 font-mono text-[11px] tracking-[0.04em] text-mute uppercase">
             qullaq/Qullaq
           </div>

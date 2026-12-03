@@ -25,7 +25,11 @@ export function CodeBlock({ code, title = "Terminal" }: { code: string; title?: 
           onClick={copy}
           className="inline-flex h-7 items-center px-2.5 font-mono text-[11px] tracking-[0.04em] text-white/60 uppercase transition-colors duration-150 hover:bg-white/10 hover:text-white"
         >
-          <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+          {/* Both labels share one grid cell, so the button stays as wide as "Copied". */}
+          <span aria-live="polite" className="inline-grid">
+            <span className={`col-start-1 row-start-1 ${copied ? "invisible" : ""}`}>Copy</span>
+            <span className={`col-start-1 row-start-1 ${copied ? "" : "invisible"}`}>Copied</span>
+          </span>
         </button>
       </div>
       <pre className="overflow-x-auto px-4 py-4 font-mono text-[13px]/[1.7]">

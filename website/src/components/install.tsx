@@ -57,7 +57,7 @@ export function Install() {
         </div>
 
         <div role="tabpanel" id="panel-download" aria-labelledby="tab-download" hidden={tab !== "download"}>
-          <div className="grid gap-10 lg:grid-cols-[1fr_1fr] lg:gap-12">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-12">
             <ol className="flex flex-col">
               {install.download.steps.map((step, index) => (
                 <li key={step.title} className="grid grid-cols-[40px_1fr] border-b border-rule py-5 first:pt-0 last:border-b-0">
@@ -86,7 +86,7 @@ export function Install() {
         </div>
 
         <div role="tabpanel" id="panel-source" aria-labelledby="tab-source" hidden={tab !== "source"}>
-          <div className="grid gap-6 lg:grid-cols-[1fr_1fr] lg:gap-12">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-12">
             <div className="flex flex-col gap-2">
               <h3 className="text-base/6 font-medium text-ink">Build it yourself</h3>
               <p className="text-[15px]/[1.5] text-mute">

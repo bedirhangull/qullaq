@@ -66,26 +66,34 @@ function Heading({ text, count }: { text: string; count?: number }) {
   );
 }
 
+// All three labels share one grid cell and only the current one is visible, so the button keeps the
+// size of its widest label and nothing beside or below it moves when the label changes.
 function PostButton({ state, idle, busy, done, onClick }: { state: Post | undefined; idle: string; busy: string; done: string; onClick: () => void }) {
-  if (state === "done") {
-    return (
-      <span className="flex items-center gap-1 text-[12px] font-medium text-[#30d158]">
-        <svg viewBox="0 0 12 12" className="size-3" aria-hidden="true">
-          <path d="m2.5 6.5 2.5 2.5 4.5-6" fill="none" stroke="currentColor" strokeWidth="1.6" />
-        </svg>
-        {done}
-      </span>
-    );
-  }
+  const current: Post = state ?? "idle";
+  const label = (of: Post) =>
+    `col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5 ${current === of ? "" : "invisible"}`;
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={state === "busy"}
-      className="inline-flex h-7 items-center gap-1.5 bg-white/[0.1] px-2.5 text-[12px] font-medium text-white/92 transition-colors duration-150 hover:bg-white/[0.16] disabled:text-white/58"
+      disabled={current !== "idle"}
+      className={`inline-grid h-7 items-center px-2.5 text-[12px] font-medium transition-colors duration-150 ${
+        current === "done"
+          ? "bg-transparent text-[#30d158]"
+          : "bg-white/[0.1] text-white/92 hover:bg-white/[0.16] disabled:text-white/58 disabled:hover:bg-white/[0.1]"
+      }`}
     >
-      {state === "busy" ? <span className="size-2.5 animate-spin rounded-full border border-white/30 border-t-white/90 motion-reduce:animate-none" /> : null}
-      {state === "busy" ? busy : idle}
+      <span className={label("idle")}>{idle}</span>
+      <span className={label("busy")}>
+        <span className="size-2.5 animate-spin rounded-full border border-white/30 border-t-white/90 motion-reduce:animate-none" />
+        {busy}
+      </span>
+      <span className={label("done")}>
+        <svg viewBox="0 0 12 12" width="12" height="12" className="size-3" aria-hidden="true">
+          <path d="m2.5 6.5 2.5 2.5 4.5-6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        </svg>
+        {done}
+      </span>
     </button>
   );
 }
@@ -332,11 +340,14 @@ export function AfterDemo() {
 
       <p className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-mute">
         An example meeting, laid out as in the app. Nothing is sent from this page.
-        {Object.keys(posts.state).length ? (
-          <button type="button" onClick={posts.reset} className="text-ink underline decoration-ink/30 underline-offset-4">
-            Reset
-          </button>
-        ) : null}
+        {/* Always rendered so its line is reserved; hidden (and out of the tab order) until there is something to reset. */}
+        <button
+          type="button"
+          onClick={posts.reset}
+          className={`text-ink underline decoration-ink/30 underline-offset-4 ${Object.keys(posts.state).length ? "" : "invisible"}`}
+        >
+          Reset
+        </button>
       </p>
     </section>
   );
