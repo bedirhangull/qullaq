@@ -3,6 +3,7 @@
 //  QullaqTests
 //
 
+import CoreAudio
 import XCTest
 @testable import Qullaq
 
@@ -80,5 +81,58 @@ final class SpeechChunkerTests: XCTestCase {
         XCTAssertEqual(chunks.count, 1)
         XCTAssertEqual(chunks[0].start, 1.7, accuracy: 0.02)
         XCTAssertEqual(chunker.totalSamples, audio.count - audio.count % 160)
+    }
+
+    // MARK: - Timeline alignment
+
+    func testTimestampsMatchingTheClockChangeNothing() {
+        var chunker = SpeechChunker(source: .me)
+        var chunks = chunker.append(silence(1), at: 0)
+        chunks += chunker.append(speech(3), at: 1.0)
+        chunks += chunker.append(silence(1), at: 4.0)
+        XCTAssertEqual(chunks.count, 1)
+        XCTAssertEqual(chunks[0].start, 0.7, accuracy: 0.02)
+    }
+
+    func testSmallJitterIsIgnored() {
+        var chunker = SpeechChunker(source: .me)
+        _ = chunker.append(silence(1), at: 0)
+        _ = chunker.append(speech(1), at: 1.1)
+        XCTAssertEqual(chunker.totalSamples, 2 * rate, "0.1 s ahead is jitter, not a gap")
+    }
+
+    func testLateStartShiftsTheClock() {
+        // System audio starts 0.6 s after the session clock.
+        var chunker = SpeechChunker(source: .them)
+        var chunks = chunker.append(speech(3), at: 0.6)
+        chunks += chunker.append(silence(1), at: 3.6)
+        XCTAssertEqual(chunks.count, 1)
+        XCTAssertEqual(chunks[0].start, 0.6, accuracy: 0.02)
+    }
+
+    func testGapAfterDeviceRestartKeepsLaterChunksOnTime() {
+        var chunker = SpeechChunker(source: .me)
+        var chunks = chunker.append(speech(3), at: 0)
+        // 2 s of audio lost while the device restarted; speech resumes at 5 s.
+        chunks += chunker.append(speech(3), at: 5)
+        chunks += chunker.append(silence(1), at: 8)
+        XCTAssertEqual(chunks.count, 2, "the gap closes the utterance in front of it")
+        XCTAssertEqual(chunks[0].start, 0, accuracy: 0.02)
+        XCTAssertEqual(chunks[0].duration, 3, accuracy: 0.02)
+        XCTAssertEqual(chunks[1].start, 5, accuracy: 0.02)
+    }
+
+    func testClockRunningAheadIsNotRewound() {
+        var chunker = SpeechChunker(source: .me)
+        _ = chunker.append(silence(2), at: 0)
+        _ = chunker.append(silence(1), at: 1)
+        XCTAssertEqual(chunker.totalSamples, 3 * rate)
+    }
+
+    func testSessionClockConvertsHostTime() {
+        let start = AudioGetCurrentHostTime()
+        let oneSecond = AudioConvertNanosToHostTime(1_000_000_000)
+        XCTAssertEqual(SessionClock.seconds(hostTime: start + oneSecond, since: start), 1, accuracy: 0.001)
+        XCTAssertEqual(SessionClock.seconds(hostTime: start - 1, since: start), 0)
     }
 }

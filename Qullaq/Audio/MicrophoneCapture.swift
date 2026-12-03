@@ -11,7 +11,7 @@ import os.log
 private let logger = Logger(subsystem: "com.qullaq.app", category: "Mic")
 
 final class MicrophoneCapture: AudioSourceCapture {
-    var onSamples: (([Float]) -> Void)?
+    var onSamples: (([Float], UInt64?) -> Void)?
     var onLevel: ((Float) -> Void)?
 
     private let engine = AVAudioEngine()
@@ -94,14 +94,15 @@ final class MicrophoneCapture: AudioSourceCapture {
         guard format.sampleRate > 0, format.channelCount > 0 else { throw AudioCaptureError.noInputDevice }
         guard let resampler = AudioResampler(inputFormat: format) else { throw AudioCaptureError.formatUnsupported }
 
-        input.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
+        input.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, when in
             // The tap runs on one audio thread, so the resampler is only touched here.
             let samples = resampler.convert(buffer)
             guard !samples.isEmpty, let self else { return }
             let level = AudioLevel.normalized(samples)
+            let hostTime: UInt64? = when.isHostTimeValid ? when.hostTime : nil
             self.deliveryQueue.async {
                 self.onLevel?(level)
-                self.onSamples?(samples)
+                self.onSamples?(samples, hostTime)
             }
         }
 

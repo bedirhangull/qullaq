@@ -7,6 +7,7 @@
 //
 
 import Combine
+import CoreAudio
 import Foundation
 import os.log
 
@@ -21,6 +22,8 @@ final class LiveTranscriber: ObservableObject {
     @Published private(set) var pendingChunks = 0
 
     let startedAt: Date
+    /// Host clock at `startedAt`; capture buffers are placed on the session timeline against it.
+    private let startHostTime: UInt64
 
     private let engine: WhisperEngine
     private let mode: CaptureMode
@@ -42,6 +45,7 @@ final class LiveTranscriber: ObservableObject {
         self.vocabularyPrompt = vocabularyPrompt
         self.echoCancellation = echoCancellation
         self.startedAt = Date()
+        self.startHostTime = AudioGetCurrentHostTime()
     }
 
     /// Starts the microphone, plus system audio in `.meeting` mode.
@@ -132,11 +136,13 @@ final class LiveTranscriber: ObservableObject {
     private func wire(_ capture: AudioSourceCapture, as source: TranscriptSource) {
         let chunking = self.chunking
         let continuation = self.continuation
+        let startHostTime = self.startHostTime
 
-        capture.onSamples = { [weak self] samples in
+        capture.onSamples = { [weak self] samples, hostTime in
+            let time = hostTime.map { SessionClock.seconds(hostTime: $0, since: startHostTime) }
             chunking.queue.async {
                 guard !chunking.isClosed else { return }
-                let chunks = chunking.append(samples, from: source)
+                let chunks = chunking.append(samples, at: time, from: source)
                 guard !chunks.isEmpty else { return }
                 for chunk in chunks {
                     continuation?.yield(chunk)
@@ -210,8 +216,8 @@ private final class ChunkingState: @unchecked Sendable {
     private var lastLevelPublish: [TranscriptSource: CFAbsoluteTime] = [:]
     private var peakLevel: [TranscriptSource: Float] = [:]
 
-    func append(_ samples: [Float], from source: TranscriptSource) -> [AudioChunk] {
-        chunkers[source, default: SpeechChunker(source: source)].append(samples)
+    func append(_ samples: [Float], at time: TimeInterval?, from source: TranscriptSource) -> [AudioChunk] {
+        chunkers[source, default: SpeechChunker(source: source)].append(samples, at: time)
     }
 
     func flushAll() -> [AudioChunk] {
@@ -235,5 +241,13 @@ private final class ChunkingState: @unchecked Sendable {
         }
         peakLevel[source] = peak
         return nil
+    }
+}
+
+/// Converts capture host times to seconds on the session timeline.
+enum SessionClock {
+    static func seconds(hostTime: UInt64, since start: UInt64) -> TimeInterval {
+        guard hostTime > start else { return 0 }
+        return Double(AudioConvertHostTimeToNanos(hostTime - start)) / 1_000_000_000
     }
 }
