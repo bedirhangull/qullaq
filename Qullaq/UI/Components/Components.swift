@@ -9,31 +9,59 @@ import SwiftUI
 
 // MARK: - Wordmark
 
+/// Pixel ear + pixel "qullaq", filled with the purple linear gradient over a one-pixel
+/// deep-purple drop shadow (the 16-bit look of the app icon).
 struct QullaqWordmark: View {
     var size: CGFloat = 15
 
+    private static let rows = PixelArt.word("qullaq")
+
     var body: some View {
-        HStack(spacing: 5) {
+        let pixel = PixelArt.pixelSize(fitting: size, rows: 7)
+        HStack(spacing: pixel * 3) {
             EarGlyph(size: size)
-            Text("qullaq")
-                .font(.system(size: size, weight: .heavy, design: .rounded))
-                .foregroundStyle(Q.gradient)
+            ZStack(alignment: .topLeading) {
+                PixelShape(rows: Self.rows)
+                    .fill(Q.purpleDeep)
+                    .offset(x: pixel, y: pixel)
+                PixelShape(rows: Self.rows)
+                    .fill(Q.gradient)
+            }
+            .frame(
+                width: CGFloat(PixelArt.width(Self.rows)) * pixel,
+                height: CGFloat(Self.rows.count) * pixel
+            )
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Qullaq")
     }
 }
 
+/// The pixel ear in the purple gradient; pulses while `animating`.
 struct EarGlyph: View {
     var size: CGFloat = 14
     var animating = false
 
+    @State private var dimmed = false
+
     var body: some View {
-        Image(systemName: "ear.fill")
-            .font(.system(size: size * 0.95, weight: .bold))
-            .foregroundStyle(Q.gradient)
+        let rows = size >= 20 ? PixelArt.earLarge : PixelArt.earSmall
+        let pixel = PixelArt.pixelSize(fitting: size, rows: rows.count)
+        PixelShape(rows: rows)
+            .fill(Q.gradient)
+            .frame(width: CGFloat(PixelArt.width(rows)) * pixel, height: CGFloat(rows.count) * pixel)
             .shadow(color: Q.purple.opacity(0.9), radius: animating ? 6 : 3)
-            .symbolEffect(.pulse, isActive: animating)
+            .opacity(dimmed ? 0.45 : 1)
+            .onAppear { setPulse(animating) }
+            .onChange(of: animating) { _, isAnimating in setPulse(isAnimating) }
+    }
+
+    private func setPulse(_ on: Bool) {
+        if on {
+            withAnimation(.easeInOut(duration: 0.85).repeatForever(autoreverses: true)) { dimmed = true }
+        } else {
+            withAnimation(Q.quick) { dimmed = false }
+        }
     }
 }
 

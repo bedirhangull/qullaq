@@ -38,7 +38,7 @@ make reset-permissions  # tccutil reset Microphone / AudioCapture / Calendar
 | `Qullaq/Integrations/Claude` | `ClaudeService` (Claude Code CLI or Messages API, structured JSON) |
 | `Qullaq/Intelligence` | `TranscriptChunker`, `TaskContextExtractor` (map → reduce), `LinearCommentFormatter`, `TranscriptFormatter` |
 | `Qullaq/Storage` | `SessionStore` (JSON + Markdown in Application Support/Qullaq/Sessions), `Keychain`, `AppSettings` |
-| `Qullaq/UI` | `NotchRootView` + screens in `UI/Views`, reusable bits in `UI/Components` |
+| `Qullaq/UI` | `NotchRootView` + screens in `UI/Views`, reusable bits in `UI/Components` (pixel-art ear + wordmark in `PixelArt.swift`; the ear rows match `scripts/make-icon.swift`, change both together) |
 | `QullaqTests` | XCTest unit tests (chunkers, parsing, formatters) |
 
 ## Conventions

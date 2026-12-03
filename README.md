@@ -1,158 +1,156 @@
 <div align="center">
-  <img src="Qullaq/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="128" height="128" alt="Qullaq">
+  <img src="docs/logo.png" width="128" height="128" alt="Qullaq pixel-art logo: a white pixel ear with sound waves on a purple gradient">
   <h1>Qullaq</h1>
-  <p><b>MacBook çentiğinde yaşayan, toplantıları yerelde dinleyen ve Linear görevlerine bağlayan mor kulak.</b></p>
-  <p><i>A notch-native AI meeting note taker: local Whisper transcription, Claude analysis, Linear task context.</i></p>
+  <p><b>A purple ear that lives in your MacBook's notch, listens to meetings locally and ties them to your Linear issues.</b></p>
 </div>
 
 ---
 
-Qullaq ("kulak"), [Granola](https://granola.ai) ve [Cluely](https://cluely.com) tarzı bir toplantı not
-alıcısıdır; ama pencere yerine **MacBook çentiğinde** durur. Toplantıya girdiğini anlar, sesi
-**Mac'inde Whisper ile** yazıya döker, toplantı bitince metni parçalar ve **Linear'daki görevlerinle
-ilgili** kararları, gereksinimleri, açık soruları ve aksiyonları çıkarır. Böylece görevin üzerinde
-daha çok hâkimiyetin olur.
+Qullaq ("ear") is an AI meeting note taker that sits in the **MacBook notch** instead of a
+window. It notices when a meeting starts, transcribes it **on your Mac with Whisper**, and when the
+meeting ends it splits the transcript into chunks and pulls out the decisions, requirements, open
+questions and action items that **relate to your Linear issues**, so you stay on top of your tasks.
 
-## Ne yapar
+## What it does
 
-- **Çentikte yaşar.** Kapalıyken donanım çentiğiyle birleşir; kayıt sırasında yanlarda mor bir nokta ve
-  dalga formu görünür. Tıkla / üzerine gel → panel açılır.
-- **Toplantıyı tanır ("meete girdim").** Takvimdeki toplantı başlarken ya da başka bir uygulama
-  (Zoom, Meet, Teams…) mikrofonu açınca çentik "Sara ile toplantı — dinleyeyim mi?" diye sorar.
-- **İki yönlü dinler.** *Toplantıyı dinle*: mikrofon (**Ben**) + sistem sesi (**Karşı taraf**,
-  Core Audio process tap). *Ortamı dinle*: yalnızca mikrofon — yüz yüze toplantılar için.
-- **Yerel Whisper.** [WhisperKit](https://github.com/argmaxinc/WhisperKit) ile Core ML üzerinde
-  `large-v3 turbo` (varsayılan). Ses Mac'inden çıkmaz.
-- **Claude ile bağlam.** Oturum bitince transkript parçalanır (map), her parça Linear görevlerinle
-  eşleştirilir, sonra birleştirilir (reduce): görev başına özet, kararlar, gereksinimler, açık sorular,
-  aksiyonlar ve alıntılar + yeni görev önerileri.
-- **Linear'a geri yazar (sen onaylarsan).** Görev bağlamını tek tıkla issue'ya yorum olarak ekler;
-  önerilen görevi issue olarak açar.
+- **Lives in the notch.** Closed, it blends into the hardware notch; while recording, a purple dot and a
+  waveform show on either side. Click or hover to open the panel.
+- **Notices meetings.** When a calendar meeting starts, or another app (a video-call app, for
+  example) turns the microphone on, the notch asks: "Meeting with a teammate — want me to listen?"
+- **Listens both ways.** *Listen to meeting*: microphone (**me**) + system audio (**them**, via a
+  Core Audio process tap). *Listen to the room*: microphone only, for in-person meetings.
+- **Local Whisper.** WhisperKit on Core ML, `large-v3 turbo` by default. Audio never leaves your Mac.
+- **Context from Claude.** When the session ends, the transcript is chunked (map), each chunk is matched
+  against your Linear issues, and the results are merged (reduce): a summary per issue with decisions,
+  requirements, open questions, action items and quotes, plus suggestions for new issues.
+- **Writes back to Linear, only when you say so.** Add an issue's context as a comment, or open a
+  suggested issue, with one click.
 
-## Mimari
-
-Kullanıcının çizdiği akışın kod karşılığı:
+## Architecture
 
 ```
  ┌──────────────┬──────────────────────┬────────────────────────┐
- │ Calendar sync│  Claude login        │  Linear login (OAuth)  │   ← Ayarlar / bağlantılar
+ │ Calendar sync│  Claude login        │  Linear login          │   ← Settings / connections
  │ EventKit     │  Claude Code CLI     │  OAuth PKCE (loopback) │
- │              │  veya API anahtarı   │  veya kişisel anahtar  │
+ │              │  or API key          │  or personal API key   │
  └──────┬───────┴──────────┬───────────┴───────────┬────────────┘
         │                  │                       │
         ▼                  │                       │
- "meete girdim" algılama   │                       │
- (takvim + mikrofon kullanımı) ──▶ çentik sorar    │
+ meeting detection         │                       │
+ (calendar + microphone in use) ──▶ notch asks     │
         │                                          │
         ▼                                          │
- input + output dinleme ──▶ SpeechChunker (VAD) ──▶ WhisperKit (yerel) ──▶ text
- (mikrofon=Ben, sistem sesi=Karşı taraf)                                   │
- [Ortamı dinle butonu: yalnızca mikrofon]                                  │
+ listen to input + output ──▶ SpeechChunker (VAD) ──▶ WhisperKit (local) ──▶ text
+ (microphone = me, system audio = them)                                    │
+ ["Listen to the room": microphone only]                                   │
         │                                                                  ▼
-        ▼                                                       canlı transkript (çentik)
-   session bitti
+        ▼                                                       live transcript (notch)
+   session ends
         │
         ▼
- metni ilk başta parçala (TranscriptChunker)
+ chunk the transcript (TranscriptChunker)
         │
         ▼
- tasklerle related olduğunu çıkart (TaskContextExtractor, Claude map → reduce)
+ relate it to your issues (TaskContextExtractor, Claude map → reduce)
         │
         ▼
- görev başına bağlam ─▶ (onayla) Linear yorumu / yeni issue
+ context per issue ─▶ (you confirm) Linear comment / new issue
 ```
 
-| Klasör | İçerik |
+| Folder | Contents |
 | --- | --- |
-| `Qullaq/App` | Giriş noktası, `AppDelegate`, servislerin sahibi `AppEnvironment` |
-| `Qullaq/Notch` | Çentik paneli, geometri, fare izleme (Claude Island'dan uyarlandı) |
-| `Qullaq/Theme` | Mor tema tokenları (`Q.purple`, `Q.gradient`, yaylar) |
-| `Qullaq/Audio` | Mikrofon, sistem sesi (Core Audio tap), mikrofon kullanım izleyicisi |
-| `Qullaq/Transcription` | VAD parçalayıcı, WhisperKit motoru, model yöneticisi, canlı transkript |
-| `Qullaq/Meeting` | Modeller, `MeetingRecorder` (durum makinesi), toplantı izleyici |
-| `Qullaq/Calendar` | EventKit servisi |
-| `Qullaq/Integrations/Linear` | OAuth/kişisel anahtar, GraphQL istemcisi |
-| `Qullaq/Integrations/Claude` | Claude Code CLI ve Claude API sağlayıcıları |
-| `Qullaq/Intelligence` | Transkript parçalama, görev bağlamı çıkarımı, Linear yorum biçimi |
-| `Qullaq/Storage` | Oturum deposu, Keychain, ayarlar |
-| `Qullaq/UI` | Çentik ekranları (ana, canlı, işleniyor, oturum, geçmiş, ayarlar) |
+| `Qullaq/App` | Entry point, `AppDelegate`, `AppEnvironment` (owns every service) |
+| `Qullaq/Notch` | Notch panel, geometry, mouse tracking |
+| `Qullaq/Theme` | Purple theme tokens (`Q.purple`, `Q.gradient`, springs) |
+| `Qullaq/Audio` | Microphone, system audio (Core Audio tap), microphone-in-use monitor |
+| `Qullaq/Transcription` | VAD chunker, WhisperKit engine, model manager, live transcript |
+| `Qullaq/Meeting` | Models, `MeetingRecorder` (state machine), meeting watcher |
+| `Qullaq/Calendar` | EventKit service |
+| `Qullaq/Integrations/Linear` | OAuth / personal key, GraphQL client |
+| `Qullaq/Integrations/Claude` | Claude Code CLI and Claude API providers |
+| `Qullaq/Intelligence` | Transcript chunking, issue-context extraction, Linear comment format |
+| `Qullaq/Storage` | Session store, Keychain, settings |
+| `Qullaq/UI` | Notch screens (home, live, processing, session, history, settings) and the pixel-art logo |
 
-## Kurulum (geliştirme)
+## Setup (development)
 
-Gereksinimler: Apple Silicon Mac, macOS 15+, Xcode 26, [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Requirements: Apple Silicon Mac, macOS 15+, Xcode 26, XcodeGen.
 
 ```bash
 brew install xcodegen
-git clone https://github.com/bedirhangull/qullaq.git && cd qullaq
-cp Configs/Local.xcconfig.example Configs/Local.xcconfig   # DEVELOPMENT_TEAM'i doldur
-make run        # xcodegen + Debug build + çalıştır
+git clone <this repository> qullaq && cd qullaq
+cp Configs/Local.xcconfig.example Configs/Local.xcconfig   # fill in DEVELOPMENT_TEAM
+make run        # xcodegen + Debug build + launch
 ```
 
-Diğer komutlar: `make open` (Xcode'da aç), `make test`, `make release` (build/dist altında DMG + zip),
-`make logs`, `make reset-permissions`, `make icon`. Hepsi için `make help`.
+Other commands: `make open` (open in Xcode), `make test`, `make release` (DMG + zip under build/dist),
+`make logs`, `make reset-permissions`, `make icon`. See `make help` for all of them.
 
-> `Configs/Local.xcconfig` git'e girmez. Takım ayarlanmazsa uygulama ad-hoc imzalanır ve macOS her
-> derlemeden sonra mikrofon / sistem sesi iznini yeniden sorar.
+> `Configs/Local.xcconfig` is git-ignored. Without a team the app is signed ad hoc, and macOS asks for
+> microphone / system audio permission again after every build.
 
-### İzinler
+### Permissions
 
-| İzin | Neden | Ne zaman |
+| Permission | Why | When |
 | --- | --- | --- |
-| Mikrofon | Senin sesin (**Ben**) | İlk dinlemede |
-| Sistem sesi kaydı | Karşı taraf (**Karşı taraf**) — Core Audio process tap | İlk *Toplantıyı dinle*'de |
-| Takvim | Toplantı başlığı, saat, katılımcılar | Ayarlar → Takvim |
+| Microphone | Your voice (**me**) | First time you listen |
+| System audio recording | The other side (**them**), via a Core Audio process tap | First *Listen to meeting* |
+| Calendar | Meeting title, time and attendees | Settings → Calendar |
 
-İzinler karıştıysa: `make reset-permissions`.
+If permissions get mixed up: `make reset-permissions`.
 
-### Claude girişi
+### Claude login
 
-İki yol (Ayarlar → Claude):
+Two options (Settings → Claude):
 
-1. **Claude Code girişi (varsayılan).** Resmî `claude` CLI'ı çağrılır; mevcut Claude girişin kullanılır.
-   Giriş yoksa *Giriş yap* butonu Terminal'de `claude auth login` açar. Çağrılar `--safe-mode`,
-   MCP'siz ve araçsız yapılır; böylece istek küçük kalır.
-2. **API anahtarı.** Anthropic Console anahtarı Keychain'e kaydedilir; istekler doğrudan
-   `api.anthropic.com/v1/messages`'a gider (varsayılan model `claude-opus-5-5`, structured output).
+1. **Claude Code login (default).** Qullaq calls the official `claude` CLI and uses your existing Claude
+   login. If you're not logged in, the *Log in* button opens `claude auth login` in Terminal. Calls run
+   with `--safe-mode`, no MCP servers and no tools, so requests stay small.
+2. **API key.** An Anthropic Console key is stored in the Keychain and requests go straight to
+   `api.anthropic.com/v1/messages` (default model `claude-opus-5-5`, structured output).
 
-### Linear girişi
+### Linear login
 
-- **OAuth (önerilen):** Linear → Settings → API → *OAuth applications* → yeni uygulama.
+- **OAuth (recommended):** Linear → Settings → API → *OAuth applications* → new application.
   - Callback URL: `http://localhost:53682/callback`
-  - Kapsamlar: `read`, `comments:create`, `issues:create`
-  - Client ID'yi Qullaq Ayarlar → Linear'a yapıştır (PKCE kullanılır; gerekirse client secret
-    Keychain'e kaydedilir).
-- **Kişisel API anahtarı:** Linear → Settings → API → *Personal API keys*. Hızlı deneme için.
+  - Scopes: `read`, `comments:create`, `issues:create`
+  - Paste the client ID into Qullaq → Settings → Linear (PKCE is used; a client secret, if needed, is
+    stored in the Keychain).
+- **Personal API key:** Linear → Settings → API → *Personal API keys*. Good for a quick try.
 
-Qullaq, toplantı katılımcılarının e-postalarıyla eşleşen Linear kullanıcılarının aktif görevlerini de
-aday listesine ekler ("Sara ile meet" → Sara'nın görevleri). Ayarlardan kapatılabilir.
+Qullaq also adds the active issues of Linear users whose emails match the meeting's attendees to the
+candidate list (a meeting with a teammate → that teammate's issues). You can turn this off in Settings.
 
-## Gizlilik
+## The logo
 
-- Ses **hiçbir zaman** Mac'ten çıkmaz; Whisper yerelde çalışır, ses dosyası saklanmaz.
-- Claude'a yalnızca **metin** (transkript, toplantı başlığı/katılımcılar, görev başlık ve özetleri) gider.
-- Oturumlar `~/Library/Application Support/Qullaq/Sessions` altında JSON + Markdown olarak durur.
-- Token ve anahtarlar macOS Keychain'de (`com.qullaq.app`).
-- Linear'a hiçbir şey kendiliğinden yazılmaz; her yorum / issue senin tıklamanla gider.
-- Toplantıyı kaydetmeden önce katılımcıların onayını almak senin sorumluluğundadır.
+The app icon is 16-bit pixel art: a 32×32 grid with a white pixel ear and sound waves on a stair-stepped
+squircle, filled with a dithered linear purple gradient. `scripts/make-icon.swift` draws it and
+`make icon` regenerates every AppIcon size. Inside the app, the same ear and a pixel "qullaq" wordmark
+are drawn as SwiftUI shapes (`Qullaq/UI/Components/PixelArt.swift`) and filled with `Q.gradient`.
+
+## Privacy
+
+- Audio **never** leaves your Mac; Whisper runs locally and no audio file is kept.
+- Only **text** goes to Claude (the transcript, the meeting title and attendees, issue titles and summaries).
+- Sessions are stored as JSON + Markdown under `~/Library/Application Support/Qullaq/Sessions`.
+- Tokens and keys live in the macOS Keychain (`com.qullaq.app`).
+- Nothing is written to Linear on its own; every comment or issue needs your click.
+- Getting the attendees' consent before recording a meeting is your responsibility.
 
 ## CI/CD
 
-`feature/* → staging → main`. CI her PR'da ve push'ta derler + test eder; `staging` yeşilse sürekli
-güncellenen bir **prerelease**, `main` yeşilse sürümlü **release** yayınlanır.
-Ayrıntılar, imzalama secrets'ları ve dal koruması: [docs/BRANCHING.md](docs/BRANCHING.md).
+`feature/* → staging → main`. CI builds and tests every PR and push; a green `staging` publishes a rolling
+**prerelease**, a green `main` publishes a versioned **release**.
+Details, signing secrets and branch protection: [docs/BRANCHING.md](docs/BRANCHING.md).
 
-## Claude Code ile geliştirme
+## Developing with Claude Code
 
-Repo, Claude Code için hazır: [`CLAUDE.md`](CLAUDE.md) ve `.claude/skills/` altında proje skill'leri
+The repo is ready for Claude Code: [`CLAUDE.md`](CLAUDE.md) plus project skills under `.claude/skills/`
 (`qullaq-build-run`, `qullaq-notch-ui`, `qullaq-audio-pipeline`, `qullaq-linear-context`,
 `qullaq-release`).
 
-## Lisans ve teşekkürler
+## License and third-party code
 
-Projenin kendi lisansı henüz seçilmedi (repo sahibinin kararı); o zamana kadar tüm hakları saklıdır.
+The project's own license hasn't been chosen yet; until then, all rights are reserved.
 
-- Çentik penceresi altyapısı [Claude Island](https://github.com/farouqaldori/claude-island)'dan
-  (Apache-2.0) uyarlandı — ayrıntılar [NOTICE](NOTICE) ve
-  [third_party/claude-island-LICENSE.md](third_party/claude-island-LICENSE.md).
-- [Notchi](https://github.com/sk-ruban/notchi) tasarım ilhamı (kod kopyalanmadı).
-- [WhisperKit](https://github.com/argmaxinc/WhisperKit) (MIT) — yerel konuşma tanıma.
+Third-party code and its licenses are listed in [NOTICE](NOTICE) and under [third_party/](third_party/).
