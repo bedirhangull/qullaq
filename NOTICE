@@ -16,7 +16,6 @@ multi-screen click reposting fix):
   Qullaq/Notch/NotchGeometry.swift        (from Core/NotchGeometry.swift)
   Qullaq/Notch/ScreenSelector.swift       (from Core/ScreenSelector.swift)
   Qullaq/Notch/EventMonitors.swift        (from Events/EventMonitor.swift, Events/EventMonitors.swift)
-  Qullaq/Notch/NotchShape.swift           (from UI/Components/NotchShape.swift)
   Qullaq/Notch/NotchViewModel.swift       (from Core/NotchViewModel.swift)
   Qullaq/Notch/NotchPanel.swift           (from UI/Window/NotchWindow.swift)
   Qullaq/Notch/NotchWindowController.swift (from UI/Window/NotchWindowController.swift,

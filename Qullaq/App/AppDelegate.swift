@@ -90,8 +90,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             #if DEBUG
             case "debug":
-                // qullaq://debug/kit opens the design kit; qullaq://debug/kit-snapshot?dir=<path> writes PNGs.
-                if url.lastPathComponent == "kit-snapshot" {
+                // qullaq://debug/kit opens the design kit; qullaq://debug/kit-snapshot?dir=<path> writes PNGs;
+                // qullaq://debug/notch?state=<closed state> forces the closed notch (see ClosedNotchDebug).
+                if url.lastPathComponent == "notch" {
+                    ClosedNotchDebug.shared.apply(url)
+                } else if url.lastPathComponent == "kit-snapshot" {
                     let dir = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                         .queryItems?.first(where: { $0.name == "dir" })?.value ?? NSTemporaryDirectory()
                     DesignKitWindow.shared.snapshot(to: URL(fileURLWithPath: dir, isDirectory: true))

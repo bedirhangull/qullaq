@@ -122,6 +122,9 @@ enum QTokens {
         static let primaryAvatar = Palette.primary.opacity(0.45)
         static let successTint = Palette.success.opacity(0.14)
         static let successBadge = Palette.success.opacity(0.10)
+        /// The closed notch's 16 pt "Bitti" / "Hata" circles.
+        static let successMark = Palette.success.opacity(0.18)
+        static let errorMark = Palette.error.opacity(0.18)
         static let errorBadge = Palette.error.opacity(0.10)
         static let errorBox = Palette.error.opacity(0.07)
         static let errorBoxStroke = Palette.error.opacity(0.16)
@@ -387,6 +390,10 @@ enum QTokens {
         static let headerColumn: CGFloat = 150
 
         static let logoNotch: CGFloat = 18
+        /// Closed notch status circle ("Bitti", "Hata"), its glyph, and the gap after it.
+        static let statusMark: CGFloat = 16
+        static let statusMarkGlyph: CGFloat = 9
+        static let statusMarkGap: CGFloat = 7
         static let logoWelcome: CGFloat = 36
         static let logoWelcomeTile: CGFloat = 44
         static let logoEmpty: CGFloat = 72
