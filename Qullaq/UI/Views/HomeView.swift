@@ -2,8 +2,10 @@
 //  HomeView.swift
 //  Qullaq
 //
-//  Meeting prompt, next meeting from the calendar, the two listen buttons
-//  ("Toplantıyı dinle" / "Ortamı dinle"), setup checklist and recent sessions.
+//  Home (not in the spec, whose idle click opens history): the same content as before in the
+//  redesign's language. A failure or meeting prompt on top, the next meeting as the welcome
+//  card's meeting row, "Toplantıyı dinle" / "Ortamı dinle", the setup row while something is
+//  missing, and the last three meetings as history rows.
 //
 
 import SwiftUI
@@ -16,12 +18,13 @@ struct HomeView: View {
     @ObservedObject private var store = AppEnvironment.shared.store
     @ObservedObject private var claude = AppEnvironment.shared.claude
     @ObservedObject private var linear = AppEnvironment.shared.linear
+    @ObservedObject private var notion = AppEnvironment.shared.notion
     @ObservedObject private var whisper = AppEnvironment.shared.whisper
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: QTokens.Space.xl) {
             if let failureMessage {
                 failureBanner(failureMessage)
                     .transition(appear)
@@ -30,29 +33,28 @@ struct HomeView: View {
                 if let prompt = watcher.prompt {
                     promptCard(prompt)
                 } else {
-                    meetingCard
+                    meeting
                 }
             }
             .transition(appear)
             listenButtons
-            if pendingSetupCount > 0 {
-                setupChecklist
-            } else {
-                recentSessions
+            if !setupSteps.allSatisfy(\.state.isDone) {
+                setupRow
             }
+            recentSessions
             Spacer(minLength: 0)
         }
-        .animation(Q.enter, value: failureMessage)
-        .animation(Q.enter, value: watcher.prompt != nil)
+        .animation(QTokens.Motion.fade, value: failureMessage)
+        .animation(QTokens.Motion.fade, value: watcher.prompt != nil)
         .qullaqScroll()
     }
 
-    /// Cards that appear in place: fade (plus a hair of scale from the top unless Reduce Motion).
+    /// Cards that appear in place: fade, plus a hair of scale from the top unless Reduce Motion.
     private var appear: AnyTransition {
         let insertion: AnyTransition = reduceMotion
             ? .opacity
-            : .opacity.combined(with: .scale(scale: 0.98, anchor: .top))
-        return .asymmetric(insertion: insertion, removal: .opacity.animation(Q.exit))
+            : .opacity.combined(with: .scale(scale: QTokens.Motion.contentScale, anchor: .top))
+        return .asymmetric(insertion: insertion, removal: .opacity.animation(QTokens.Motion.contentOut))
     }
 
     private var failureMessage: String? {
@@ -60,112 +62,105 @@ struct HomeView: View {
         return nil
     }
 
+    // MARK: Failure
+
+    private func failureBanner(_ message: String) -> some View {
+        HStack(alignment: .center, spacing: QTokens.Space.l) {
+            QIcon.close.image(size: QTokens.Size.statusMarkGlyph, weight: .bold)
+                .foregroundStyle(QTokens.Palette.error)
+                .frame(width: QTokens.Size.statusMark, height: QTokens.Size.statusMark)
+                .background(Circle().fill(QTokens.Fill.errorMark))
+            Text(message)
+                .qText(QTokens.Typography.callout)
+                .foregroundStyle(QTokens.Text.errorBody)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: QTokens.Space.m)
+            Button("Kapat") { recorder.dismissFailure() }
+                .buttonStyle(.qTertiary)
+        }
+        .padding(.vertical, QTokens.Space.ml)
+        .padding(.horizontal, QTokens.Space.l)
+        .background(QCardBackground(fill: QTokens.Fill.errorBox, stroke: QTokens.Fill.errorBoxStroke, highlight: nil))
+    }
+
     // MARK: Prompt
 
     private func promptCard(_ prompt: MeetingPrompt) -> some View {
-        Card(highlighted: true) {
-            HStack(alignment: .center, spacing: 12) {
-                QPixelLogo(size: QTokens.Size.logoNotch)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(prompt.headline)
-                        .font(Q.Font.headline)
-                        .foregroundStyle(Q.text)
-                        .lineLimit(2)
-                    Text(prompt.detail)
-                        .font(Q.Font.caption)
-                        .foregroundStyle(Q.textSecondary)
-                        .lineLimit(2)
-                }
-                Spacer(minLength: 8)
-                Button("Şimdi değil") {
-                    watcher.dismiss()
-                    viewModel.close()
-                }
-                .buttonStyle(PlainTextButtonStyle())
-                Button("Dinle") { watcher.accept() }
-                    .buttonStyle(PrimaryButtonStyle(compact: true))
-            }
-        }
-    }
-
-    // MARK: Calendar
-
-    @ViewBuilder
-    private var meetingCard: some View {
-        if let event = calendar.currentOrNextEvent {
-            let isLive = event.start <= Date()
-            Card(highlighted: isLive) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(Fmt.time.string(from: event.start))
-                            .font(Q.Font.headline.monospacedDigit())
-                            .foregroundStyle(Q.text)
-                        Text(isLive ? "Şimdi" : Fmt.relative(event.start))
-                            .font(Q.Font.caption)
-                            .foregroundStyle(Q.textTertiary)
-                            .lineLimit(1)
-                    }
-                    .frame(width: 56, alignment: .leading)
-                    Rectangle()
-                        .fill(Q.hairline)
-                        .frame(width: 1, height: 28)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(event.title)
-                            .font(Q.Font.headline)
-                            .foregroundStyle(Q.text)
-                            .lineLimit(1)
-                        HStack(spacing: 10) {
-                            if !event.attendeeSummary.isEmpty {
-                                Label(event.attendeeSummary, systemImage: "person.2")
-                            }
-                            if event.meetingURL != nil {
-                                Label("Online", systemImage: "video")
-                            }
-                        }
-                        .font(Q.Font.caption)
-                        .foregroundStyle(Q.textSecondary)
-                        .labelStyle(.titleAndIcon)
-                        .lineLimit(1)
-                    }
-                    Spacer(minLength: 8)
-                    if let link = event.meetingURL, let url = URL(string: link) {
-                        Button("Katıl") { NSWorkspace.shared.open(url) }
-                            .buttonStyle(SecondaryButtonStyle(compact: true))
-                    }
-                }
-            }
-        } else if !calendar.isAuthorized {
-            Card {
-                HStack(spacing: 10) {
-                    Image(systemName: "calendar")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Q.textSecondary)
-                        .frame(width: 18)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Takvimini bağla")
-                            .font(Q.Font.callout)
-                            .foregroundStyle(Q.text)
-                        Text("Toplantılar başlarken haber vereyim.")
-                            .font(Q.Font.caption)
-                            .foregroundStyle(Q.textSecondary)
-                    }
-                    Spacer(minLength: 8)
-                    Button("İzin ver") { Task { await calendar.requestAccess() } }
-                        .buttonStyle(SecondaryButtonStyle(compact: true))
-                }
-            }
-        } else {
-            HStack(spacing: 8) {
-                Image(systemName: "calendar")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Q.textTertiary)
-                Text(nextEventLine)
-                    .font(Q.Font.caption)
-                    .foregroundStyle(Q.textSecondary)
+        HStack(spacing: QTokens.Space.l) {
+            QPixelLogo(size: QTokens.Size.logoNotch)
+                .frame(width: QTokens.Size.iconTile, height: QTokens.Size.iconTile)
+            VStack(alignment: .leading, spacing: QTokens.Space.xxs) {
+                Text(prompt.title)
+                    .qText(QTokens.Typography.bodyStrong)
+                    .foregroundStyle(QTokens.Text.primary)
+                Text(prompt.event?.title ?? prompt.detail)
+                    .qText(QTokens.Typography.caption)
+                    .foregroundStyle(QTokens.Text.meta)
                     .lineLimit(1)
             }
-            .padding(.horizontal, 4)
+            Spacer(minLength: QTokens.Space.m)
+            Button("Şimdi değil") { watcher.dismiss() }
+                .buttonStyle(QTertiaryButtonStyle(height: QTokens.Size.buttonHeightSmall))
+            // Secondary: "Toplantıyı dinle" below is the screen's one primary and does the same.
+            Button("Dinle") { watcher.accept() }
+                .buttonStyle(.qSecondarySmall)
         }
+        .padding(.vertical, QTokens.Space.ml)
+        .padding(.horizontal, QTokens.Space.l)
+        .background(QCardBackground())
+    }
+
+    // MARK: Meeting
+
+    @ViewBuilder
+    private var meeting: some View {
+        if let event = calendar.currentOrNextEvent {
+            let isLive = event.start <= Date()
+            HStack(spacing: QTokens.Space.l) {
+                QIcon.calendar.image(size: QTokens.Size.iconLarge)
+                    .foregroundStyle(QTokens.Palette.speakerMe)
+                    .frame(width: QTokens.Size.iconTile, height: QTokens.Size.iconTile)
+                    .background(RoundedRectangle(cornerRadius: QTokens.Radius.m, style: .continuous).fill(QTokens.Fill.primaryTint))
+                VStack(alignment: .leading, spacing: QTokens.Space.xxs) {
+                    HStack(spacing: QTokens.Space.s) {
+                        Text(event.title)
+                            .qText(QTokens.Typography.bodyStrong)
+                            .foregroundStyle(QTokens.Text.primary)
+                            .lineLimit(1)
+                        if isLive {
+                            QStatusTag(text: "Şimdi")
+                        }
+                    }
+                    Text(isLive ? MeetingPrompt.eventLine(event) : "\(Fmt.relative(event.start)) · \(MeetingPrompt.eventLine(event))")
+                        .qText(QTokens.Typography.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(QTokens.Text.meta)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !event.attendees.isEmpty {
+                    QAvatarStack(names: event.attendees.map(\.name), limit: 2)
+                }
+                if let link = event.meetingURL, let url = URL(string: link) {
+                    Button("Katıl") { NSWorkspace.shared.open(url) }
+                        .buttonStyle(.qSecondarySmall)
+                }
+            }
+            .padding(.vertical, QTokens.Space.ml)
+            .padding(.horizontal, QTokens.Space.l)
+            .background(QCardBackground())
+        } else if calendar.isAuthorized {
+            HStack(spacing: QTokens.Space.m) {
+                QIcon.calendar.image(size: QTokens.Size.iconSmall)
+                    .foregroundStyle(QTokens.Text.tertiary)
+                Text(nextEventLine)
+                    .qText(QTokens.Typography.callout)
+                    .foregroundStyle(QTokens.Text.muted)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, QTokens.Space.xs)
+        }
+        // Without calendar access the setup row below asks for it.
     }
 
     private var nextEventLine: String {
@@ -178,66 +173,66 @@ struct HomeView: View {
     // MARK: Listen
 
     private var listenButtons: some View {
-        HStack(spacing: 8) {
-            ListenTile(
-                title: "Toplantıyı dinle",
-                subtitle: "Mikrofon + sistem sesi",
-                systemImage: "waveform.and.person.filled",
-                primary: true
-            ) {
+        HStack(spacing: QTokens.Space.m) {
+            Button {
                 recorder.start(mode: .meeting, event: watcher.prompt?.event ?? calendar.currentOrNextEvent)
+            } label: {
+                QIcon.mic.image(size: QTokens.Size.iconMedium)
+                Text("Toplantıyı dinle")
             }
-            ListenTile(
-                title: "Ortamı dinle",
-                subtitle: "Yüz yüze, yalnızca mikrofon",
-                systemImage: "ear.and.waveform",
-                primary: false
-            ) {
+            .buttonStyle(QPrimaryButtonStyle(fullWidth: true))
+            .help("Mikrofon + sistem sesi")
+
+            Button {
                 recorder.start(mode: .room, event: calendar.currentOrNextEvent)
+            } label: {
+                QIcon.waveform.image(size: QTokens.Size.iconMedium)
+                Text("Ortamı dinle")
             }
+            .buttonStyle(.qSecondary)
+            .help("Yüz yüze, yalnızca mikrofon")
         }
     }
 
     // MARK: Setup
 
-    private struct SetupItem: Identifiable {
-        let id: String
-        let title: String
-        let done: Bool
+    private var setupSteps: [SetupStep] {
+        SetupChecklist.steps(.init(
+            claude: claude.status,
+            whisper: whisper.state,
+            calendarAuthorized: calendar.isAuthorized,
+            linearConnected: linear.isConnected,
+            notionConfigured: notion.isConfigured
+        ))
     }
 
-    private var setupItems: [SetupItem] {
-        let claudeReady: Bool = {
-            if case .ready = claude.status { return true }
-            return false
-        }()
-        let whisperReady: Bool = {
-            switch whisper.state {
-            case .notInstalled, .failed: return false
-            default: return true
-            }
-        }()
-        return [
-            SetupItem(id: "claude", title: claudeReady ? "Claude hazır" : "Claude'a giriş yap", done: claudeReady),
-            SetupItem(id: "linear", title: linear.isConnected ? "Linear bağlı" : "Linear'ı bağla", done: linear.isConnected),
-            SetupItem(id: "whisper", title: whisperReady ? "Whisper modeli hazır" : "Whisper modelini indir", done: whisperReady),
-        ]
-    }
-
-    private var pendingSetupCount: Int { setupItems.filter { !$0.done }.count }
-
-    private var setupChecklist: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionTitle(text: "Kurulum", trailing: "\(setupItems.count - pendingSetupCount)/\(setupItems.count) hazır")
-            VStack(spacing: 0) {
-                ForEach(Array(setupItems.enumerated()), id: \.element.id) { index, item in
-                    if index > 0 { rowDivider }
-                    SetupRow(title: item.title, done: item.done) { viewModel.show(.settings) }
+    /// One row into the setup screen: the first missing step and "n/5 hazır".
+    private var setupRow: some View {
+        let steps = setupSteps
+        let next = steps.first { !$0.optional && !$0.state.isDone } ?? steps.first { !$0.state.isDone }
+        return Button { viewModel.show(.setup) } label: {
+            HStack(spacing: QTokens.Space.l) {
+                QPixelBullet()
+                VStack(alignment: .leading, spacing: QTokens.Space.xxs) {
+                    Text("Kurulumu tamamla")
+                        .qText(QTokens.Typography.bodyMedium)
+                        .foregroundStyle(QTokens.Text.primary)
+                    if let next {
+                        Text("Sıradaki: \(next.title)")
+                            .qText(QTokens.Typography.callout)
+                            .foregroundStyle(QTokens.Text.meta)
+                    }
                 }
+                Spacer(minLength: QTokens.Space.m)
+                Text(SetupChecklist.summary(steps))
+                    .qText(QTokens.Typography.mono)
+                    .foregroundStyle(QTokens.Text.timestamp)
+                QIcon.chevronRight.image(size: QTokens.Size.icon)
+                    .foregroundStyle(QTokens.Text.chevron)
             }
-            .padding(4)
-            .background(RoundedRectangle(cornerRadius: Q.radius, style: .continuous).fill(Q.surface))
         }
+        .buttonStyle(.qRow)
+        .background(QCardBackground())
     }
 
     // MARK: Recent
@@ -245,200 +240,20 @@ struct HomeView: View {
     @ViewBuilder
     private var recentSessions: some View {
         if !store.sessions.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: QTokens.Space.xs) {
                 HStack(alignment: .firstTextBaseline) {
-                    SectionTitle(text: "Son toplantılar")
+                    QSectionLabel(text: "Son toplantılar")
                     Button("Tümü") { viewModel.show(.history) }
-                        .buttonStyle(PlainTextButtonStyle(tint: Q.accent))
+                        .buttonStyle(.qLink)
                 }
+                .padding(.horizontal, QTokens.Space.xs)
                 VStack(spacing: 0) {
-                    ForEach(Array(store.sessions.prefix(3).enumerated()), id: \.element.id) { index, session in
-                        if index > 0 { rowDivider }
-                        SessionRow(session: session) { viewModel.show(.session(session.id)) }
+                    ForEach(store.sessions.prefix(3)) { session in
+                        SessionListRow(session: session) { viewModel.show(.session(session.id)) }
                     }
                 }
-                .padding(4)
-                .background(RoundedRectangle(cornerRadius: Q.radius, style: .continuous).fill(Q.surface))
+                .padding(.horizontal, -QTokens.Space.l)
             }
-        }
-    }
-
-    /// Hairline between grouped rows, aligned with the row text (8 padding + 18 icon + 10 spacing).
-    private var rowDivider: some View {
-        Rectangle()
-            .fill(Q.hairline)
-            .frame(height: 1)
-            .padding(.leading, 36)
-            .padding(.trailing, 8)
-    }
-
-    private func failureBanner(_ message: String) -> some View {
-        Card {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Q.warning)
-                Text(message)
-                    .font(Q.Font.body)
-                    .foregroundStyle(Q.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                Button("Kapat") { recorder.dismissFailure() }
-                    .buttonStyle(PlainTextButtonStyle())
-            }
-        }
-    }
-}
-
-// MARK: - Listen tile
-
-private struct ListenTile: View {
-    let title: String
-    let subtitle: String
-    let systemImage: String
-    let primary: Bool
-    let action: () -> Void
-
-    @State private var hovering = false
-
-    private let shape = RoundedRectangle(cornerRadius: Q.radius, style: .continuous)
-
-    var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 12) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 16))
-                    .foregroundStyle(primary ? Q.text : Q.textSecondary)
-                    .frame(height: 20, alignment: .leading)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(Q.Font.headline)
-                        .foregroundStyle(Q.text)
-                    Text(subtitle)
-                        .font(Q.Font.caption)
-                        .foregroundStyle(Q.textSecondary)
-                        .lineLimit(1)
-                }
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(shape.fill(fill))
-            .overlay {
-                if primary {
-                    shape.strokeBorder(Q.hairline, lineWidth: 1)
-                }
-            }
-            .contentShape(shape)
-        }
-        .buttonStyle(PressScaleStyle(scale: 0.98))
-        .animation(Q.hover, value: hovering)
-        .onHover { hovering = $0 }
-    }
-
-    /// The meeting tile sits one step above the room tile; hover lifts each one more step.
-    private var fill: Color {
-        if primary { return hovering ? Q.surfacePressed : Q.surfaceHover }
-        return hovering ? Q.surfaceHover : Q.surface
-    }
-}
-
-// MARK: - Rows
-
-private struct SetupRow: View {
-    let title: String
-    let done: Bool
-    let action: () -> Void
-
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 13))
-                    .foregroundStyle(done ? Q.success : Q.textTertiary)
-                    .frame(width: 18)
-                Text(title)
-                    .font(Q.Font.body)
-                    .foregroundStyle(done ? Q.textSecondary : Q.text)
-                Spacer(minLength: 8)
-                if !done {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Q.textTertiary)
-                }
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 8)
-            .background(
-                RoundedRectangle(cornerRadius: Q.radiusSmall, style: .continuous)
-                    .fill(hovering ? Q.surfaceHover : Color.clear)
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressScaleStyle(scale: 0.99))
-        .animation(Q.hover, value: hovering)
-        .onHover { hovering = $0 }
-        .accessibilityValue(done ? "Hazır" : "Bekliyor")
-    }
-}
-
-/// One session in a list (home's recent sessions, history). Transparent until hovered, so it
-/// works both inside a grouped surface and directly on the panel.
-struct SessionRow: View {
-    let session: MeetingSession
-    let action: () -> Void
-
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                Image(systemName: session.mode == .room ? "ear.and.waveform" : "waveform.and.person.filled")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Q.textTertiary)
-                    .frame(width: 18)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(session.title)
-                        .font(Q.Font.callout)
-                        .foregroundStyle(Q.text)
-                        .lineLimit(1)
-                    Text("\(Fmt.dayTime.string(from: session.startedAt)) · \(Fmt.duration(session.duration))")
-                        .font(Q.Font.caption.monospacedDigit())
-                        .foregroundStyle(Q.textSecondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                statusBadge
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Q.textTertiary)
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 7)
-            .background(
-                RoundedRectangle(cornerRadius: Q.radiusSmall, style: .continuous)
-                    .fill(hovering ? Q.surfaceHover : Color.clear)
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressScaleStyle(scale: 0.99))
-        .animation(Q.hover, value: hovering)
-        .onHover { hovering = $0 }
-    }
-
-    @ViewBuilder
-    private var statusBadge: some View {
-        switch session.status {
-        case .done:
-            if let count = session.analysis?.taskContexts.count, count > 0 {
-                Chip(text: "\(count) görev")
-            } else {
-                Chip(text: "Not")
-            }
-        case .failed: Chip(text: "Hata", dot: Q.warning)
-        case .recording: Chip(text: "Kayıt", dot: Q.recording)
-        case .transcribing, .analyzing: Chip(text: "İşleniyor")
         }
     }
 }

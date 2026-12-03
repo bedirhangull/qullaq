@@ -38,7 +38,7 @@ struct HistoryView: View {
                                     .padding(.leading, 36)
                                     .padding(.trailing, 8)
                             }
-                            SessionRow(session: session) { viewModel.show(.session(session.id)) }
+                            SessionListRow(session: session) { viewModel.show(.session(session.id)) }
                         }
                     }
                 }
