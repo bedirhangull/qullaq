@@ -295,7 +295,8 @@ final class MeetingRecorder: ObservableObject {
                 self?.phase = .analyzing(message)
             }
             environment.store.update(id) {
-                $0.analysis = analysis
+                // Reanalysis must not forget comments already posted or issues already created.
+                $0.analysis = AnalysisCarryOver.apply(old: $0.analysis, to: analysis)
                 $0.status = .done
                 $0.errorMessage = issues.isEmpty && !self.environment.linear.isConnected
                     ? "Linear bağlı olmadığı için görev eşleştirmesi yapılmadı."
