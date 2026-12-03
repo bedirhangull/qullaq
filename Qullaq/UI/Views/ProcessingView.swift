@@ -12,6 +12,7 @@ import SwiftUI
 struct ProcessingView: View {
     @ObservedObject var viewModel: NotchViewModel
     @ObservedObject private var recorder = AppEnvironment.shared.recorder
+    @ObservedObject private var notion = AppEnvironment.shared.notion
 
     private var pipeline: PipelineProgress {
         recorder.pipeline ?? PipelineProgress(startedAt: Date())
@@ -76,7 +77,7 @@ struct ProcessingView: View {
                 if step != .transcript { QRowSeparator() }
                 PipelineStepRow(
                     title: Self.title(of: step),
-                    subtitle: pipeline.state(of: step) == .running ? (liveMessage ?? Self.subtitle(of: step)) : nil,
+                    subtitle: pipeline.state(of: step) == .running ? runningSubtitle(of: step) : nil,
                     detail: pipeline.detail(of: step),
                     state: pipeline.state(of: step)
                 )
@@ -88,6 +89,21 @@ struct ProcessingView: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: QTokens.Radius.l, style: .continuous))
         .animation(QTokens.Motion.fade, value: pipeline)
+    }
+
+    /// The Notion step names the database; the others show the recorder's live progress line.
+    private func runningSubtitle(of step: PipelineProgress.Step) -> String {
+        if step == .notion { return Self.notionSubtitle(databaseTitle: notion.databaseTitle) }
+        return liveMessage ?? Self.subtitle(of: step)
+    }
+
+    /// "Sprint Görevleri · yazılıyor". The name stays as typed: the Turkish case ending ("'ne",
+    /// "'e", "'ya") cannot be told from the name alone.
+    static func notionSubtitle(databaseTitle: String?) -> String {
+        guard let name = databaseTitle?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else {
+            return subtitle(of: .notion)
+        }
+        return "\(name) · yazılıyor"
     }
 
     static func title(of step: PipelineProgress.Step) -> String {

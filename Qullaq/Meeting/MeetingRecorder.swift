@@ -353,6 +353,10 @@ final class MeetingRecorder: ObservableObject {
         guard let session = environment.store.session(id), let tasks = session.analysis?.tasks, !tasks.isEmpty else { return }
         guard tasks.contains(where: { $0.notionPageID == nil }) else { return }
         if case .analyzing = phase { phase = .analyzing("Notion'a gönderiliyor…") }
+        // The processing screen names the database; read it (read-only) if no check has yet.
+        if environment.notion.databaseTitle == nil {
+            Task { await environment.notion.checkConnection() }
+        }
         do {
             let sync = NotionTaskSync(client: try environment.notion.makeClient(), databaseID: environment.settings.notionDatabaseID)
             guard !environment.settings.notionDatabaseID.isEmpty else { throw NotionError.missingDatabase }

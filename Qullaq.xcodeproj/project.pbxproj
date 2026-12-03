@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		02481CE01E9A91887BC45D07 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA408D9B83FBB3BF44A7A138 /* Models.swift */; };
 		02B676A1532220F606A92F9C /* LinearService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4E238B19EA82590E909FD55 /* LinearService.swift */; };
+		096CD700532C270AD414BE50 /* ProcessingViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F6B2D9E728DFC611269E24 /* ProcessingViewTests.swift */; };
 		0A8651B7E114823B7EBBA53F /* NotchRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 939F69F4B9E005635005323D /* NotchRootView.swift */; };
 		0A9ED47BEA5F98F284F83B98 /* TranscriptChunkerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D52E999B7B661BD51D23B67 /* TranscriptChunkerTests.swift */; };
 		0B0FD4A59F373602F65841E9 /* SetupChecklist.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F9755D79F12F7740B9FFCA0 /* SetupChecklist.swift */; };
@@ -222,6 +223,7 @@
 		C8E8BF636642EFBEA4286A8E /* AudioResampler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioResampler.swift; sourceTree = "<group>"; };
 		CF5B9B3E817D770E42E98A28 /* SessionDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionDetailView.swift; sourceTree = "<group>"; };
 		CFAF5AA3EEC05A7F0DB88AF4 /* QullaqTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = QullaqTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D0F6B2D9E728DFC611269E24 /* ProcessingViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessingViewTests.swift; sourceTree = "<group>"; };
 		D1852F33F69B1FD668BE4EF6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D39A0589D7BB1ED0021DD7DF /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
 		D50135CE46F7A115B5574DC0 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
@@ -335,6 +337,7 @@
 				A9F9CD01AC3A3C24D049FE9A /* NotionTaskSyncTests.swift */,
 				BE7F448D3C27B763E1272746 /* PanelSizeTests.swift */,
 				2ACA12FA35A957997AFCCCAE /* PipelineProgressTests.swift */,
+				D0F6B2D9E728DFC611269E24 /* ProcessingViewTests.swift */,
 				63BBB9D3D86652ABBBC5068A /* SessionListRowTests.swift */,
 				5C724384CFFACE550DE9E7AA /* SessionStoreTests.swift */,
 				6F820533DC0DEC430279D163 /* SetupChecklistTests.swift */,
@@ -774,6 +777,7 @@
 				9AC8435FF3E78E472D762C25 /* NotionTaskSyncTests.swift in Sources */,
 				7200C3F48A78CC5DAE76A37A /* PanelSizeTests.swift in Sources */,
 				47FE18ED3178B51E69EBB1CD /* PipelineProgressTests.swift in Sources */,
+				096CD700532C270AD414BE50 /* ProcessingViewTests.swift in Sources */,
 				59D29569C37EC62AFE2CB4D4 /* SessionListRowTests.swift in Sources */,
 				71553EA6A82E0E5E756FC89C /* SessionStoreTests.swift in Sources */,
 				E28038C844C0E1F4E24263B2 /* SetupChecklistTests.swift in Sources */,

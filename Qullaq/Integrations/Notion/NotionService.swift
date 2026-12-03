@@ -63,6 +63,12 @@ final class NotionService: ObservableObject {
         return NotionClient(token: token, session: session)
     }
 
+    /// The connected database's real title, once a connection check has read it.
+    var databaseTitle: String? {
+        guard case .ready(let title, _) = status, !title.isEmpty, title != "Database" else { return nil }
+        return title
+    }
+
     /// Reads the database and its schema. Writes nothing.
     func checkConnection() async {
         guard isConfigured else {
