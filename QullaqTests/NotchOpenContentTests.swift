@@ -40,6 +40,14 @@ final class NotchOpenContentTests: XCTestCase {
         XCTAssertEqual(open(nil, reason: .notification, current: .greeting, preferred: .live), .greeting)
     }
 
+    func testOnlyAClickOnTheNotchTakesFocus() {
+        XCTAssertTrue(NotchViewModel.takesFocus(reason: .click, byClick: true))
+        XCTAssertFalse(NotchViewModel.takesFocus(reason: .hover, byClick: false), "the cursor passing by")
+        XCTAssertFalse(NotchViewModel.takesFocus(reason: .hover, byClick: true))
+        XCTAssertFalse(NotchViewModel.takesFocus(reason: .click, byClick: false), "a router request (deep link, recorder)")
+        XCTAssertFalse(NotchViewModel.takesFocus(reason: .notification, byClick: false))
+    }
+
     func testRouterRequestsWithOtherReasonsAreKept() {
         XCTAssertEqual(open(.greeting, reason: .notification, preferred: .home), .greeting)
         XCTAssertEqual(open(.processing, reason: .click, wasOpened: true, current: .live, preferred: .processing), .processing)

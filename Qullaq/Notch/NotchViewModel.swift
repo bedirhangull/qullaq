@@ -72,10 +72,15 @@ final class NotchViewModel: ObservableObject {
     @Published var content: NotchContent = .home
     @Published var isHovering = false
     @Published var bounceToken = 0
-    /// Whether the panel was opened by the user's own click or hover on the notch. Only then may
-    /// it take keyboard focus; opens from the router (recording start, greeting, auto-record, deep
-    /// links) never do, so typing elsewhere can't press "Bitir".
-    @Published private(set) var openedByUser = false
+    /// Whether the panel was opened by the user's own click on the notch. Only then may it take
+    /// keyboard focus. Hover (the cursor passing by) and opens from the router (recording start,
+    /// greeting, auto-record, deep links) never do, so typing elsewhere can't press "Bitir".
+    @Published private(set) var openedByClick = false
+
+    /// Whether an open takes keyboard focus: only a click on the notch.
+    static func takesFocus(reason: NotchOpenReason, byClick: Bool) -> Bool {
+        byClick && reason == .click
+    }
     @Published var focusReleaseToken = 0
     /// Extra width of the closed notch while an activity (recording, processing) shows on its sides.
     @Published var closedExpansion: CGFloat = 0
@@ -164,7 +169,7 @@ final class NotchViewModel: ObservableObject {
         guard hovering, status == .closed, AppSettings.shared.openOnHover else { return }
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.isHovering, self.status == .closed else { return }
-            self.open(reason: .hover, byUser: true)
+            self.open(reason: .hover)
         }
         hoverWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: work)
@@ -183,7 +188,7 @@ final class NotchViewModel: ObservableObject {
             }
         case .closed:
             if isPointInClosedNotch(location) {
-                open(reason: .click, byUser: true)
+                open(reason: .click, byClick: true)
             }
         }
     }
@@ -205,10 +210,10 @@ final class NotchViewModel: ObservableObject {
 
     /// Opens the panel. `requested` is a screen someone asked for (deep link, recorder, router);
     /// without one, a click or hover on the notch lands on the recorder's preferred screen.
-    func open(reason: NotchOpenReason = .unknown, requested: NotchContent? = nil, byUser: Bool = false) {
+    func open(reason: NotchOpenReason = .unknown, requested: NotchContent? = nil, byClick: Bool = false) {
         openReason = reason
         // A router request while the user's panel is already open keeps its focus state.
-        if status != .opened || byUser { openedByUser = byUser }
+        if status != .opened || byClick { openedByClick = Self.takesFocus(reason: reason, byClick: byClick) }
         content = Self.content(
             toOpen: requested,
             reason: reason,

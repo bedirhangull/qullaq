@@ -85,12 +85,12 @@ final class NotchWindowController: NSWindowController {
                 switch status {
                 case .opened:
                     panel?.ignoresMouseEvents = false
-                    // Only the user's own click or hover takes keyboard focus (and activates the app).
-                    if viewModel?.openedByUser == true {
+                    // Only the user's click on the notch takes keyboard focus (and activates the app).
+                    if viewModel?.openedByClick == true {
                         NSApp.activate(ignoringOtherApps: false)
                         panel?.makeKey()
                     }
-                    notchLogger.info("Panel opened (by user: \(viewModel?.openedByUser == true), key: \(panel?.isKeyWindow == true))")
+                    notchLogger.info("Panel opened (reason: \(String(describing: viewModel?.openReason), privacy: .public), by click: \(viewModel?.openedByClick == true), key: \(panel?.isKeyWindow == true))")
                 case .closed:
                     panel?.ignoresMouseEvents = true
                 }
