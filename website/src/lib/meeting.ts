@@ -1,101 +1,92 @@
-// One example meeting, shown the way the app shows it. The app's interface is Turkish, so the
-// strings below are the app's own labels (from Qullaq/UI/Views) and a Turkish conversation; the page
-// around them explains them in English. The same meeting runs through the hero and "After the call".
+// One example meeting, laid out the way the app shows it (Qullaq/UI/Views) and with the structure the
+// app produces (AnalysisSchemas, LinearCommentFormatter). The app's labels are shown in English here.
+// The same meeting runs through the hero and "After the call".
 
-export const speakers = { me: "Ben", them: "Karşı taraf" } as const;
+export const speakers = { me: "Me", them: "Them" } as const;
 
 export type Line = { at: string; who: keyof typeof speakers; text: string };
 
 export const meeting = {
-  title: "Haftalık ürün toplantısı",
-  with: "Deniz ve Ece ile",
-  // LinearCommentFormatter.sourceLine: date (tr_TR, "d MMMM yyyy, HH:mm") · attendee names
-  source: "3 Aralık 2026, 14:00 · Deniz Yılmaz, Ece Kaya",
-  signature: "claude-code:claude-opus-5-5 · 3 Ara 14:31",
+  title: "Weekly product sync",
+  with: "with Dana and Sam",
+  // LinearCommentFormatter.sourceLine: date and time · attendee names
+  source: "December 3, 2026, 14:00 · Dana Lee, Sam Ortiz",
+  signature: "claude-code:claude-opus-5-5 · Dec 3, 14:31",
   transcript: [
-    { at: "00:12", who: "them", text: "Onboarding’deki çökme hâlâ ilk açılışta oluyor." },
-    { at: "00:19", who: "me", text: "Mikrofon izni reddedilince mi?" },
-    { at: "00:23", who: "them", text: "Evet, sonraki ekran boş kalınca uygulama kapanıyor." },
-    { at: "00:31", who: "me", text: "Çökmek yerine izin ekranını tekrar gösterelim. Bu hafta çıkaralım." },
-    { at: "00:40", who: "them", text: "QA’nın perşembeye kadar bir build’e ihtiyacı var." },
-    { at: "00:46", who: "me", text: "Çarşamba build alıp seni etiketlerim." },
-    { at: "01:02", who: "them", text: "Müşteriler özetleri PDF olarak da istiyor." },
-    { at: "01:09", who: "me", text: "Önce Markdown, PDF sonra. Sayfa numarası gerekiyor mu?" },
-    { at: "01:15", who: "them", text: "Bilmiyorum, isteyen iki müşteriye soracağım." },
-    { at: "01:31", who: "them", text: "Takvim senkronu paylaşılan takvimlerdeki toplantıları kaçırıyor." },
-    { at: "01:38", who: "me", text: "Bunun için bir görev yok, açalım." },
+    { at: "00:12", who: "them", text: "The onboarding crash still happens on first launch." },
+    { at: "00:19", who: "me", text: "When the mic permission is denied?" },
+    { at: "00:23", who: "them", text: "Yes. The next screen is empty, and then the app quits." },
+    { at: "00:31", who: "me", text: "Let's show the permission screen again instead of crashing. Ship it this week." },
+    { at: "00:40", who: "them", text: "QA needs a build by Thursday." },
+    { at: "00:46", who: "me", text: "I'll cut one on Wednesday and tag you." },
+    { at: "01:02", who: "them", text: "Customers keep asking for the summaries as PDF." },
+    { at: "01:09", who: "me", text: "Markdown first, PDF later. Do they need page numbers?" },
+    { at: "01:15", who: "them", text: "Not sure. I'll ask the two customers who asked." },
+    { at: "01:31", who: "them", text: "Calendar sync misses meetings from shared calendars." },
+    { at: "01:38", who: "me", text: "There's no issue for that yet. Let's open one." },
   ] satisfies Line[],
   summary:
-    "Onboarding çökmesinin kaynağı reddedilen mikrofon izni; düzeltme bu hafta çıkacak. PDF dışa aktarma Markdown’dan sonraya kaldı. Paylaşılan takvimler için yeni bir görev açılacak.",
-  decisions: ["Çökme yerine izin ekranı yeniden gösterilecek.", "Dışa aktarmada önce Markdown, PDF sonra."],
+    "The onboarding crash comes from a denied mic permission; the fix ships this week. PDF export waits until Markdown export is done. A new issue is needed for shared calendars.",
+  decisions: ["Show the permission screen again instead of crashing.", "Export Markdown first, PDF later."],
   issues: [
     {
       id: "QLQ-12",
-      title: "Onboarding çökmesi",
+      title: "Onboarding crash",
       relevance: "high",
-      summary: "İlk açılışta mikrofon izni reddedilince sonraki ekran boş kalıyor ve uygulama kapanıyor. Düzeltme bu hafta çıkacak.",
-      decisions: ["Çökmek yerine izin ekranı tekrar gösterilecek.", "Düzeltme bu hafta yayınlanacak."],
-      requirements: ["QA’nın perşembeye kadar bir build’e ihtiyacı var."],
+      summary: "When the mic permission is denied on first launch, the next screen is empty and the app quits. The fix ships this week.",
+      decisions: ["Show the permission screen again instead of crashing.", "Ship the fix this week."],
+      requirements: ["QA needs a build by Thursday."],
       openQuestions: [] as string[],
-      actionItems: [{ text: "Çarşamba build al ve QA’yı etiketle", owner: "Ben" }],
-      quotes: [{ speaker: "Karşı taraf", text: "Sonraki ekran boş kalınca uygulama kapanıyor.", at: "00:23" }],
+      actionItems: [{ text: "Cut a build on Wednesday and tag QA", owner: "Me" }],
+      quotes: [{ speaker: "Them", text: "The next screen is empty, and then the app quits.", at: "00:23" }],
       lines: [0, 1, 2, 3, 4, 5],
     },
     {
       id: "QLQ-18",
-      title: "Özetleri dışa aktar",
+      title: "Export summaries",
       relevance: "medium",
-      summary: "Müşteriler toplantı özetlerini PDF olarak istiyor; önce Markdown dışa aktarma yapılacak.",
-      decisions: ["Önce Markdown, PDF sonra."],
+      summary: "Customers want meeting summaries as PDF. Markdown export comes first.",
+      decisions: ["Markdown first, PDF later."],
       requirements: [] as string[],
-      openQuestions: ["PDF’te sayfa numarası gerekiyor mu?"],
-      actionItems: [{ text: "İsteyen iki müşteriye sayfa numarasını sor", owner: "Karşı taraf" }],
+      openQuestions: ["Does the PDF need page numbers?"],
+      actionItems: [{ text: "Ask the two customers who requested it about page numbers", owner: "Them" }],
       quotes: [] as { speaker: string; text: string; at: string }[],
       lines: [6, 7, 8],
     },
   ],
   suggestion: {
-    title: "Paylaşılan takvimlerdeki toplantılar senkronlanmıyor",
-    description: "Takvim senkronu, paylaşılan takvimlerdeki etkinlikleri kaçırıyor. Toplantıda konuşuldu, mevcut bir görevi yok.",
+    title: "Calendar sync misses shared calendars",
+    description: "Events from shared calendars don't sync. It came up in the meeting and has no issue yet.",
     lines: [9, 10],
   },
 };
 
 export type MeetingIssue = (typeof meeting.issues)[number];
 
-/** The comment the app posts for an issue: LinearCommentFormatter.comment(for:session:), verbatim. */
+/** The comment the app posts for an issue, with the structure of LinearCommentFormatter.comment(for:session:). */
 export function commentMarkdown(issue: MeetingIssue) {
-  const out = [`### Qullaq toplantı notu: ${meeting.title}`, `_${meeting.source}_`, "", issue.summary];
+  const out = [`### Qullaq meeting note: ${meeting.title}`, `_${meeting.source}_`, "", issue.summary];
   const bullets = (title: string, items: string[]) => {
     if (!items.length) return;
     out.push("", `**${title}**`, ...items.map((item) => `- ${item}`));
   };
-  bullets("Kararlar", issue.decisions);
-  bullets("Gereksinimler", issue.requirements);
-  bullets("Açık sorular", issue.openQuestions);
+  bullets("Decisions", issue.decisions);
+  bullets("Requirements", issue.requirements);
+  bullets("Open questions", issue.openQuestions);
   if (issue.actionItems.length) {
-    out.push("", "**Aksiyonlar**", ...issue.actionItems.map((item) => `- [ ] ${item.text} (${item.owner})`));
+    out.push("", "**Action items**", ...issue.actionItems.map((item) => `- [ ] ${item.text} (${item.owner})`));
   }
   if (issue.quotes.length) {
-    out.push("", "**Alıntılar**", ...issue.quotes.map((quote) => `> "${quote.text}" — ${quote.speaker}, ${quote.at}`));
+    out.push("", "**Quotes**", ...issue.quotes.map((quote) => `> "${quote.text}" — ${quote.speaker}, ${quote.at}`));
   }
-  out.push("", "---", "_Toplantı transkriptinden Qullaq ile çıkarıldı._");
+  out.push("", "---", "_Extracted from the meeting transcript by Qullaq._");
   return out.join("\n");
 }
 
-/** The four steps ProcessingView shows after you press "Bitir ve analiz et". */
+/** The four steps the app shows after you press "Finish and analyze". */
 export const processing = [
-  { label: "Kalan ses yazıya dökülüyor", meaning: "Transcribing the last of the audio" },
-  { label: "Linear görevlerin alınıyor", meaning: "Fetching your Linear issues" },
-  { label: "Metin parçalanıyor", meaning: "Splitting the transcript" },
-  { label: "Claude görev bağlamını çıkarıyor", meaning: "Claude finds each issue’s context" },
+  { label: "Transcribing the last of the audio", detail: "Whisper catches up on the final seconds." },
+  { label: "Fetching your Linear issues", detail: "Open issues for you and the people in the meeting." },
+  { label: "Splitting the transcript", detail: "Long meetings become chunks Claude can read." },
+  { label: "Finding each issue's context", detail: "Claude maps chunks to issues, then merges the notes." },
 ];
-
-/** English for the app's section labels, shown beside the demo. */
-export const glossary = [
-  ["Özet", "Summary"],
-  ["Kararlar", "Decisions"],
-  ["İlgili görevler", "Related issues"],
-  ["Yeni görev önerileri", "Suggested new issues"],
-  ["Yorum olarak ekle", "Add as comment"],
-] as const;

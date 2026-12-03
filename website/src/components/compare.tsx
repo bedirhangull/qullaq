@@ -40,7 +40,7 @@ export function Compare() {
                       <span className="text-[15px] font-medium text-ink">
                         {step.title}
                         {"ui" in step ? (
-                          <span lang="tr" className="ml-2 inline-flex h-5 items-center bg-coal px-1.5 align-[2px] text-[11px] font-medium text-white/90">
+                          <span className="ml-2 inline-flex h-5 items-center bg-coal px-1.5 align-[2px] text-[11px] font-medium text-white/90">
                             {String(step.ui)}
                           </span>
                         ) : null}

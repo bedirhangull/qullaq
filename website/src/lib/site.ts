@@ -40,8 +40,8 @@ export const sideNav = [
 export type ProductCard = {
   title: string;
   body: string;
-  /** The label this feature carries in the app (the interface is Turkish), with its English meaning. */
-  ui: { label: string; meaning: string; recording?: boolean };
+  /** The control or status this feature shows in the app, with a short note. */
+  ui: { label: string; note: string; recording?: boolean };
   action: string;
   href: string;
   scene: "notch" | "whisper" | "voices" | "issues";
@@ -52,7 +52,7 @@ export const productCards: ProductCard[] = [
   {
     title: "Lives in the notch",
     body: "Closed, it is part of the notch. A red dot and a waveform show only while it listens.",
-    ui: { label: "Dinliyor", meaning: "Listening", recording: true },
+    ui: { label: "Listening", note: "only while it records", recording: true },
     action: "Download for Mac",
     href: site.download,
     scene: "notch",
@@ -61,7 +61,7 @@ export const productCards: ProductCard[] = [
   {
     title: "Whisper on your Mac",
     body: "Large v3 Turbo runs on the Neural Engine. Speech becomes text locally and the audio is never uploaded.",
-    ui: { label: "Large v3 Turbo · ~1,6 GB", meaning: "Downloaded once" },
+    ui: { label: "Large v3 Turbo · 1.6 GB", note: "downloaded once" },
     action: "Where your data goes",
     href: "#privacy",
     scene: "whisper",
@@ -70,7 +70,7 @@ export const productCards: ProductCard[] = [
   {
     title: "Both sides, or the room",
     body: "A meeting is two tracks: your mic and the system audio. For a talk across the table, it listens with the mic alone.",
-    ui: { label: "Toplantıyı dinle · Ortamı dinle", meaning: "Listen to the meeting · to the room" },
+    ui: { label: "Listen to meeting · Listen to room", note: "two modes" },
     action: "Read the docs",
     href: `${repo}#what-it-does`,
     scene: "voices",
@@ -79,7 +79,7 @@ export const productCards: ProductCard[] = [
   {
     title: "Context for your issues",
     body: "When it ends, Claude matches what was said to your open Linear issues and drafts a comment for each one.",
-    ui: { label: "Yorum olarak ekle", meaning: "Add as comment" },
+    ui: { label: "Add as comment", note: "one click per issue" },
     action: "See a meeting",
     href: "#after",
     scene: "issues",
@@ -104,11 +104,11 @@ export const compare = {
   after: {
     title: "With Qullaq",
     steps: [
-      { title: "The notch notices the meeting", body: "A calendar event starts, or another app starts using the mic.", ui: "Toplantıyı dinle" },
+      { title: "The notch notices the meeting", body: "A calendar event starts, or another app starts using the mic.", ui: "Listen to meeting" },
       { title: "You just talk", body: "Your mic and the other side are transcribed on your Mac as you go." },
-      { title: "End it with one button", body: "Claude reads the transcript against your open Linear issues.", ui: "Bitir ve analiz et" },
+      { title: "End it with one button", body: "Claude reads the transcript against your open Linear issues.", ui: "Finish and analyze" },
       { title: "A draft lands on each issue", body: "Decisions, requirements, open questions, action items and quotes." },
-      { title: "You post what you want", body: "Nothing reaches Linear until you click it.", ui: "Yorum olarak ekle" },
+      { title: "You post what you want", body: "Nothing reaches Linear until you click it.", ui: "Add as comment" },
     ],
     result: "Your attention on the call. One click per issue afterwards.",
   },
@@ -359,8 +359,8 @@ export const install = {
 
 export const faq = [
   {
-    q: "Is the app in English?",
-    a: "Not yet: its interface is in Turkish, as in the demos on this page. Transcription follows the language you pick in Settings: automatic, Turkish or English. Claude writes the analysis in the language the meeting was held in; the headings of the Linear comment are Turkish.",
+    q: "Which languages does it understand?",
+    a: "Whisper transcribes in the language you pick in Settings, or detects it for you. Claude writes the summary and comments in the language the meeting was held in. The app's own interface is Turkish for now; this page shows its labels in English.",
   },
   {
     q: "Does any audio leave my Mac?",

@@ -26,9 +26,9 @@ export function ProductCards() {
                 <p className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3">
                   <span className="inline-flex h-6 items-center gap-1.5 bg-coal px-2 text-[12px] font-medium text-white/90">
                     {card.ui.recording ? <span className="size-1.5 rounded-full bg-[#ff453a]" /> : null}
-                    <span lang="tr">{card.ui.label}</span>
+                    <span>{card.ui.label}</span>
                   </span>
-                  <span className="font-mono text-[11px] text-mute">{card.ui.meaning}</span>
+                  <span className="font-mono text-[11px] text-mute">{card.ui.note}</span>
                 </p>
               </div>
               <div className="px-6 pb-10 md:px-8 xl:px-6">

@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { commentMarkdown, glossary, meeting, processing, speakers, type MeetingIssue } from "@/lib/meeting";
+import { commentMarkdown, meeting, processing, speakers, type MeetingIssue } from "@/lib/meeting";
 import { SectionTitle } from "./action-link";
 
 // The session screen (Qullaq/UI/Views/SessionDetailView.swift) for the example meeting, beside its
-// transcript. Pointing at a card lights the lines it came from. "Yorum olarak ekle" and "Oluştur" run
+// transcript. Pointing at a card lights the lines it came from. "Add as comment" and "Create" run
 // a local imitation of posting; nothing leaves the page.
 
 type Post = "idle" | "busy" | "done";
@@ -17,9 +17,9 @@ const VIEWS: { id: View; label: string }[] = [
 ];
 
 const RELEVANCE = {
-  high: { label: "Yüksek", dot: "bg-[#30d158]" },
-  medium: { label: "Orta", dot: "bg-[#ffd60a]" },
-  low: { label: "Düşük", dot: "bg-white/36" },
+  high: { label: "High", dot: "bg-[#30d158]" },
+  medium: { label: "Medium", dot: "bg-[#ffd60a]" },
+  low: { label: "Low", dot: "bg-white/36" },
 } as const;
 
 function useSimulatedPost(reduced: boolean) {
@@ -122,13 +122,13 @@ function IssueCard({
       <p className="text-[12.5px]/[1.45] text-white/58">{issue.summary}</p>
       {expanded ? (
         <div className="flex flex-col gap-2.5 pt-1">
-          <Group title="Kararlar" items={issue.decisions} />
-          <Group title="Gereksinimler" items={issue.requirements} />
-          <Group title="Açık sorular" items={issue.openQuestions} />
-          <Group title="Aksiyonlar" items={issue.actionItems.map((item) => `${item.owner}: ${item.text}`)} />
+          <Group title="Decisions" items={issue.decisions} />
+          <Group title="Requirements" items={issue.requirements} />
+          <Group title="Open questions" items={issue.openQuestions} />
+          <Group title="Action items" items={issue.actionItems.map((item) => `${item.owner}: ${item.text}`)} />
           {issue.quotes.length ? (
             <div className="flex flex-col gap-1">
-              <span className="text-[11px] font-semibold text-white/36">Alıntılar</span>
+              <span className="text-[11px] font-semibold text-white/36">Quotes</span>
               {issue.quotes.map((quote) => (
                 <div key={quote.text} className="grid grid-cols-[2px_1fr] gap-2">
                   <span className="bg-white/12" />
@@ -151,13 +151,13 @@ function IssueCard({
           onClick={() => setExpanded((value) => !value)}
           className="inline-flex items-center gap-1 text-[12px] font-medium text-white/58 transition-colors duration-150 hover:text-white/92"
         >
-          {expanded ? "Daha az" : "Detaylar"}
+          {expanded ? "Less" : "Details"}
           <svg viewBox="0 0 10 10" className={`size-2.5 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`} aria-hidden="true">
             <path d="m2 3.5 3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.4" />
           </svg>
         </button>
         <span className="ml-auto">
-          <PostButton state={post} idle="Yorum olarak ekle" busy="Ekleniyor…" done="Eklendi" onClick={onPost} />
+          <PostButton state={post} idle="Add as comment" busy="Adding…" done="Added" onClick={onPost} />
         </span>
       </div>
     </div>
@@ -200,10 +200,8 @@ export function AfterDemo() {
         {processing.map((step, index) => (
           <li key={step.label} className="flex flex-col gap-1 border-rule p-4 max-sm:not-first:border-t sm:max-xl:nth-[n+3]:border-t sm:even:border-l xl:not-first:border-l">
             <span className="font-mono text-[11px] text-mute">{String(index + 1).padStart(2, "0")}</span>
-            <span lang="tr" className="text-[14px] font-medium text-ink">
-              {step.label}
-            </span>
-            <span className="text-[13px] text-mute">{step.meaning}</span>
+            <span className="text-[14px] font-medium text-ink">{step.label}</span>
+            <span className="text-[13px] text-mute">{step.detail}</span>
           </li>
         ))}
       </ol>
@@ -212,10 +210,10 @@ export function AfterDemo() {
         {/* Transcript */}
         <div className="flex flex-col border-rule max-lg:border-b lg:border-r">
           <div className="flex h-10 items-center justify-between border-b border-rule px-4 font-mono text-[11px] tracking-[0.04em] text-mute uppercase">
-            <span>Transkript · transcript</span>
+            <span>Transcript</span>
             <span>{meeting.transcript.length} lines</span>
           </div>
-          <ol lang="tr" className="flex flex-col py-2">
+          <ol className="flex flex-col py-2">
             {meeting.transcript.map((line, index) => {
               const on = lit.has(index);
               return (
@@ -262,22 +260,22 @@ export function AfterDemo() {
           </div>
 
           <div role="tabpanel" id="after-panel-panel" aria-labelledby="after-tab-panel" hidden={view !== "panel"} className="bg-chip p-3 sm:p-4">
-            <div lang="tr" className="flex flex-col gap-4 rounded-b-[22px] bg-black p-4 text-white sm:p-5">
+            <div className="flex flex-col gap-4 rounded-b-[22px] bg-black p-4 text-white sm:p-5">
               <div className="flex flex-col gap-1.5">
-                <span className="inline-flex h-5 w-fit items-center bg-white/[0.08] px-1.5 text-[10.5px] text-white/58">Toplantı</span>
+                <span className="inline-flex h-5 w-fit items-center bg-white/[0.08] px-1.5 text-[10.5px] text-white/58">Meeting</span>
                 <span className="text-[16px] font-semibold tracking-[-0.01em] text-white/92">{meeting.title}</span>
                 <span className="text-[11px] text-white/58">{meeting.source}</span>
               </div>
               <div className="flex flex-col gap-1.5">
-                <Heading text="Özet" />
+                <Heading text="Summary" />
                 <p className="text-[12.5px]/[1.5] text-white/92">{meeting.summary}</p>
               </div>
               <div className="flex flex-col gap-1.5">
-                <Heading text="Kararlar" />
+                <Heading text="Decisions" />
                 <Bullets items={meeting.decisions} />
               </div>
               <div className="flex flex-col gap-2">
-                <Heading text="İlgili görevler" count={meeting.issues.length} />
+                <Heading text="Related issues" count={meeting.issues.length} />
                 {meeting.issues.map((issue) => (
                   <IssueCard
                     key={issue.id}
@@ -290,7 +288,7 @@ export function AfterDemo() {
                 ))}
               </div>
               <div className="flex flex-col gap-2">
-                <Heading text="Yeni görev önerileri" count={1} />
+                <Heading text="Suggested new issues" count={1} />
                 <div
                   onMouseEnter={() => setFocus("suggestion")}
                   onFocusCapture={() => setFocus("suggestion")}
@@ -301,7 +299,7 @@ export function AfterDemo() {
                   <span className="text-[13px] font-semibold text-white/92">{meeting.suggestion.title}</span>
                   <p className="text-[12.5px]/[1.45] text-white/58">{meeting.suggestion.description}</p>
                   <span className="flex justify-end pt-0.5">
-                    <PostButton state={posts.state.suggestion} idle="Oluştur" busy="Oluşturuluyor…" done="QLQ-24" onClick={() => posts.run("suggestion")} />
+                    <PostButton state={posts.state.suggestion} idle="Create" busy="Creating…" done="QLQ-24" onClick={() => posts.run("suggestion")} />
                   </span>
                 </div>
               </div>
@@ -325,33 +323,21 @@ export function AfterDemo() {
                 </button>
               ))}
             </div>
-            <pre lang="tr" className="overflow-x-auto p-4 font-mono text-[12.5px]/[1.65] whitespace-pre-wrap text-ink">
+            <pre className="overflow-x-auto p-4 font-mono text-[12.5px]/[1.65] whitespace-pre-wrap text-ink">
               {commentMarkdown(commentIssue)}
             </pre>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 font-mono text-[11px] text-mute md:flex-row md:items-start md:justify-between">
-        <p className="flex flex-wrap gap-x-4 gap-y-1">
-          {glossary.map(([tr, en]) => (
-            <span key={tr}>
-              <span lang="tr" className="text-ink-soft">
-                {tr}
-              </span>{" "}
-              = {en}
-            </span>
-          ))}
-        </p>
-        <p className="flex shrink-0 items-center gap-3">
-          An example meeting. Nothing is sent from this page.
-          {Object.keys(posts.state).length ? (
-            <button type="button" onClick={posts.reset} className="text-ink underline decoration-ink/30 underline-offset-4">
-              Reset
-            </button>
-          ) : null}
-        </p>
-      </div>
+      <p className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-mute">
+        An example meeting, laid out as in the app. Nothing is sent from this page.
+        {Object.keys(posts.state).length ? (
+          <button type="button" onClick={posts.reset} className="text-ink underline decoration-ink/30 underline-offset-4">
+            Reset
+          </button>
+        ) : null}
+      </p>
     </section>
   );
 }

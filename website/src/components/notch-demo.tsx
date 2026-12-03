@@ -89,7 +89,6 @@ export function NotchDemo() {
         <div className="absolute inset-x-0 top-0 h-px bg-ink/20" />
 
         <div
-          lang="tr"
           className="absolute inset-x-[6%] top-0 bottom-[6%] bg-black text-white transition-[clip-path] duration-500 ease-(--ease-out-strong) motion-reduce:transition-none"
           style={{ clipPath: CLIP[phase] }}
         >
@@ -116,7 +115,7 @@ export function NotchDemo() {
             <div className="flex flex-col gap-1">
               <span className="flex items-center gap-1.5 text-[11px] font-semibold text-white/58">
                 <span className="size-[7px] rounded-full bg-[#ff453a]" />
-                Dinliyor
+                Listening
                 <span className="font-mono font-normal tabular-nums">00:47</span>
               </span>
               <span className="text-[15px] font-semibold tracking-[-0.01em] text-white/92">{meeting.title}</span>
@@ -145,14 +144,14 @@ export function NotchDemo() {
               style={delay(2700)}
             >
               <span className="size-2 bg-white/92" />
-              Bitir ve analiz et
+              Finish and analyze
             </span>
           </div>
         </div>
       </div>
       <figcaption className="flex justify-between font-mono text-[11px] text-mute">
-        <span>Live view, as in the app</span>
-        <span>Interface in Turkish</span>
+        <span>The live view</span>
+        <span>Example meeting</span>
       </figcaption>
     </figure>
   );
