@@ -47,7 +47,8 @@ final class AppSettings: ObservableObject {
     /// Pop the notch when a calendar meeting starts or another app grabs the microphone.
     @Published var autoPromptOnMeeting: Bool { didSet { defaults.set(autoPromptOnMeeting, forKey: "autoPromptOnMeeting") } }
     /// Apple voice processing on the microphone (removes speaker echo; may lower other apps' volume).
-    @Published var echoCancellation: Bool { didSet { defaults.set(echoCancellation, forKey: "echoCancellation") } }
+    /// `.auto` turns it on for speakers and off for headphones.
+    @Published var echoMode: EchoCancellationMode { didSet { defaults.set(echoMode.rawValue, forKey: "echoMode") } }
     @Published var preloadWhisperOnLaunch: Bool { didSet { defaults.set(preloadWhisperOnLaunch, forKey: "preloadWhisperOnLaunch") } }
     /// Display name used for the microphone speaker in transcripts.
     @Published var myName: String { didSet { defaults.set(myName, forKey: "myName") } }
@@ -66,7 +67,6 @@ final class AppSettings: ObservableObject {
             "includeAttendeeIssues": true,
             "openOnHover": true,
             "autoPromptOnMeeting": true,
-            "echoCancellation": false,
             "preloadWhisperOnLaunch": false,
             "myName": "Ben",
         ])
@@ -80,9 +80,22 @@ final class AppSettings: ObservableObject {
         includeAttendeeIssues = defaults.bool(forKey: "includeAttendeeIssues")
         openOnHover = defaults.bool(forKey: "openOnHover")
         autoPromptOnMeeting = defaults.bool(forKey: "autoPromptOnMeeting")
-        echoCancellation = defaults.bool(forKey: "echoCancellation")
+        echoMode = Self.migratedEchoMode(defaults)
         preloadWhisperOnLaunch = defaults.bool(forKey: "preloadWhisperOnLaunch")
         myName = defaults.string(forKey: "myName") ?? "Ben"
+    }
+
+    /// Reads `echoMode`; the first time, maps the old `echoCancellation` toggle onto it
+    /// (on → `.on`, off or never set → `.auto`) and drops the old key.
+    nonisolated static func migratedEchoMode(_ defaults: UserDefaults) -> EchoCancellationMode {
+        if let raw = defaults.string(forKey: "echoMode"), let mode = EchoCancellationMode(rawValue: raw) {
+            return mode
+        }
+        let legacyOn = defaults.object(forKey: "echoCancellation") as? Bool ?? false
+        let mode: EchoCancellationMode = legacyOn ? .on : .auto
+        defaults.set(mode.rawValue, forKey: "echoMode")
+        defaults.removeObject(forKey: "echoCancellation")
+        return mode
     }
 
     /// Whisper language code, or nil for auto-detect.

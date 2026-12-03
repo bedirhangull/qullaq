@@ -13,6 +13,7 @@
 		0A9ED47BEA5F98F284F83B98 /* TranscriptChunkerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D52E999B7B661BD51D23B67 /* TranscriptChunkerTests.swift */; };
 		0B40763885AE63333FF84E6E /* NSScreen+Notch.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3F3F77CFDE0D04B71435EEC /* NSScreen+Notch.swift */; };
 		1270449E8009248EB452508B /* LinearCommentFormatterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75EF9D0EF8371C06FE410CDA /* LinearCommentFormatterTests.swift */; };
+		1C25C0D9EEF6D3640774D52B /* OutputRouteMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 280401FA5D6F1479B21C7919 /* OutputRouteMonitor.swift */; };
 		1D9BB858CBF348976B0F3E62 /* ClaudeCLI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 624A46C533F5D308E9EB97AF /* ClaudeCLI.swift */; };
 		2783608002A240F4C19BC643 /* WhisperModelManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 047FA48509A8890CC5027AB2 /* WhisperModelManager.swift */; };
 		29E9F4E1ADFD79A6666E3AC3 /* ProcessingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0CC66613A1B42B4227DAE3 /* ProcessingView.swift */; };
@@ -97,6 +98,7 @@
 		1A0CC66613A1B42B4227DAE3 /* ProcessingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessingView.swift; sourceTree = "<group>"; };
 		21E21E1F12608802BBFF40AB /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		2641B2FAA730406954887FB7 /* MicrophoneCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicrophoneCapture.swift; sourceTree = "<group>"; };
+		280401FA5D6F1479B21C7919 /* OutputRouteMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputRouteMonitor.swift; sourceTree = "<group>"; };
 		29E267E51920CEF29E368399 /* Qullaq.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Qullaq.entitlements; sourceTree = "<group>"; };
 		29E40320B5566B59ECD17F95 /* ProcessRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessRunner.swift; sourceTree = "<group>"; };
 		35A9151229A264C7BCB061D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -318,6 +320,7 @@
 				7955C490C4CF662B72E6EC65 /* MicActivityMonitor.swift */,
 				2641B2FAA730406954887FB7 /* MicrophoneCapture.swift */,
 				0338BE1CE729CF9C86321F42 /* OutputRoute.swift */,
+				280401FA5D6F1479B21C7919 /* OutputRouteMonitor.swift */,
 				92DD233458BCB4889EFA63D8 /* SystemAudioCapture.swift */,
 			);
 			path = Audio;
@@ -538,6 +541,7 @@
 				8F42EB4671137B9C01F53AE7 /* NotchViewModel.swift in Sources */,
 				38951CB5B709CC7F1C99CC7C /* NotchWindowController.swift in Sources */,
 				9B027A0E514D52E4DD63152D /* OutputRoute.swift in Sources */,
+				1C25C0D9EEF6D3640774D52B /* OutputRouteMonitor.swift in Sources */,
 				AC81BDC5C91D271A69304D76 /* PixelArt.swift in Sources */,
 				AF130B09528C24336AE8C08E /* ProcessRunner.swift in Sources */,
 				29E9F4E1ADFD79A6666E3AC3 /* ProcessingView.swift in Sources */,

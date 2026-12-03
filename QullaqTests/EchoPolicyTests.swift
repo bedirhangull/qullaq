@@ -56,4 +56,50 @@ final class EchoPolicyTests: XCTestCase {
             XCTAssertFalse(EchoPolicy.shouldCancelEcho(mode: .off, route: route(transport)))
         }
     }
+
+    func testRoomRecordingSkipsAutoEchoCancellation() {
+        let speakers = route(.builtInSpeaker)
+        XCTAssertTrue(LiveTranscriber.wantsEchoCancellation(mode: .auto, capture: .meeting, route: speakers))
+        XCTAssertFalse(LiveTranscriber.wantsEchoCancellation(mode: .auto, capture: .room, route: speakers))
+        XCTAssertTrue(LiveTranscriber.wantsEchoCancellation(mode: .on, capture: .room, route: speakers))
+        XCTAssertFalse(LiveTranscriber.wantsEchoCancellation(mode: .auto, capture: .meeting, route: route(.bluetooth)))
+    }
+
+    // MARK: - Settings migration
+
+    private func freshDefaults() -> UserDefaults {
+        let name = "qullaq.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        addTeardownBlock { defaults.removePersistentDomain(forName: name) }
+        return defaults
+    }
+
+    @MainActor
+    func testLegacyToggleOnBecomesOn() {
+        let defaults = freshDefaults()
+        defaults.set(true, forKey: "echoCancellation")
+        XCTAssertEqual(AppSettings.migratedEchoMode(defaults), .on)
+        XCTAssertNil(defaults.object(forKey: "echoCancellation"))
+        XCTAssertEqual(defaults.string(forKey: "echoMode"), "on")
+    }
+
+    @MainActor
+    func testLegacyToggleOffBecomesAuto() {
+        let defaults = freshDefaults()
+        defaults.set(false, forKey: "echoCancellation")
+        XCTAssertEqual(AppSettings.migratedEchoMode(defaults), .auto)
+    }
+
+    @MainActor
+    func testFreshInstallIsAuto() {
+        XCTAssertEqual(AppSettings.migratedEchoMode(freshDefaults()), .auto)
+    }
+
+    @MainActor
+    func testSavedModeWinsOverLegacyKey() {
+        let defaults = freshDefaults()
+        defaults.set("off", forKey: "echoMode")
+        defaults.set(true, forKey: "echoCancellation")
+        XCTAssertEqual(AppSettings.migratedEchoMode(defaults), .off)
+    }
 }

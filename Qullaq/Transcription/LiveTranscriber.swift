@@ -20,6 +20,8 @@ final class LiveTranscriber: ObservableObject {
     @Published private(set) var levels: [TranscriptSource: Float] = [.me: 0, .them: 0]
     /// Chunks cut but not yet transcribed (backlog when Whisper is slower than speech).
     @Published private(set) var pendingChunks = 0
+    /// Whether echo cancellation is wanted for the current output route.
+    @Published private(set) var echoCancellation = false
 
     let startedAt: Date
     /// Host clock at `startedAt`; capture buffers are placed on the session timeline against it.
@@ -29,7 +31,8 @@ final class LiveTranscriber: ObservableObject {
     private let mode: CaptureMode
     private let language: String?
     private let vocabularyPrompt: String?
-    private let echoCancellation: Bool
+    private let echoMode: EchoCancellationMode
+    private var routeMonitor: OutputRouteMonitor?
 
     private var captures: [TranscriptSource: AudioSourceCapture] = [:]
     private let chunking = ChunkingState()
@@ -38,12 +41,12 @@ final class LiveTranscriber: ObservableObject {
     private var isStarted = false
     private var isFinished = false
 
-    init(engine: WhisperEngine, mode: CaptureMode, language: String?, vocabularyPrompt: String?, echoCancellation: Bool) {
+    init(engine: WhisperEngine, mode: CaptureMode, language: String?, vocabularyPrompt: String?, echoMode: EchoCancellationMode) {
         self.engine = engine
         self.mode = mode
         self.language = language
         self.vocabularyPrompt = vocabularyPrompt
-        self.echoCancellation = echoCancellation
+        self.echoMode = echoMode
         self.startedAt = Date()
         self.startHostTime = AudioGetCurrentHostTime()
     }
@@ -58,11 +61,19 @@ final class LiveTranscriber: ObservableObject {
 
         var started: [AudioSourceCapture] = []
         do {
+            let monitor = OutputRouteMonitor()
+            let route = monitor.start()
+            echoCancellation = Self.wantsEchoCancellation(mode: echoMode, capture: mode, route: route)
             let mic = MicrophoneCapture(echoCancellation: echoCancellation)
             wire(mic, as: .me)
             try mic.start()
             started.append(mic)
             captures[.me] = mic
+            if echoMode == .auto, mode == .meeting {
+                follow(monitor, mic: mic)
+            } else {
+                monitor.stop()
+            }
 
             if mode == .meeting {
                 let system = SystemAudioCapture()
@@ -72,6 +83,7 @@ final class LiveTranscriber: ObservableObject {
                 captures[.them] = system
             }
         } catch {
+            stopRouteMonitor()
             started.forEach { $0.stop() }
             captures.removeAll()
             continuation.finish()
@@ -90,6 +102,7 @@ final class LiveTranscriber: ObservableObject {
         guard isStarted, !isFinished else { return segments }
         isFinished = true
 
+        stopRouteMonitor()
         captures.values.forEach { $0.stop() }
         captures.removeAll()
 
@@ -119,6 +132,7 @@ final class LiveTranscriber: ObservableObject {
     /// Stops everything and drops the backlog.
     func cancel() {
         isFinished = true
+        stopRouteMonitor()
         captures.values.forEach { $0.stop() }
         captures.removeAll()
         let chunking = self.chunking
@@ -131,7 +145,33 @@ final class LiveTranscriber: ObservableObject {
         levels = [.me: 0, .them: 0]
     }
 
+    /// Echo only exists when the call plays out loud, i.e. with system audio in `.meeting` mode;
+    /// a room recording only uses voice processing when the user forces it on.
+    nonisolated static func wantsEchoCancellation(mode: EchoCancellationMode, capture: CaptureMode, route: OutputRoute) -> Bool {
+        if mode == .auto, capture == .room { return false }
+        return EchoPolicy.shouldCancelEcho(mode: mode, route: route)
+    }
+
     // MARK: - Private
+
+    /// In `.auto`, switches the microphone's echo cancellation when headphones come and go.
+    private func follow(_ monitor: OutputRouteMonitor, mic: MicrophoneCapture) {
+        let echoMode = self.echoMode
+        let captureMode = self.mode
+        monitor.onChange = { [weak self, weak mic] route in
+            let wanted = Self.wantsEchoCancellation(mode: echoMode, capture: captureMode, route: route)
+            mic?.setEchoCancellation(wanted)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.echoCancellation = wanted }
+            }
+        }
+        routeMonitor = monitor
+    }
+
+    private func stopRouteMonitor() {
+        routeMonitor?.stop()
+        routeMonitor = nil
+    }
 
     private func wire(_ capture: AudioSourceCapture, as source: TranscriptSource) {
         let chunking = self.chunking
