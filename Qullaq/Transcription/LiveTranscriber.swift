@@ -200,6 +200,7 @@ final class LiveTranscriber: ObservableObject {
 
         capture.onLevel = { [weak self] level in
             chunking.queue.async {
+                chunking.debugTrack(level, from: source)
                 guard let value = chunking.throttledLevel(level, from: source) else { return }
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
@@ -276,6 +277,19 @@ private final class ChunkingState: @unchecked Sendable {
             }
         }
         return chunks
+    }
+
+    // DEBUG(meeting-capture): peak level per source over 2 s, logged.
+    private var debugPeak: [TranscriptSource: Float] = [:]
+    private var debugLast = CFAbsoluteTimeGetCurrent()
+
+    func debugTrack(_ level: Float, from source: TranscriptSource) {
+        debugPeak[source] = max(debugPeak[source] ?? 0, level)
+        let now = CFAbsoluteTimeGetCurrent()
+        guard now - debugLast >= 2 else { return }
+        debugLast = now
+        logger.info("DEBUG levels (2 s peak): me=\(self.debugPeak[.me] ?? -1, format: .fixed(precision: 4)) them=\(self.debugPeak[.them] ?? -1, format: .fixed(precision: 4))")
+        debugPeak = [:]
     }
 
     /// Peak level over ~60 ms windows, so meters update ~16×/s per source.

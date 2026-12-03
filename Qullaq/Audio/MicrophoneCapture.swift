@@ -122,6 +122,8 @@ final class MicrophoneCapture: AudioSourceCapture {
         }
 
         let format = input.outputFormat(forBus: 0)
+        // DEBUG(meeting-capture): what the tap gets with and without voice processing.
+        logger.info("DEBUG mic engine start: VP wanted=\(self.echoCancellation) VP enabled=\(input.isVoiceProcessingEnabled) format=\(format.sampleRate, format: .fixed(precision: 0)) Hz × \(format.channelCount) ch, interleaved=\(format.isInterleaved)")
         guard format.sampleRate > 0, format.channelCount > 0 else { throw AudioCaptureError.noInputDevice }
         guard let resampler = AudioResampler(inputFormat: format) else { throw AudioCaptureError.formatUnsupported }
 
