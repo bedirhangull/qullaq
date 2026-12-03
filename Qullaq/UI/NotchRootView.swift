@@ -3,7 +3,7 @@
 //  Qullaq
 //
 //  The notch itself: a black silhouette that blends into the hardware notch when idle,
-//  grows purple "ears" while listening or thinking, and opens into the panel.
+//  grows small status "ears" while listening or thinking, and opens into the panel.
 //  Layout approach adapted from Claude Island (Apache-2.0); see NOTICE.
 //
 
@@ -30,6 +30,7 @@ struct NotchRootView: View {
     @ObservedObject private var recorder = AppEnvironment.shared.recorder
     @ObservedObject private var watcher = AppEnvironment.shared.meetingWatcher
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isVisible = false
     @State private var bounce = false
 
@@ -75,34 +76,16 @@ struct NotchRootView: View {
                 .frame(maxWidth: isOpened ? panelSize.width : nil, alignment: .top)
                 .padding(.horizontal, isOpened ? cornerRadii.opened.top : cornerRadii.closed.bottom)
                 .padding([.horizontal, .bottom], isOpened ? 12 : 0)
-                .background {
-                    ZStack {
-                        Color.black
-                        if isOpened {
-                            Q.panelBackground
-                            RadialGradient(
-                                colors: [Q.purple.opacity(0.28), .clear],
-                                center: .top, startRadius: 4, endRadius: panelSize.width * 0.55
-                            )
-                        }
-                    }
-                }
+                // Pure black like the hardware; a soft black shadow separates it from bright windows.
+                .background(Color.black)
                 .clipShape(shape)
-                .overlay {
-                    if isOpened {
-                        shape.stroke(
-                            LinearGradient(colors: [.clear, Q.purple.opacity(0.55)], startPoint: .top, endPoint: .bottom),
-                            lineWidth: 1
-                        )
-                    }
-                }
-                .shadow(color: isOpened ? Q.purple.opacity(0.45) : (activity == .recording ? Q.purple.opacity(0.35) : .clear), radius: isOpened ? 18 : 8)
+                .shadow(color: .black.opacity(isOpened ? 0.5 : 0), radius: 16, y: 6)
                 .frame(maxWidth: isOpened ? panelSize.width : nil, maxHeight: isOpened ? panelSize.height : nil, alignment: .top)
-                .scaleEffect(bounce ? 1.04 : 1, anchor: .top)
-                .animation(isOpened ? Q.openSpring : Q.closeSpring, value: viewModel.status)
-                .animation(Q.openSpring, value: viewModel.content)
-                .animation(.smooth, value: activity)
-                .animation(.spring(response: 0.25, dampingFraction: 0.45), value: bounce)
+                .scaleEffect(bounce ? 1.02 : 1, anchor: .top)
+                .animation(panelAnimation, value: viewModel.status)
+                .animation(reduceMotion ? Q.enter : Q.open, value: viewModel.content)
+                .animation(Q.enter, value: activity)
+                .animation(.spring(response: 0.24, dampingFraction: 0.7), value: bounce)
         }
         .opacity(isVisible ? 1 : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -128,9 +111,28 @@ struct NotchRootView: View {
             }
         }
         .onChange(of: viewModel.bounceToken) { _, _ in
+            guard !reduceMotion else { return }
             bounce = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { bounce = false }
         }
+    }
+
+    /// Opening grows out of the notch with a short spring; closing settles without overshoot.
+    /// With Reduce Motion the size change is a plain ease-out.
+    private var panelAnimation: Animation {
+        if reduceMotion { return Q.enter }
+        return isOpened ? Q.open : Q.close
+    }
+
+    /// Opening: content materializes slightly below full size. Closing: it just fades, quickly.
+    private var openTransition: AnyTransition {
+        let insertion: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.96, anchor: .top).combined(with: .opacity)
+        return .asymmetric(insertion: insertion.animation(Q.enter), removal: .opacity.animation(Q.exit))
+    }
+
+    /// Switching screens inside the open panel: a short cross-fade while the panel resizes.
+    private var swapTransition: AnyTransition {
+        .asymmetric(insertion: .opacity.animation(Q.enter.delay(0.04)), removal: .opacity.animation(Q.exit))
     }
 
     private func updateVisibility() {
@@ -155,16 +157,15 @@ struct NotchRootView: View {
                 .frame(height: max(24, closedNotchSize.height))
 
             if isOpened {
-                contentView
-                    // 2 × (corner inset 19 + padding 12) = 62; header + top/bottom padding = 20.
-                    .frame(width: panelSize.width - 62, height: panelSize.height - max(24, closedNotchSize.height) - 20, alignment: .top)
-                    .padding(.top, 8)
-                    .transition(
-                        .asymmetric(
-                            insertion: .scale(scale: 0.85, anchor: .top).combined(with: .opacity).animation(.smooth(duration: 0.32)),
-                            removal: .opacity.animation(.easeOut(duration: 0.12))
-                        )
-                    )
+                ZStack(alignment: .top) {
+                    contentView
+                        .id(viewModel.content)
+                        .transition(swapTransition)
+                }
+                // 2 × (corner inset 19 + padding 12) = 62; header + top/bottom padding = 20.
+                .frame(width: panelSize.width - 62, height: panelSize.height - max(24, closedNotchSize.height) - 20, alignment: .top)
+                .padding(.top, 8)
+                .transition(openTransition)
             }
         }
     }
@@ -194,15 +195,12 @@ struct NotchRootView: View {
     private var leftEar: some View {
         switch activity {
         case .recording:
-            HStack(spacing: 5) {
-                PulsingDot(size: 7)
-                EarGlyph(size: 11, animating: true)
-            }
+            RecordingDot(size: 7)
         case .prompt:
             EarGlyph(size: 12, animating: true)
         case .failed:
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 10, weight: .bold))
+                .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(Q.warning)
         default:
             EarGlyph(size: 12)
@@ -214,29 +212,24 @@ struct NotchRootView: View {
         switch activity {
         case .recording:
             HStack(spacing: 5) {
-                WaveformBars(level: max(recorder.transcriber?.levels[.me] ?? 0, recorder.transcriber?.levels[.them] ?? 0), bars: 4, height: 12)
+                WaveformBars(level: max(recorder.transcriber?.levels[.me] ?? 0, recorder.transcriber?.levels[.them] ?? 0), bars: 4, height: 11)
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     Text(Fmt.clock(Date().timeIntervalSince(recorder.transcriber?.startedAt ?? Date())))
-                        .font(.system(size: 9, weight: .bold, design: .monospaced))
-                        .foregroundStyle(Q.purpleHot)
+                        .font(.system(size: 10, weight: .medium).monospacedDigit())
+                        .foregroundStyle(Q.textSecondary)
                 }
             }
         case .preparing, .working:
-            PurpleSpinner(size: 12)
+            Spinner(size: 11)
         case .done:
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Q.purpleHot)
-                .shadow(color: Q.purple, radius: 4)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Q.success)
         case .prompt:
-            Text("?")
-                .font(.system(size: 12, weight: .heavy, design: .rounded))
-                .foregroundStyle(Q.purpleHot)
-        case .failed:
-            Image(systemName: "xmark")
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(Q.warning)
-        case .none:
+            Circle()
+                .fill(Q.accent)
+                .frame(width: 5, height: 5)
+        case .failed, .none:
             EmptyView()
         }
     }
@@ -262,28 +255,18 @@ private struct OpenedHeader: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            QullaqWordmark(size: 13)
+            QullaqWordmark(size: 12)
                 .padding(.leading, 6)
             statusChip
+                .transition(.opacity.animation(Q.enter))
             Spacer()
-            if recorder.isRecording, viewModel.content != .live {
-                Button {
-                    viewModel.show(.live)
-                } label: {
-                    HStack(spacing: 5) {
-                        PulsingDot(size: 6)
-                        Text("Dinliyor")
-                    }
-                }
-                .buttonStyle(GhostButtonStyle(compact: true, tint: Q.purpleHot))
-            }
-            IconButton(systemName: "house.fill", active: viewModel.content == .home, help: "Ana sayfa") {
+            IconButton(systemName: "house", active: viewModel.content == .home, help: "Ana sayfa") {
                 viewModel.show(recorder.isBusy ? recorder.preferredContent : .home)
             }
-            IconButton(systemName: "clock.arrow.circlepath", active: viewModel.content == .history, help: "Geçmiş") {
+            IconButton(systemName: "clock", active: viewModel.content == .history, help: "Geçmiş") {
                 viewModel.show(.history)
             }
-            IconButton(systemName: "gearshape.fill", active: viewModel.content == .settings, help: "Ayarlar") {
+            IconButton(systemName: "gearshape", active: viewModel.content == .settings, help: "Ayarlar") {
                 viewModel.show(viewModel.content == .settings ? .home : .settings)
             }
         }
@@ -293,10 +276,21 @@ private struct OpenedHeader: View {
     @ViewBuilder
     private var statusChip: some View {
         switch recorder.phase {
-        case .recording: Chip(text: "KAYIT", filled: true)
-        case .preparing: Chip(text: "HAZIRLANIYOR")
-        case .finishing, .analyzing: Chip(text: "DÜŞÜNÜYOR")
-        case .failed: Chip(text: "HATA", color: Q.warning)
+        case .recording:
+            // Doubles as the way back to the live screen.
+            Button {
+                viewModel.show(.live)
+            } label: {
+                HStack(spacing: 6) {
+                    RecordingDot(size: 6)
+                    Text("Dinliyor")
+                }
+            }
+            .buttonStyle(SecondaryButtonStyle(compact: true))
+            .help("Canlı transkripte git")
+        case .preparing: Chip(text: "Hazırlanıyor")
+        case .finishing, .analyzing: Chip(text: "Analiz ediliyor", dot: Q.accent)
+        case .failed: Chip(text: "Hata", dot: Q.warning)
         case .idle: EmptyView()
         }
     }

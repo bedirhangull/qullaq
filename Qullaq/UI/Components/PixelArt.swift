@@ -3,7 +3,7 @@
 //  Qullaq
 //
 //  16-bit style sprites (the ear and the "qullaq" wordmark) drawn as SwiftUI shapes, so they
-//  can be filled with `Q.gradient` like any other shape. In the rows, '#' is a filled pixel and
+//  can be filled with `Q.logoGradient` like any other shape. In the rows, '#' is a filled pixel and
 //  anything else is empty.
 //
 

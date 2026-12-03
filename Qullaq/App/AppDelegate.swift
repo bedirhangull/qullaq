@@ -50,10 +50,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        // qullaq:// deep links (reserved for future OAuth providers / shortcuts).
+        // qullaq:// deep links for shortcuts and scripts:
+        //   qullaq://listen                      start listening to the current meeting
+        //   qullaq://open/home|history|settings  open the panel on a screen
+        //   qullaq://open/session/<uuid>         open a saved session
         for url in urls where url.scheme == "qullaq" {
-            if url.host == "listen" {
+            switch url.host {
+            case "listen":
                 AppEnvironment.shared.recorder.start(mode: .meeting, event: AppEnvironment.shared.calendar.currentOrNextEvent)
+            case "open":
+                // qullaq://open/session/<uuid> opens a saved session.
+                if url.pathComponents.dropFirst().first == "session", let id = UUID(uuidString: url.lastPathComponent) {
+                    NotchRouter.shared.open(.session(id), reason: .click)
+                } else {
+                    let screens: [String: NotchContent] = ["home": .home, "history": .history, "settings": .settings]
+                    NotchRouter.shared.open(screens[url.lastPathComponent] ?? .home, reason: .click)
+                }
+            default:
+                break
             }
         }
     }

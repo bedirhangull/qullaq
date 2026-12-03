@@ -29,7 +29,7 @@ make reset-permissions  # tccutil reset Microphone / AudioCapture / Calendar
 | --- | --- |
 | `Qullaq/App` | `QullaqApp`, `AppDelegate`, `AppEnvironment` (owns every long-lived service), `WindowManager`, `ScreenObserver` |
 | `Qullaq/Notch` | `NotchPanel`, `NotchWindowController`, `NotchViewModel` (+ `NotchContent`, `NotchRouter`), `NotchGeometry`, `NotchShape`, `ScreenSelector`, `EventMonitors` |
-| `Qullaq/Theme` | `Q` design tokens: `Q.purple` `#A21CFF`, `Q.purpleHot`, `Q.purpleDeep`, `Q.lilac`, `Q.gradient`, springs |
+| `Qullaq/Theme` | `Q` design tokens: surfaces, text opacities, one soft accent (`Q.accent`), `Q.recording`, `Q.Font`, motion (`Q.open`/`close`/`enter`/`exit`/`press`) |
 | `Qullaq/Audio` | `MicrophoneCapture`, `SystemAudioCapture` (Core Audio process tap), `AudioResampler` (→16 kHz mono), `MicActivityMonitor` |
 | `Qullaq/Transcription` | `SpeechChunker` (energy VAD), `WhisperEngine` (actor), `WhisperModelManager`, `LiveTranscriber` |
 | `Qullaq/Meeting` | `Models.swift` (all Codable value types), `MeetingRecorder` (state machine), `MeetingWatcher` (calendar + mic triggers) |
@@ -48,7 +48,8 @@ make reset-permissions  # tccutil reset Microphone / AudioCapture / Calendar
 - Services are created once in `AppEnvironment.shared`; views reach them through it — don't instantiate a second copy.
 - The notch opens programmatically only through `NotchRouter.shared.open(_:reason:)`.
 - Colors, springs and spacing come from `Q` in `Qullaq/Theme/QullaqTheme.swift`; no ad-hoc hex values in views.
-  The closed notch stays pure black so it blends with the hardware; purple is for activity, accents and the opened panel.
+  The look is calm and black (Dynamic Island style): hierarchy from type and white opacity, `Q.accent` only for
+  selected/branded things, red only for recording, no gradients except the pixel logo. See the `qullaq-notch-ui` skill.
 - User-facing strings are Turkish ("Toplantıyı dinle", "Ortamı dinle", "Bitir").
 - Secrets only in Keychain (`KeychainAccount`), preferences only in `AppSettings`.
 - Nothing is written to Linear without an explicit click. Tests and prompt experiments must never call

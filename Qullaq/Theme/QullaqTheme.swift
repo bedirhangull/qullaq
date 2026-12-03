@@ -2,7 +2,9 @@
 //  QullaqTheme.swift
 //  Qullaq
 //
-//  "Cırtlak mor" — the loud electric purple everything is built around.
+//  Design tokens. The panel is pure black like the hardware notch; hierarchy comes from type
+//  and white opacity, not color. Violet is the one accent and stays small: the logo, the active
+//  navigation item, links. Red means recording, nothing else.
 //
 
 import SwiftUI
@@ -20,40 +22,72 @@ extension Color {
 }
 
 enum Q {
-    // MARK: Purple
-    /// Signature electric purple.
-    static let purple = Color(hex: 0xA21CFF)
-    /// Hotter, lighter neon used for highlights and the "me" speaker.
-    static let purpleHot = Color(hex: 0xCB4DFF)
-    /// Deep violet for gradients' far end.
-    static let purpleDeep = Color(hex: 0x6400F0)
-    /// Almost-black purple used as panel tint.
-    static let purpleInk = Color(hex: 0x12001E)
-    /// Soft lilac for the "them" speaker and secondary chips.
-    static let lilac = Color(hex: 0xE6CCFF)
+    // MARK: Surfaces
 
-    static let gradient = LinearGradient(colors: [purpleHot, purple, purpleDeep], startPoint: .topLeading, endPoint: .bottomTrailing)
-    static let panelBackground = LinearGradient(colors: [.black, .black, purpleInk], startPoint: .top, endPoint: .bottom)
+    /// Rows, cards, fields. One level above the black panel.
+    static let surface = Color.white.opacity(0.06)
+    static let surfaceHover = Color.white.opacity(0.09)
+    static let surfacePressed = Color.white.opacity(0.13)
+    static let hairline = Color.white.opacity(0.08)
 
     // MARK: Text
-    static let text = Color.white
-    static let textDim = Color.white.opacity(0.62)
-    static let textFaint = Color.white.opacity(0.38)
-    static let hairline = Color.white.opacity(0.08)
-    static let card = Color.white.opacity(0.05)
-    static let cardHover = Color.white.opacity(0.08)
 
-    // MARK: Status
-    static let danger = Color(hex: 0xFF4D6D)
-    static let success = Color(hex: 0x7CFFB2)
-    static let warning = Color(hex: 0xFFC857)
+    static let text = Color.white.opacity(0.92)
+    static let textSecondary = Color.white.opacity(0.58)
+    static let textTertiary = Color.white.opacity(0.36)
+
+    // MARK: Color
+
+    /// The single accent. Use sparingly: logo, active nav, links, a selected state.
+    static let accent = Color(hex: 0xB49CFF)
+    static let accentSoft = Color(hex: 0xB49CFF, alpha: 0.14)
+    /// Recording only.
+    static let recording = Color(hex: 0xFF453A)
+    static let success = Color(hex: 0x30D158)
+    static let warning = Color(hex: 0xFFD60A)
+    static let danger = Color(hex: 0xFF6961)
+
+    /// The pixel logo's linear gradient (matches the app icon's ramp, a step lighter for dark UI).
+    static let logoGradient = LinearGradient(
+        colors: [Color(hex: 0xE2B8FF), Color(hex: 0xB07CFF), Color(hex: 0x8A5CFF)],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+
+    // MARK: Type (SF Pro; weight + size + opacity build the hierarchy)
+
+    enum Font {
+        static let title = SwiftUI.Font.system(size: 15, weight: .semibold)
+        static let headline = SwiftUI.Font.system(size: 13, weight: .semibold)
+        static let body = SwiftUI.Font.system(size: 12.5)
+        static let callout = SwiftUI.Font.system(size: 12, weight: .medium)
+        static let caption = SwiftUI.Font.system(size: 11)
+        static let captionStrong = SwiftUI.Font.system(size: 11, weight: .medium)
+        static let micro = SwiftUI.Font.system(size: 10, weight: .medium)
+        static let numbers = SwiftUI.Font.system(size: 11, weight: .medium).monospacedDigit()
+    }
+
+    // MARK: Spacing / shape
+
+    static let radius: CGFloat = 12
+    static let radiusSmall: CGFloat = 8
 
     // MARK: Motion
-    static let openSpring = Animation.spring(response: 0.42, dampingFraction: 0.82)
-    static let closeSpring = Animation.spring(response: 0.45, dampingFraction: 1.0)
-    static let quick = Animation.easeOut(duration: 0.18)
+
+    /// The panel growing out of the notch: a short, nearly critically damped spring.
+    static let open = Animation.spring(response: 0.36, dampingFraction: 0.86)
+    /// Closing back into the hardware: no overshoot.
+    static let close = Animation.spring(response: 0.3, dampingFraction: 1.0)
+    /// Content entering (screen swaps, rows appearing): strong ease-out.
+    static let enter = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.24)
+    /// Content leaving: quicker than it came in.
+    static let exit = Animation.easeOut(duration: 0.12)
+    /// Press feedback.
+    static let press = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.12)
+    /// Hover color changes.
+    static let hover = Animation.easeOut(duration: 0.15)
 
     static func speakerColor(_ source: TranscriptSource) -> Color {
-        source == .me ? purpleHot : lilac
+        source == .me ? text : accent
     }
 }

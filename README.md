@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/logo.png" width="128" height="128" alt="Qullaq pixel-art logo: a white pixel ear with sound waves on a purple gradient">
   <h1>Qullaq</h1>
-  <p><b>A purple ear that lives in your MacBook's notch, listens to meetings locally and ties them to your Linear issues.</b></p>
+  <p><b>An ear that lives in your MacBook's notch, listens to meetings locally and ties them to your Linear issues.</b></p>
 </div>
 
 ---
@@ -13,7 +13,7 @@ questions and action items that **relate to your Linear issues**, so you stay on
 
 ## What it does
 
-- **Lives in the notch.** Closed, it blends into the hardware notch; while recording, a purple dot and a
+- **Lives in the notch.** Closed, it blends into the hardware notch; while recording, a small red dot and a
   waveform show on either side. Click or hover to open the panel.
 - **Notices meetings.** When a calendar meeting starts, or another app (a video-call app, for
   example) turns the microphone on, the notch asks: "Meeting with a teammate — want me to listen?"
@@ -61,7 +61,7 @@ questions and action items that **relate to your Linear issues**, so you stay on
 | --- | --- |
 | `Qullaq/App` | Entry point, `AppDelegate`, `AppEnvironment` (owns every service) |
 | `Qullaq/Notch` | Notch panel, geometry, mouse tracking |
-| `Qullaq/Theme` | Purple theme tokens (`Q.purple`, `Q.gradient`, springs) |
+| `Qullaq/Theme` | Design tokens: surfaces, type, one accent color, motion |
 | `Qullaq/Audio` | Microphone, system audio (Core Audio tap), microphone-in-use monitor |
 | `Qullaq/Transcription` | VAD chunker, WhisperKit engine, model manager, live transcript |
 | `Qullaq/Meeting` | Models, `MeetingRecorder` (state machine), meeting watcher |
@@ -125,8 +125,9 @@ candidate list (a meeting with a teammate → that teammate's issues). You can t
 
 The app icon is 16-bit pixel art: a 32×32 grid with a white pixel ear and sound waves on a stair-stepped
 squircle, filled with a dithered linear purple gradient. `scripts/make-icon.swift` draws it and
-`make icon` regenerates every AppIcon size. Inside the app, the same ear and a pixel "qullaq" wordmark
-are drawn as SwiftUI shapes (`Qullaq/UI/Components/PixelArt.swift`) and filled with `Q.gradient`.
+`make icon` regenerates every AppIcon size. Inside the app, the same ear (in the logo gradient) and a white
+pixel "qullaq" wordmark are drawn as SwiftUI shapes (`Qullaq/UI/Components/PixelArt.swift`); the rest of
+the UI stays calm and black, with color only for status.
 
 ## Privacy
 

@@ -18,25 +18,46 @@ struct HomeView: View {
     @ObservedObject private var linear = AppEnvironment.shared.linear
     @ObservedObject private var whisper = AppEnvironment.shared.whisper
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if case .failed(let message) = recorder.phase {
-                failureBanner(message)
+        VStack(alignment: .leading, spacing: 16) {
+            if let failureMessage {
+                failureBanner(failureMessage)
+                    .transition(appear)
             }
-            if let prompt = watcher.prompt {
-                promptCard(prompt)
-            } else {
-                meetingCard
+            Group {
+                if let prompt = watcher.prompt {
+                    promptCard(prompt)
+                } else {
+                    meetingCard
+                }
             }
+            .transition(appear)
             listenButtons
-            if !setupItems.isEmpty {
+            if pendingSetupCount > 0 {
                 setupChecklist
             } else {
                 recentSessions
             }
             Spacer(minLength: 0)
         }
+        .animation(Q.enter, value: failureMessage)
+        .animation(Q.enter, value: watcher.prompt != nil)
         .qullaqScroll()
+    }
+
+    /// Cards that appear in place: fade (plus a hair of scale from the top unless Reduce Motion).
+    private var appear: AnyTransition {
+        let insertion: AnyTransition = reduceMotion
+            ? .opacity
+            : .opacity.combined(with: .scale(scale: 0.98, anchor: .top))
+        return .asymmetric(insertion: insertion, removal: .opacity.animation(Q.exit))
+    }
+
+    private var failureMessage: String? {
+        if case .failed(let message) = recorder.phase { return message }
+        return nil
     }
 
     // MARK: Prompt
@@ -45,26 +66,24 @@ struct HomeView: View {
         Card(highlighted: true) {
             HStack(alignment: .center, spacing: 12) {
                 EarGlyph(size: 22, animating: true)
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(prompt.headline)
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .font(Q.Font.headline)
                         .foregroundStyle(Q.text)
                         .lineLimit(2)
                     Text(prompt.detail)
-                        .font(.system(size: 11))
-                        .foregroundStyle(Q.textDim)
+                        .font(Q.Font.caption)
+                        .foregroundStyle(Q.textSecondary)
+                        .lineLimit(2)
                 }
-                Spacer()
-                Button("Dinle") { watcher.accept() }
-                    .buttonStyle(PurpleButtonStyle(compact: true))
-                Button {
+                Spacer(minLength: 8)
+                Button("Şimdi değil") {
                     watcher.dismiss()
                     viewModel.close()
-                } label: {
-                    Image(systemName: "xmark")
                 }
-                .buttonStyle(GhostButtonStyle(compact: true))
-                .help("Şimdi değil")
+                .buttonStyle(PlainTextButtonStyle())
+                Button("Dinle") { watcher.accept() }
+                    .buttonStyle(PrimaryButtonStyle(compact: true))
             }
         }
     }
@@ -74,61 +93,75 @@ struct HomeView: View {
     @ViewBuilder
     private var meetingCard: some View {
         if let event = calendar.currentOrNextEvent {
-            Card(highlighted: event.start <= Date()) {
+            let isLive = event.start <= Date()
+            Card(highlighted: isLive) {
                 HStack(spacing: 12) {
-                    VStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(Fmt.time.string(from: event.start))
-                            .font(.system(size: 13, weight: .heavy, design: .rounded))
-                            .foregroundStyle(Q.purpleHot)
-                        Text(event.start <= Date() ? "şimdi" : Fmt.relative(event.start))
-                            .font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(Q.textFaint)
+                            .font(Q.Font.headline.monospacedDigit())
+                            .foregroundStyle(Q.text)
+                        Text(isLive ? "Şimdi" : Fmt.relative(event.start))
+                            .font(Q.Font.caption)
+                            .foregroundStyle(Q.textTertiary)
+                            .lineLimit(1)
                     }
-                    .frame(width: 56)
+                    .frame(width: 56, alignment: .leading)
+                    Rectangle()
+                        .fill(Q.hairline)
+                        .frame(width: 1, height: 28)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(event.title)
-                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                            .font(Q.Font.headline)
                             .foregroundStyle(Q.text)
                             .lineLimit(1)
-                        HStack(spacing: 6) {
+                        HStack(spacing: 10) {
                             if !event.attendeeSummary.isEmpty {
-                                Label(event.attendeeSummary, systemImage: "person.2.fill")
+                                Label(event.attendeeSummary, systemImage: "person.2")
                             }
                             if event.meetingURL != nil {
-                                Label("Online", systemImage: "video.fill")
+                                Label("Online", systemImage: "video")
                             }
                         }
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(Q.textDim)
+                        .font(Q.Font.caption)
+                        .foregroundStyle(Q.textSecondary)
                         .labelStyle(.titleAndIcon)
+                        .lineLimit(1)
                     }
-                    Spacer()
+                    Spacer(minLength: 8)
                     if let link = event.meetingURL, let url = URL(string: link) {
                         Button("Katıl") { NSWorkspace.shared.open(url) }
-                            .buttonStyle(GhostButtonStyle(compact: true))
+                            .buttonStyle(SecondaryButtonStyle(compact: true))
                     }
                 }
             }
         } else if !calendar.isAuthorized {
             Card {
-                HStack {
-                    Image(systemName: "calendar.badge.plus")
-                        .foregroundStyle(Q.purpleHot)
-                    Text("Takvimini bağla, toplantıları tanıyayım.")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Q.textDim)
-                    Spacer()
+                HStack(spacing: 10) {
+                    Image(systemName: "calendar")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Q.textSecondary)
+                        .frame(width: 18)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Takvimini bağla")
+                            .font(Q.Font.callout)
+                            .foregroundStyle(Q.text)
+                        Text("Toplantılar başlarken haber vereyim.")
+                            .font(Q.Font.caption)
+                            .foregroundStyle(Q.textSecondary)
+                    }
+                    Spacer(minLength: 8)
                     Button("İzin ver") { Task { await calendar.requestAccess() } }
-                        .buttonStyle(GhostButtonStyle(compact: true, tint: Q.purpleHot))
+                        .buttonStyle(SecondaryButtonStyle(compact: true))
                 }
             }
         } else {
             HStack(spacing: 8) {
                 Image(systemName: "calendar")
-                    .foregroundStyle(Q.purpleHot)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Q.textTertiary)
                 Text(nextEventLine)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Q.textDim)
+                    .font(Q.Font.caption)
+                    .foregroundStyle(Q.textSecondary)
                     .lineLimit(1)
             }
             .padding(.horizontal, 4)
@@ -145,7 +178,7 @@ struct HomeView: View {
     // MARK: Listen
 
     private var listenButtons: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             ListenTile(
                 title: "Toplantıyı dinle",
                 subtitle: "Mikrofon + sistem sesi",
@@ -156,7 +189,7 @@ struct HomeView: View {
             }
             ListenTile(
                 title: "Ortamı dinle",
-                subtitle: "Yüz yüze · sadece mikrofon",
+                subtitle: "Yüz yüze, yalnızca mikrofon",
                 systemImage: "ear.and.waveform",
                 primary: false
             ) {
@@ -170,52 +203,40 @@ struct HomeView: View {
     private struct SetupItem: Identifiable {
         let id: String
         let title: String
-        let systemImage: String
+        let done: Bool
     }
 
     private var setupItems: [SetupItem] {
-        var items: [SetupItem] = []
-        if case .ready = claude.status {} else {
-            items.append(SetupItem(id: "claude", title: "Claude'a giriş yap", systemImage: "sparkles"))
-        }
-        if !linear.isConnected {
-            items.append(SetupItem(id: "linear", title: "Linear'ı bağla", systemImage: "link"))
-        }
-        switch whisper.state {
-        case .notInstalled, .failed:
-            items.append(SetupItem(id: "whisper", title: "Whisper modelini indir", systemImage: "arrow.down.circle"))
-        default:
-            break
-        }
-        return items
+        let claudeReady: Bool = {
+            if case .ready = claude.status { return true }
+            return false
+        }()
+        let whisperReady: Bool = {
+            switch whisper.state {
+            case .notInstalled, .failed: return false
+            default: return true
+            }
+        }()
+        return [
+            SetupItem(id: "claude", title: claudeReady ? "Claude hazır" : "Claude'a giriş yap", done: claudeReady),
+            SetupItem(id: "linear", title: linear.isConnected ? "Linear bağlı" : "Linear'ı bağla", done: linear.isConnected),
+            SetupItem(id: "whisper", title: whisperReady ? "Whisper modeli hazır" : "Whisper modelini indir", done: whisperReady),
+        ]
     }
 
+    private var pendingSetupCount: Int { setupItems.filter { !$0.done }.count }
+
     private var setupChecklist: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            SectionTitle(text: "Kurulum", trailing: "\(3 - setupItems.count)/3 hazır")
-            ForEach(setupItems) { item in
-                Button {
-                    viewModel.show(.settings)
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: item.systemImage)
-                            .foregroundStyle(Q.purpleHot)
-                            .frame(width: 18)
-                        Text(item.title)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Q.text)
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(Q.textFaint)
-                    }
-                    .padding(.vertical, 7)
-                    .padding(.horizontal, 10)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Q.card))
-                    .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 8) {
+            SectionTitle(text: "Kurulum", trailing: "\(setupItems.count - pendingSetupCount)/\(setupItems.count) hazır")
+            VStack(spacing: 0) {
+                ForEach(Array(setupItems.enumerated()), id: \.element.id) { index, item in
+                    if index > 0 { rowDivider }
+                    SetupRow(title: item.title, done: item.done) { viewModel.show(.settings) }
                 }
-                .buttonStyle(.plain)
             }
+            .padding(4)
+            .background(RoundedRectangle(cornerRadius: Q.radius, style: .continuous).fill(Q.surface))
         }
     }
 
@@ -224,35 +245,52 @@ struct HomeView: View {
     @ViewBuilder
     private var recentSessions: some View {
         if !store.sessions.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
-                SectionTitle(text: "Son toplantılar", trailing: "\(store.sessions.count)")
-                ForEach(store.sessions.prefix(3)) { session in
-                    SessionRow(session: session) { viewModel.show(.session(session.id)) }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline) {
+                    SectionTitle(text: "Son toplantılar")
+                    Button("Tümü") { viewModel.show(.history) }
+                        .buttonStyle(PlainTextButtonStyle(tint: Q.accent))
                 }
+                VStack(spacing: 0) {
+                    ForEach(Array(store.sessions.prefix(3).enumerated()), id: \.element.id) { index, session in
+                        if index > 0 { rowDivider }
+                        SessionRow(session: session) { viewModel.show(.session(session.id)) }
+                    }
+                }
+                .padding(4)
+                .background(RoundedRectangle(cornerRadius: Q.radius, style: .continuous).fill(Q.surface))
             }
         }
     }
 
+    /// Hairline between grouped rows, aligned with the row text (8 padding + 18 icon + 10 spacing).
+    private var rowDivider: some View {
+        Rectangle()
+            .fill(Q.hairline)
+            .frame(height: 1)
+            .padding(.leading, 36)
+            .padding(.trailing, 8)
+    }
+
     private func failureBanner(_ message: String) -> some View {
         Card {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 12))
                     .foregroundStyle(Q.warning)
                 Text(message)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(Q.Font.body)
                     .foregroundStyle(Q.text)
                     .fixedSize(horizontal: false, vertical: true)
-                Spacer()
-                Button {
-                    recorder.dismissFailure()
-                } label: {
-                    Image(systemName: "xmark")
-                }
-                .buttonStyle(GhostButtonStyle(compact: true))
+                Spacer(minLength: 8)
+                Button("Kapat") { recorder.dismissFailure() }
+                    .buttonStyle(PlainTextButtonStyle())
             }
         }
     }
 }
+
+// MARK: - Listen tile
 
 private struct ListenTile: View {
     let title: String
@@ -260,73 +298,132 @@ private struct ListenTile: View {
     let systemImage: String
     let primary: Bool
     let action: () -> Void
+
     @State private var hovering = false
+
+    private let shape = RoundedRectangle(cornerRadius: Q.radius, style: .continuous)
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 12) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(primary ? AnyShapeStyle(.white) : AnyShapeStyle(Q.gradient))
+                    .font(.system(size: 16))
+                    .foregroundStyle(primary ? Q.text : Q.textSecondary)
+                    .frame(height: 20, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 14, weight: .heavy, design: .rounded))
-                        .foregroundStyle(.white)
+                        .font(Q.Font.headline)
+                        .foregroundStyle(Q.text)
                     Text(subtitle)
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(primary ? .white.opacity(0.8) : Q.textDim)
+                        .font(Q.Font.caption)
+                        .foregroundStyle(Q.textSecondary)
+                        .lineLimit(1)
                 }
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(primary ? AnyShapeStyle(Q.gradient) : AnyShapeStyle(Q.card))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(primary ? .white.opacity(0.2) : Q.purple.opacity(hovering ? 0.7 : 0.35), lineWidth: 1)
-            )
-            .shadow(color: primary ? Q.purple.opacity(hovering ? 0.9 : 0.6) : .clear, radius: hovering ? 16 : 10)
-            .scaleEffect(hovering ? 1.015 : 1)
-            .animation(Q.quick, value: hovering)
-            .contentShape(Rectangle())
+            .background(shape.fill(fill))
+            .overlay {
+                if primary {
+                    shape.strokeBorder(Q.hairline, lineWidth: 1)
+                }
+            }
+            .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleStyle(scale: 0.98))
+        .animation(Q.hover, value: hovering)
         .onHover { hovering = $0 }
+    }
+
+    /// The meeting tile sits one step above the room tile; hover lifts each one more step.
+    private var fill: Color {
+        if primary { return hovering ? Q.surfacePressed : Q.surfaceHover }
+        return hovering ? Q.surfaceHover : Q.surface
     }
 }
 
+// MARK: - Rows
+
+private struct SetupRow: View {
+    let title: String
+    let done: Bool
+    let action: () -> Void
+
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 13))
+                    .foregroundStyle(done ? Q.success : Q.textTertiary)
+                    .frame(width: 18)
+                Text(title)
+                    .font(Q.Font.body)
+                    .foregroundStyle(done ? Q.textSecondary : Q.text)
+                Spacer(minLength: 8)
+                if !done {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Q.textTertiary)
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: Q.radiusSmall, style: .continuous)
+                    .fill(hovering ? Q.surfaceHover : Color.clear)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressScaleStyle(scale: 0.99))
+        .animation(Q.hover, value: hovering)
+        .onHover { hovering = $0 }
+        .accessibilityValue(done ? "Hazır" : "Bekliyor")
+    }
+}
+
+/// One session in a list (home's recent sessions, history). Transparent until hovered, so it
+/// works both inside a grouped surface and directly on the panel.
 struct SessionRow: View {
     let session: MeetingSession
     let action: () -> Void
+
     @State private var hovering = false
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
                 Image(systemName: session.mode == .room ? "ear.and.waveform" : "waveform.and.person.filled")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(Q.purpleHot)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Q.textTertiary)
                     .frame(width: 18)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(session.title)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(Q.Font.callout)
                         .foregroundStyle(Q.text)
                         .lineLimit(1)
                     Text("\(Fmt.dayTime.string(from: session.startedAt)) · \(Fmt.duration(session.duration))")
-                        .font(.system(size: 10))
-                        .foregroundStyle(Q.textFaint)
+                        .font(Q.Font.caption.monospacedDigit())
+                        .foregroundStyle(Q.textSecondary)
+                        .lineLimit(1)
                 }
-                Spacer()
+                Spacer(minLength: 8)
                 statusBadge
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Q.textTertiary)
             }
+            .padding(.horizontal, 8)
             .padding(.vertical, 7)
-            .padding(.horizontal, 10)
-            .background(RoundedRectangle(cornerRadius: 10).fill(hovering ? Q.cardHover : Q.card))
+            .background(
+                RoundedRectangle(cornerRadius: Q.radiusSmall, style: .continuous)
+                    .fill(hovering ? Q.surfaceHover : Color.clear)
+            )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleStyle(scale: 0.99))
+        .animation(Q.hover, value: hovering)
         .onHover { hovering = $0 }
     }
 
@@ -337,11 +434,11 @@ struct SessionRow: View {
             if let count = session.analysis?.taskContexts.count, count > 0 {
                 Chip(text: "\(count) görev")
             } else {
-                Chip(text: "not", color: Q.lilac)
+                Chip(text: "Not")
             }
-        case .failed: Chip(text: "hata", color: Q.warning)
-        case .recording: Chip(text: "kayıt", filled: true)
-        case .transcribing, .analyzing: Chip(text: "işleniyor")
+        case .failed: Chip(text: "Hata", dot: Q.warning)
+        case .recording: Chip(text: "Kayıt", dot: Q.recording)
+        case .transcribing, .analyzing: Chip(text: "İşleniyor")
         }
     }
 }

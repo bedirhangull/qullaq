@@ -2,17 +2,17 @@
 //  Components.swift
 //  Qullaq
 //
-//  Small purple building blocks shared by every screen.
+//  Shared building blocks. Quiet by default: black panel, white type at a few opacities,
+//  soft white surfaces, and the violet accent only where something is selected or branded.
 //
 
 import SwiftUI
 
-// MARK: - Wordmark
+// MARK: - Logo
 
-/// Pixel ear + pixel "qullaq", filled with the purple linear gradient over a one-pixel
-/// deep-purple drop shadow (the 16-bit look of the app icon).
+/// Pixel ear in the logo gradient + pixel "qullaq" in plain white.
 struct QullaqWordmark: View {
-    var size: CGFloat = 15
+    var size: CGFloat = 13
 
     private static let rows = PixelArt.word("qullaq")
 
@@ -20,85 +20,123 @@ struct QullaqWordmark: View {
         let pixel = PixelArt.pixelSize(fitting: size, rows: 7)
         HStack(spacing: pixel * 3) {
             EarGlyph(size: size)
-            ZStack(alignment: .topLeading) {
-                PixelShape(rows: Self.rows)
-                    .fill(Q.purpleDeep)
-                    .offset(x: pixel, y: pixel)
-                PixelShape(rows: Self.rows)
-                    .fill(Q.gradient)
-            }
-            .frame(
-                width: CGFloat(PixelArt.width(Self.rows)) * pixel,
-                height: CGFloat(Self.rows.count) * pixel
-            )
+            PixelShape(rows: Self.rows)
+                .fill(Q.text)
+                .frame(
+                    width: CGFloat(PixelArt.width(Self.rows)) * pixel,
+                    height: CGFloat(Self.rows.count) * pixel
+                )
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Qullaq")
     }
 }
 
-/// The pixel ear in the purple gradient; pulses while `animating`.
+/// The pixel ear. `animating` makes it breathe gently (opacity only; off with Reduce Motion).
 struct EarGlyph: View {
     var size: CGFloat = 14
     var animating = false
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var dimmed = false
 
     var body: some View {
         let rows = size >= 20 ? PixelArt.earLarge : PixelArt.earSmall
         let pixel = PixelArt.pixelSize(fitting: size, rows: rows.count)
         PixelShape(rows: rows)
-            .fill(Q.gradient)
+            .fill(Q.logoGradient)
             .frame(width: CGFloat(PixelArt.width(rows)) * pixel, height: CGFloat(rows.count) * pixel)
-            .shadow(color: Q.purple.opacity(0.9), radius: animating ? 6 : 3)
-            .opacity(dimmed ? 0.45 : 1)
-            .onAppear { setPulse(animating) }
-            .onChange(of: animating) { _, isAnimating in setPulse(isAnimating) }
+            .opacity(dimmed ? 0.5 : 1)
+            .onAppear { setBreathing(animating) }
+            .onChange(of: animating) { _, isAnimating in setBreathing(isAnimating) }
+            .accessibilityHidden(true)
     }
 
-    private func setPulse(_ on: Bool) {
-        if on {
-            withAnimation(.easeInOut(duration: 0.85).repeatForever(autoreverses: true)) { dimmed = true }
+    private func setBreathing(_ on: Bool) {
+        if on && !reduceMotion {
+            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { dimmed = true }
         } else {
-            withAnimation(Q.quick) { dimmed = false }
+            withAnimation(Q.hover) { dimmed = false }
         }
     }
 }
 
 // MARK: - Buttons
 
-struct PurpleButtonStyle: ButtonStyle {
+/// The one main action on a screen: white capsule, black label (like system HUD buttons).
+struct PrimaryButtonStyle: ButtonStyle {
     var compact = false
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: compact ? 11 : 13, weight: .bold, design: .rounded))
-            .foregroundStyle(.white)
-            .padding(.horizontal, compact ? 10 : 16)
-            .padding(.vertical, compact ? 6 : 10)
-            .background(
-                Capsule().fill(Q.gradient)
-            )
-            .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1))
-            .shadow(color: Q.purple.opacity(configuration.isPressed ? 0.3 : 0.65), radius: configuration.isPressed ? 4 : 10)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(Q.quick, value: configuration.isPressed)
+        StyledButton(configuration: configuration, compact: compact, kind: .primary)
     }
 }
 
-struct GhostButtonStyle: ButtonStyle {
+/// Everything else: a soft white surface. Pass `tint` for a colored label (e.g. `Q.danger`).
+struct SecondaryButtonStyle: ButtonStyle {
     var compact = false
     var tint: Color = Q.text
 
     func makeBody(configuration: Configuration) -> some View {
+        StyledButton(configuration: configuration, compact: compact, kind: .secondary(tint))
+    }
+}
+
+/// Text-only button for low-emphasis actions ("Kapat", "Tümü").
+struct PlainTextButtonStyle: ButtonStyle {
+    var tint: Color = Q.textSecondary
+
+    func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: compact ? 11 : 12, weight: .semibold, design: .rounded))
-            .foregroundStyle(tint.opacity(configuration.isPressed ? 0.6 : 0.9))
-            .padding(.horizontal, compact ? 9 : 12)
+            .font(Q.Font.callout)
+            .foregroundStyle(tint.opacity(configuration.isPressed ? 0.6 : 1))
+            .contentShape(Rectangle())
+    }
+}
+
+private struct StyledButton: View {
+    enum Kind {
+        case primary
+        case secondary(Color)
+    }
+
+    let configuration: ButtonStyleConfiguration
+    let compact: Bool
+    let kind: Kind
+
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovering = false
+
+    var body: some View {
+        configuration.label
+            .font(compact ? Q.Font.captionStrong : Q.Font.callout)
+            .foregroundStyle(foreground)
+            .padding(.horizontal, compact ? 10 : 14)
             .padding(.vertical, compact ? 5 : 8)
-            .background(Capsule().fill(Q.card))
-            .overlay(Capsule().strokeBorder(Q.hairline, lineWidth: 1))
-            .animation(Q.quick, value: configuration.isPressed)
+            .background(Capsule().fill(background))
+            .contentShape(Capsule())
+            .opacity(isEnabled ? 1 : 0.4)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .animation(Q.press, value: configuration.isPressed)
+            .animation(Q.hover, value: hovering)
+            .onHover { hovering = $0 && isEnabled }
+    }
+
+    private var foreground: Color {
+        switch kind {
+        case .primary: return .black
+        case .secondary(let tint): return tint
+        }
+    }
+
+    private var background: Color {
+        switch kind {
+        case .primary:
+            return .white.opacity(configuration.isPressed ? 0.78 : (hovering ? 0.86 : 0.94))
+        case .secondary:
+            return configuration.isPressed ? Q.surfacePressed : (hovering ? Q.surfaceHover : Q.surface)
+        }
     }
 }
 
@@ -107,168 +145,210 @@ struct IconButton: View {
     var active = false
     var help: String
     let action: () -> Void
+
     @State private var hovering = false
 
     var body: some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(active ? Q.purpleHot : Q.text.opacity(hovering ? 0.85 : 0.5))
-                .frame(width: 24, height: 24)
-                .background(Circle().fill(active ? Q.purple.opacity(0.18) : (hovering ? Q.cardHover : .clear)))
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(active ? Q.text : (hovering ? Q.textSecondary : Q.textTertiary))
+                .frame(width: 26, height: 26)
+                .background(Circle().fill(active ? Q.surfaceHover : (hovering ? Q.surface : .clear)))
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleStyle())
+        .animation(Q.hover, value: hovering)
         .onHover { hovering = $0 }
         .help(help)
         .accessibilityLabel(help)
     }
 }
 
-// MARK: - Chips & labels
+/// Plain button that only adds press feedback; for rows and tiles that draw their own look.
+struct PressScaleStyle: ButtonStyle {
+    var scale: CGFloat = 0.97
 
-struct Chip: View {
-    let text: String
-    var color: Color = Q.purpleHot
-    var filled = false
-
-    var body: some View {
-        Text(text)
-            .font(.system(size: 10, weight: .bold, design: .rounded))
-            .foregroundStyle(filled ? .white : color)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
-            .background(Capsule().fill(filled ? AnyShapeStyle(Q.gradient) : AnyShapeStyle(color.opacity(0.14))))
+    func makeBody(configuration: Configuration) -> some View {
+        PressScaleBody(configuration: configuration, scale: scale)
     }
 }
 
+private struct PressScaleBody: View {
+    let configuration: ButtonStyleConfiguration
+    let scale: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? scale : 1)
+            .opacity(configuration.isPressed && reduceMotion ? 0.7 : 1)
+            .animation(Q.press, value: configuration.isPressed)
+    }
+}
+
+// MARK: - Chips & labels
+
+/// Small neutral capsule. A `dot` color carries status (red = recording, yellow = warning…).
+struct Chip: View {
+    let text: String
+    var dot: Color?
+
+    var body: some View {
+        HStack(spacing: 5) {
+            if let dot {
+                Circle().fill(dot).frame(width: 6, height: 6)
+            }
+            Text(text)
+                .font(Q.Font.micro)
+                .foregroundStyle(Q.textSecondary)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(Capsule().fill(Q.surface))
+    }
+}
+
+/// Sentence-case section heading with an optional trailing note.
 struct SectionTitle: View {
     let text: String
     var trailing: String?
 
     var body: some View {
-        HStack {
-            Text(text.uppercased())
-                .font(.system(size: 10, weight: .heavy, design: .rounded))
-                .tracking(0.8)
-                .foregroundStyle(Q.purpleHot.opacity(0.9))
+        HStack(alignment: .firstTextBaseline) {
+            Text(text)
+                .font(Q.Font.captionStrong)
+                .foregroundStyle(Q.textSecondary)
             Spacer()
             if let trailing {
                 Text(trailing)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Q.textFaint)
+                    .font(Q.Font.caption)
+                    .foregroundStyle(Q.textTertiary)
             }
         }
     }
 }
 
+/// A soft surface. `highlighted` lifts it one step (for the thing that needs attention now).
 struct Card<Content: View>: View {
     var highlighted = false
+    var padding: CGFloat = 12
     @ViewBuilder var content: Content
 
     var body: some View {
         content
-            .padding(12)
+            .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(highlighted ? Q.purple.opacity(0.12) : Q.card)
+                RoundedRectangle(cornerRadius: Q.radius, style: .continuous)
+                    .fill(highlighted ? Q.surfaceHover : Q.surface)
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(highlighted ? Q.purple.opacity(0.55) : Q.hairline, lineWidth: 1)
-            )
+            .overlay {
+                if highlighted {
+                    RoundedRectangle(cornerRadius: Q.radius, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.1), lineWidth: 1)
+                }
+            }
     }
 }
 
 // MARK: - Activity
 
-struct PulsingDot: View {
-    var color: Color = Q.purpleHot
-    var size: CGFloat = 8
-    @State private var pulse = false
+/// Recording indicator: a red dot that breathes slowly (static with Reduce Motion).
+struct RecordingDot: View {
+    var size: CGFloat = 7
+    var color: Color = Q.recording
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var dimmed = false
 
     var body: some View {
         Circle()
             .fill(color)
             .frame(width: size, height: size)
-            .shadow(color: color, radius: pulse ? 6 : 2)
-            .scaleEffect(pulse ? 1.0 : 0.75)
-            .opacity(pulse ? 1 : 0.7)
+            .opacity(dimmed ? 0.4 : 1)
             .onAppear {
-                withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
-                    pulse = true
-                }
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { dimmed = true }
             }
+            .accessibilityHidden(true)
     }
 }
 
-struct PurpleSpinner: View {
+/// Indeterminate progress: a thin white arc.
+struct Spinner: View {
     var size: CGFloat = 14
+    var color: Color = Q.textSecondary
+
     @State private var rotating = false
 
     var body: some View {
         Circle()
-            .trim(from: 0.1, to: 0.8)
-            .stroke(Q.gradient, style: StrokeStyle(lineWidth: max(1.5, size / 7), lineCap: .round))
+            .trim(from: 0.12, to: 0.78)
+            .stroke(color, style: StrokeStyle(lineWidth: max(1.5, size / 8), lineCap: .round))
             .frame(width: size, height: size)
             .rotationEffect(.degrees(rotating ? 360 : 0))
             .onAppear {
-                withAnimation(.linear(duration: 0.8).repeatForever(autoreverses: false)) {
-                    rotating = true
-                }
+                withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) { rotating = true }
             }
+            .accessibilityLabel("Yükleniyor")
     }
 }
 
-/// Bars that dance with the current input level (0...1).
+/// Bars that follow the current input level (0...1). Without Reduce Motion they wobble a little
+/// so silence and speech look different at a glance.
 struct WaveformBars: View {
     var level: Float
     var bars = 4
     var height: CGFloat = 14
-    var color: Color = Q.purpleHot
+    var color: Color = Q.text
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 20)) { context in
+        TimelineView(.animation(minimumInterval: 1 / 20, paused: reduceMotion)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             HStack(alignment: .center, spacing: 2) {
                 ForEach(0..<bars, id: \.self) { index in
-                    let wobble = (sin(t * 9 + Double(index) * 1.7) + 1) / 2
-                    let amplitude = CGFloat(min(1, max(0.08, Double(level) * 1.6 * (0.45 + 0.55 * wobble))))
+                    let wobble = reduceMotion ? 1 : (sin(t * 9 + Double(index) * 1.7) + 1) / 2
+                    let amplitude = CGFloat(min(1, max(0.12, Double(level) * 1.6 * (0.45 + 0.55 * wobble))))
                     Capsule()
                         .fill(color)
-                        .frame(width: 2.5, height: max(3, height * amplitude))
+                        .frame(width: 2, height: max(3, height * amplitude))
                 }
             }
             .frame(height: height)
         }
+        .accessibilityHidden(true)
     }
 }
 
 struct LevelMeter: View {
     let label: String
     let level: Float
-    let color: Color
+    var color: Color = Q.text
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             Text(label)
-                .font(.system(size: 10, weight: .bold, design: .rounded))
-                .foregroundStyle(color)
-                .frame(width: 70, alignment: .leading)
+                .font(Q.Font.caption)
+                .foregroundStyle(Q.textSecondary)
+                .frame(width: 76, alignment: .leading)
                 .lineLimit(1)
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Q.card)
+                    Capsule().fill(Q.surface)
                     Capsule()
                         .fill(color)
                         .frame(width: proxy.size.width * CGFloat(min(1, max(0, level * 1.5))))
-                        .shadow(color: color.opacity(0.8), radius: 4)
                         .animation(.easeOut(duration: 0.12), value: level)
                 }
             }
-            .frame(height: 5)
+            .frame(height: 3)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
     }
 }
 
@@ -310,7 +390,7 @@ enum Fmt {
 }
 
 extension View {
-    /// Thin purple scrollbar-free scroll container used by long screens.
+    /// Indicator-free vertical scroll container used by long screens.
     func qullaqScroll() -> some View {
         ScrollView(.vertical, showsIndicators: false) { self }
     }

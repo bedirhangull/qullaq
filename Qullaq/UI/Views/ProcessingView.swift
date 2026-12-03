@@ -49,56 +49,88 @@ struct ProcessingView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
-                PurpleSpinner(size: 22)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(recorder.currentSession?.title ?? "Toplantı")
-                        .font(.system(size: 15, weight: .heavy, design: .rounded))
-                        .foregroundStyle(Q.text)
-                        .lineLimit(1)
-                    Text(message)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(Q.purpleHot)
-                        .lineLimit(1)
-                        .contentTransition(.opacity)
-                        .animation(.smooth, value: message)
-                }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(recorder.currentSession?.title ?? "Toplantı")
+                    .font(Q.Font.title)
+                    .foregroundStyle(Q.text)
+                    .lineLimit(1)
+                Text(message)
+                    .font(Q.Font.caption)
+                    .foregroundStyle(Q.textSecondary)
+                    .lineLimit(1)
+                    .contentTransition(.opacity)
+                    .animation(Q.enter, value: message)
             }
 
-            VStack(alignment: .leading, spacing: 9) {
-                ForEach(steps) { step in
-                    HStack(spacing: 10) {
-                        ZStack {
-                            if step.id < currentStep {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(Q.purpleHot)
-                            } else if step.id == currentStep {
-                                PulsingDot(size: 9)
-                            } else {
-                                Circle().strokeBorder(Q.textFaint, lineWidth: 1.5)
-                                    .frame(width: 11, height: 11)
-                            }
-                        }
-                        .frame(width: 16)
-                        Text(step.title)
-                            .font(.system(size: 12, weight: step.id == currentStep ? .bold : .medium))
-                            .foregroundStyle(step.id <= currentStep ? Q.text : Q.textFaint)
+            Card(padding: 14) {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(steps) { step in
+                        StepRow(title: step.title, state: state(of: step))
                     }
                 }
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Q.card))
 
-            Text("Bitince çentik seni çağıracak — başka işine dönebilirsin.")
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(Q.textFaint)
+            Text("Bitince çentik seni çağırır, başka işine dönebilirsin.")
+                .font(Q.Font.caption)
+                .foregroundStyle(Q.textTertiary)
             Spacer(minLength: 0)
         }
         .onChange(of: recorder.phase) { _, phase in
             if phase == .idle, case .processing = viewModel.content {
                 viewModel.show(recorder.preferredContent)
             }
+        }
+    }
+
+    private func state(of step: Step) -> StepRow.State {
+        if step.id < currentStep { return .done }
+        if step.id == currentStep { return .current }
+        return .pending
+    }
+}
+
+private struct StepRow: View {
+    enum State {
+        case done, current, pending
+    }
+
+    let title: String
+    let state: State
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ZStack {
+                switch state {
+                case .done:
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(Q.success)
+                case .current:
+                    Spinner(size: 12, color: Q.text)
+                case .pending:
+                    Circle()
+                        .strokeBorder(Q.textTertiary, lineWidth: 1.25)
+                        .frame(width: 10, height: 10)
+                }
+            }
+            .frame(width: 16, height: 16)
+            .transition(.opacity)
+            .id(state)
+
+            Text(title)
+                .font(state == .current ? Q.Font.callout : Q.Font.body)
+                .foregroundStyle(state == .current ? Q.text : (state == .done ? Q.textSecondary : Q.textTertiary))
+        }
+        .animation(Q.enter, value: state)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(accessibilityState)
+    }
+
+    private var accessibilityState: String {
+        switch state {
+        case .done: return "Tamamlandı"
+        case .current: return "Sürüyor"
+        case .pending: return "Bekliyor"
         }
     }
 }

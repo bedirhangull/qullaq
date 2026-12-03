@@ -24,7 +24,7 @@ enum NotchOpenReason: Equatable {
 }
 
 /// What the opened panel shows.
-enum NotchContent: Equatable {
+enum NotchContent: Hashable {
     case home
     case live
     case processing

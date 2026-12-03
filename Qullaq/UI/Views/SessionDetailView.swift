@@ -15,6 +15,7 @@ struct SessionDetailView: View {
     @ObservedObject private var store = AppEnvironment.shared.store
     @ObservedObject private var recorder = AppEnvironment.shared.recorder
     @ObservedObject private var linear = AppEnvironment.shared.linear
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showTranscript = false
     @State private var confirmDelete = false
     @State private var copied = false
@@ -25,14 +26,17 @@ struct SessionDetailView: View {
         if let session {
             VStack(alignment: .leading, spacing: 0) {
                 header(session)
-                    .padding(.bottom, 10)
+                    .padding(.bottom, 14)
                 ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 20) {
                         if let error = recorder.actionError {
-                            notice(error, color: Q.warning) { recorder.actionError = nil }
+                            notice(error, symbol: "exclamationmark.triangle.fill", color: Q.warning) {
+                                withAnimation(Q.exit) { recorder.actionError = nil }
+                            }
+                            .transition(.opacity)
                         }
                         if let message = session.errorMessage {
-                            notice(message, color: Q.warning, dismiss: nil)
+                            notice(message, symbol: "exclamationmark.circle.fill", color: Q.warning, dismiss: nil)
                         }
                         if let analysis = session.analysis {
                             analysisBody(analysis, session: session)
@@ -41,17 +45,22 @@ struct SessionDetailView: View {
                         }
                         transcriptSection(session)
                     }
-                    .padding(.bottom, 8)
+                    .padding(.bottom, 10)
+                    .animation(Q.enter, value: recorder.actionError)
                 }
                 footer(session)
-                    .padding(.top, 8)
+                    .padding(.top, 10)
+                    .overlay(alignment: .top) {
+                        Rectangle().fill(Q.hairline).frame(height: 1)
+                    }
             }
         } else {
-            VStack(spacing: 10) {
+            VStack(spacing: 12) {
                 Text("Bu kayıt bulunamadı.")
-                    .foregroundStyle(Q.textDim)
-                Button("Geçmiş") { viewModel.show(.history) }
-                    .buttonStyle(GhostButtonStyle())
+                    .font(Q.Font.body)
+                    .foregroundStyle(Q.textSecondary)
+                Button("Geçmişe dön") { viewModel.show(.history) }
+                    .buttonStyle(SecondaryButtonStyle())
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -60,36 +69,32 @@ struct SessionDetailView: View {
     // MARK: Header
 
     private func header(_ session: MeetingSession) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Button {
+        HStack(alignment: .center, spacing: 10) {
+            IconButton(systemName: "chevron.left", help: "Geçmiş") {
                 viewModel.show(.history)
-            } label: {
-                Image(systemName: "chevron.left")
             }
-            .buttonStyle(GhostButtonStyle(compact: true))
-            .help("Geçmiş")
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(session.title)
-                    .font(.system(size: 16, weight: .heavy, design: .rounded))
+                    .font(Q.Font.title)
                     .foregroundStyle(Q.text)
                     .lineLimit(1)
-                HStack(spacing: 6) {
-                    Text(Fmt.dayTime.string(from: session.startedAt))
-                    Text("·")
-                    Text(Fmt.duration(session.duration))
-                    if let who = session.calendarEvent?.attendeeSummary, !who.isEmpty {
-                        Text("·")
-                        Text(who)
-                    }
-                }
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(Q.textDim)
-                .lineLimit(1)
+                Text(metaLine(session))
+                    .font(Q.Font.caption)
+                    .foregroundStyle(Q.textSecondary)
+                    .lineLimit(1)
             }
-            Spacer()
-            Chip(text: session.mode == .room ? "ORTAM" : "TOPLANTI", color: Q.lilac)
+            Spacer(minLength: 8)
+            Chip(text: session.mode == .room ? "Ortam" : "Toplantı")
         }
+    }
+
+    private func metaLine(_ session: MeetingSession) -> String {
+        var parts = [Fmt.dayTime.string(from: session.startedAt), Fmt.duration(session.duration)]
+        if let who = session.calendarEvent?.attendeeSummary, !who.isEmpty {
+            parts.append(who)
+        }
+        return parts.joined(separator: " · ")
     }
 
     // MARK: Analysis
@@ -99,8 +104,9 @@ struct SessionDetailView: View {
         VStack(alignment: .leading, spacing: 6) {
             SectionTitle(text: "Özet")
             Text(analysis.summary)
-                .font(.system(size: 12))
-                .foregroundStyle(Q.text.opacity(0.92))
+                .font(Q.Font.body)
+                .foregroundStyle(Q.text)
+                .lineSpacing(2)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -108,7 +114,7 @@ struct SessionDetailView: View {
         if !analysis.decisions.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 SectionTitle(text: "Kararlar")
-                BulletList(items: analysis.decisions, symbol: "checkmark.seal.fill")
+                BulletList(items: analysis.decisions)
             }
         }
 
@@ -117,9 +123,9 @@ struct SessionDetailView: View {
             if analysis.taskContexts.isEmpty {
                 Text(linear.isConnected
                      ? "Bu toplantıda Linear görevlerinle eşleşen bir konu bulunmadı."
-                     : "Linear bağlı değil — Ayarlar'dan bağlayıp yeniden analiz et.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Q.textDim)
+                     : "Linear bağlı değil. Ayarlar'dan bağlayıp yeniden analiz et.")
+                    .font(Q.Font.caption)
+                    .foregroundStyle(Q.textSecondary)
             }
             ForEach(analysis.taskContexts.sorted(by: relevanceOrder)) { context in
                 TaskContextCard(
@@ -134,7 +140,7 @@ struct SessionDetailView: View {
 
         if !analysis.newTaskSuggestions.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                SectionTitle(text: "Yeni görev önerileri")
+                SectionTitle(text: "Yeni görev önerileri", trailing: "\(analysis.newTaskSuggestions.count)")
                 ForEach(analysis.newTaskSuggestions) { suggestion in
                     SuggestionCard(
                         suggestion: suggestion,
@@ -148,8 +154,8 @@ struct SessionDetailView: View {
         }
 
         Text("\(analysis.generatedBy) · \(Fmt.dayTime.string(from: analysis.generatedAt))")
-            .font(.system(size: 9, weight: .medium, design: .monospaced))
-            .foregroundStyle(Q.textFaint)
+            .font(Q.Font.micro.monospacedDigit())
+            .foregroundStyle(Q.textTertiary)
     }
 
     private func relevanceOrder(_ a: TaskContext, _ b: TaskContext) -> Bool {
@@ -159,16 +165,17 @@ struct SessionDetailView: View {
 
     private func noAnalysis(_ session: MeetingSession) -> some View {
         Card {
-            HStack(spacing: 10) {
-                Image(systemName: "sparkles")
-                    .foregroundStyle(Q.purpleHot)
-                Text(session.segments.isEmpty ? "Analiz edilecek metin yok." : "Bu toplantı henüz Linear görevlerinle eşleştirilmedi.")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Q.textDim)
-                Spacer()
+            HStack(spacing: 12) {
+                Text(session.segments.isEmpty
+                     ? "Analiz edilecek metin yok."
+                     : "Bu toplantı henüz Linear görevlerinle eşleştirilmedi.")
+                    .font(Q.Font.body)
+                    .foregroundStyle(Q.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
                 if !session.segments.isEmpty {
                     Button("Analiz et") { recorder.reanalyze(sessionID) }
-                        .buttonStyle(PurpleButtonStyle(compact: true))
+                        .buttonStyle(PrimaryButtonStyle(compact: true))
                         .disabled(recorder.isBusy)
                 }
             }
@@ -180,17 +187,19 @@ struct SessionDetailView: View {
     private func transcriptSection(_ session: MeetingSession) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Button {
-                withAnimation(.smooth) { showTranscript.toggle() }
+                withAnimation(reduceMotion ? nil : Q.enter) { showTranscript.toggle() }
             } label: {
-                HStack {
+                HStack(spacing: 6) {
                     SectionTitle(text: "Transkript", trailing: "\(session.segments.count) satır · \(session.wordCount) kelime")
-                    Image(systemName: showTranscript ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(Q.textFaint)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(Q.textTertiary)
+                        .rotationEffect(.degrees(showTranscript ? 180 : 0))
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(showTranscript ? "Transkripti gizle" : "Transkripti göster")
 
             if showTranscript {
                 LazyVStack(alignment: .leading, spacing: 8) {
@@ -199,8 +208,9 @@ struct SessionDetailView: View {
                         TranscriptLineView(segment: segment, names: names)
                     }
                 }
-                .padding(10)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Q.card))
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: Q.radius, style: .continuous).fill(Q.surface))
+                .transition(.opacity)
             }
         }
     }
@@ -217,18 +227,21 @@ struct SessionDetailView: View {
             } label: {
                 Label("Markdown", systemImage: "doc.text")
             }
-            .buttonStyle(GhostButtonStyle(compact: true))
+            .buttonStyle(SecondaryButtonStyle(compact: true))
 
             Button {
                 let names = recorder.speakerNames(for: session)
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(TranscriptFormatter.markdown(for: session, names: names), forType: .string)
-                copied = true
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+                withAnimation(Q.enter) { copied = true }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation(Q.exit) { copied = false }
+                }
             } label: {
                 Label(copied ? "Kopyalandı" : "Kopyala", systemImage: copied ? "checkmark" : "doc.on.doc")
+                    .contentTransition(.opacity)
             }
-            .buttonStyle(GhostButtonStyle(compact: true))
+            .buttonStyle(SecondaryButtonStyle(compact: true, tint: copied ? Q.success : Q.text))
 
             if session.analysis != nil, !session.segments.isEmpty {
                 Button {
@@ -236,68 +249,71 @@ struct SessionDetailView: View {
                 } label: {
                     Label("Yeniden analiz et", systemImage: "arrow.clockwise")
                 }
-                .buttonStyle(GhostButtonStyle(compact: true))
+                .buttonStyle(SecondaryButtonStyle(compact: true))
                 .disabled(recorder.isBusy)
             }
 
             Spacer()
 
-            if confirmDelete {
-                Button("Sil") {
-                    store.delete(sessionID)
-                    viewModel.show(.history)
+            Group {
+                if confirmDelete {
+                    HStack(spacing: 12) {
+                        Button("Vazgeç") { withAnimation(Q.exit) { confirmDelete = false } }
+                            .buttonStyle(PlainTextButtonStyle())
+                        Button("Kaydı sil") {
+                            store.delete(sessionID)
+                            viewModel.show(.history)
+                        }
+                        .buttonStyle(PlainTextButtonStyle(tint: Q.danger))
+                    }
+                    .transition(.opacity)
+                } else {
+                    IconButton(systemName: "trash", help: "Kaydı sil") {
+                        withAnimation(Q.enter) { confirmDelete = true }
+                    }
+                    .transition(.opacity)
                 }
-                .buttonStyle(GhostButtonStyle(compact: true, tint: Q.danger))
-                Button("Vazgeç") { confirmDelete = false }
-                    .buttonStyle(GhostButtonStyle(compact: true))
-            } else {
-                Button {
-                    confirmDelete = true
-                } label: {
-                    Image(systemName: "trash")
-                }
-                .buttonStyle(GhostButtonStyle(compact: true))
-                .help("Kaydı sil")
             }
         }
     }
 
-    private func notice(_ text: String, color: Color, dismiss: (() -> Void)?) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "info.circle.fill")
+    private func notice(_ text: String, symbol: String, color: Color, dismiss: (() -> Void)?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: symbol)
+                .font(.system(size: 11))
                 .foregroundStyle(color)
             Text(text)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Q.text.opacity(0.9))
+                .font(Q.Font.caption)
+                .foregroundStyle(Q.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer()
+            Spacer(minLength: 8)
             if let dismiss {
-                Button(action: dismiss) { Image(systemName: "xmark") }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Q.textFaint)
+                Button(action: dismiss) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9, weight: .semibold))
+                }
+                .buttonStyle(PlainTextButtonStyle(tint: Q.textTertiary))
+                .accessibilityLabel("Kapat")
             }
         }
-        .padding(10)
-        .background(RoundedRectangle(cornerRadius: 10).fill(color.opacity(0.1)))
     }
 }
 
-// MARK: - Cards
+// MARK: - Lists & cards
 
 private struct BulletList: View {
     let items: [String]
-    var symbol = "circle.fill"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                HStack(alignment: .firstTextBaseline, spacing: 7) {
-                    Image(systemName: symbol)
-                        .font(.system(size: symbol == "circle.fill" ? 4 : 9, weight: .bold))
-                        .foregroundStyle(Q.purpleHot)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("•")
+                        .font(Q.Font.caption)
+                        .foregroundStyle(Q.textTertiary)
                     Text(item)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(Q.text.opacity(0.9))
+                        .font(Q.Font.body)
+                        .foregroundStyle(Q.text)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -311,119 +327,159 @@ private struct TaskContextCard: View {
     let isPosting: Bool
     let canPost: Bool
     let post: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var expanded = false
 
     var body: some View {
-        Card(highlighted: context.relevance == .high) {
+        Card {
             VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    Chip(text: context.issueIdentifier, filled: true)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(context.issueIdentifier)
+                        .font(Q.Font.captionStrong.monospacedDigit())
+                        .foregroundStyle(Q.accent)
                     Text(context.issueTitle)
-                        .font(.system(size: 12.5, weight: .bold, design: .rounded))
+                        .font(Q.Font.headline)
                         .foregroundStyle(Q.text)
                         .lineLimit(1)
-                    Spacer()
-                    relevanceBadge
+                    Spacer(minLength: 8)
+                    relevanceChip
                 }
                 Text(context.summary)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(Q.text.opacity(0.88))
+                    .font(Q.Font.body)
+                    .foregroundStyle(Q.textSecondary)
+                    .lineSpacing(2)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
 
                 if expanded {
                     details
+                        .padding(.top, 4)
+                        .transition(.opacity)
                 }
 
-                HStack(spacing: 8) {
+                HStack(spacing: 14) {
                     Button {
-                        withAnimation(.smooth) { expanded.toggle() }
+                        withAnimation(reduceMotion ? nil : Q.enter) { expanded.toggle() }
                     } label: {
-                        Label(expanded ? "Daha az" : "Detaylar", systemImage: expanded ? "chevron.up" : "chevron.down")
+                        HStack(spacing: 4) {
+                            Text(expanded ? "Daha az" : "Detaylar")
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 8, weight: .semibold))
+                                .rotationEffect(.degrees(expanded ? 180 : 0))
+                        }
                     }
-                    .buttonStyle(GhostButtonStyle(compact: true))
+                    .buttonStyle(PlainTextButtonStyle())
 
                     if let link = context.issueURL, let url = URL(string: link) {
                         Button {
                             NSWorkspace.shared.open(url)
                         } label: {
-                            Label("Linear'da aç", systemImage: "arrow.up.right")
-                        }
-                        .buttonStyle(GhostButtonStyle(compact: true))
-                    }
-                    Spacer()
-                    if let posted = context.postedCommentURL {
-                        Button {
-                            if let url = URL(string: posted) { NSWorkspace.shared.open(url) }
-                        } label: {
-                            Label("Yorum eklendi", systemImage: "checkmark")
-                        }
-                        .buttonStyle(GhostButtonStyle(compact: true, tint: Q.success))
-                    } else if canPost {
-                        Button(action: post) {
-                            if isPosting {
-                                PurpleSpinner(size: 10)
-                            } else {
-                                Label("Yorum olarak ekle", systemImage: "text.bubble.fill")
+                            HStack(spacing: 3) {
+                                Text("Linear'da aç")
+                                Image(systemName: "arrow.up.right")
+                                    .font(.system(size: 8, weight: .semibold))
                             }
                         }
-                        .buttonStyle(PurpleButtonStyle(compact: true))
-                        .disabled(isPosting)
-                        .help("Bu bağlamı \(context.issueIdentifier) görevine yorum olarak yaz")
+                        .buttonStyle(PlainTextButtonStyle())
                     }
+                    Spacer()
+                    postControl
+                        .animation(Q.enter, value: isPosting)
+                        .animation(Q.enter, value: context.postedCommentURL)
+                }
+                .padding(.top, 2)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var postControl: some View {
+        if let posted = context.postedCommentURL {
+            Button {
+                if let url = URL(string: posted) { NSWorkspace.shared.open(url) }
+            } label: {
+                Label("Eklendi", systemImage: "checkmark")
+                    .font(Q.Font.caption)
+            }
+            .buttonStyle(PlainTextButtonStyle(tint: Q.success))
+            .help("Yorumu Linear'da aç")
+            .transition(.opacity)
+        } else if canPost {
+            Button(action: post) {
+                HStack(spacing: 6) {
+                    if isPosting {
+                        Spinner(size: 11)
+                            .transition(.opacity)
+                    }
+                    Text(isPosting ? "Ekleniyor…" : "Yorum olarak ekle")
                 }
             }
+            .buttonStyle(SecondaryButtonStyle(compact: true))
+            .disabled(isPosting)
+            .help("Bu bağlamı \(context.issueIdentifier) görevine yorum olarak yaz")
+            .transition(.opacity)
         }
     }
 
     @ViewBuilder
     private var details: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            group("Kararlar", context.decisions, "checkmark.seal.fill")
-            group("Gereksinimler", context.requirements, "list.bullet")
-            group("Açık sorular", context.openQuestions, "questionmark.circle.fill")
+        VStack(alignment: .leading, spacing: 10) {
+            group("Kararlar", context.decisions)
+            group("Gereksinimler", context.requirements)
+            group("Açık sorular", context.openQuestions)
             if !context.actionItems.isEmpty {
                 group("Aksiyonlar", context.actionItems.map { item in
                     item.owner.map { "\($0): \(item.text)" } ?? item.text
-                }, "arrow.right.circle.fill")
+                })
             }
             if !context.quotes.isEmpty {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("Alıntılar")
-                        .font(.system(size: 10, weight: .heavy, design: .rounded))
-                        .foregroundStyle(Q.textDim)
+                VStack(alignment: .leading, spacing: 6) {
+                    groupTitle("Alıntılar")
                     ForEach(Array(context.quotes.enumerated()), id: \.offset) { _, quote in
-                        HStack(alignment: .top, spacing: 6) {
-                            Rectangle().fill(Q.purple).frame(width: 2)
-                            Text("“\(quote.text)” — \(quote.speaker)\(quote.timestamp.map { " · \($0)" } ?? "")")
-                                .font(.system(size: 11).italic())
-                                .foregroundStyle(Q.text.opacity(0.8))
-                                .fixedSize(horizontal: false, vertical: true)
+                        HStack(alignment: .top, spacing: 8) {
+                            Rectangle()
+                                .fill(Q.surfacePressed)
+                                .frame(width: 2)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("“\(quote.text)”")
+                                    .font(Q.Font.body.italic())
+                                    .foregroundStyle(Q.textSecondary)
+                                    .textSelection(.enabled)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Text("\(quote.speaker)\(quote.timestamp.map { " · \($0)" } ?? "")")
+                                    .font(Q.Font.micro.monospacedDigit())
+                                    .foregroundStyle(Q.textTertiary)
+                            }
                         }
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
         }
-        .transition(.opacity)
     }
 
     @ViewBuilder
-    private func group(_ title: String, _ items: [String], _ symbol: String) -> some View {
+    private func group(_ title: String, _ items: [String]) -> some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.system(size: 10, weight: .heavy, design: .rounded))
-                    .foregroundStyle(Q.textDim)
-                BulletList(items: items, symbol: symbol)
+                groupTitle(title)
+                BulletList(items: items)
             }
         }
     }
 
-    private var relevanceBadge: some View {
+    private func groupTitle(_ title: String) -> some View {
+        Text(title)
+            .font(Q.Font.captionStrong)
+            .foregroundStyle(Q.textTertiary)
+    }
+
+    private var relevanceChip: some View {
         switch context.relevance {
-        case .high: return Chip(text: "yüksek", color: Q.purpleHot)
-        case .medium: return Chip(text: "orta", color: Q.lilac)
-        case .low: return Chip(text: "düşük", color: Q.textDim)
+        case .high: return Chip(text: "Yüksek", dot: Q.success)
+        case .medium: return Chip(text: "Orta", dot: Q.warning)
+        case .low: return Chip(text: "Düşük", dot: Q.textTertiary)
         }
     }
 }
@@ -436,34 +492,50 @@ private struct SuggestionCard: View {
 
     var body: some View {
         Card {
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "plus.circle.fill")
-                    .foregroundStyle(Q.purpleHot)
+            HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(suggestion.title)
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .font(Q.Font.headline)
                         .foregroundStyle(Q.text)
                     Text(suggestion.description)
-                        .font(.system(size: 11))
-                        .foregroundStyle(Q.textDim)
+                        .font(Q.Font.caption)
+                        .foregroundStyle(Q.textSecondary)
+                        .lineSpacing(1)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer()
-                if let identifier = suggestion.createdIssueIdentifier {
-                    Button {
-                        if let link = suggestion.createdIssueURL, let url = URL(string: link) { NSWorkspace.shared.open(url) }
-                    } label: {
-                        Label(identifier, systemImage: "checkmark")
+                Spacer(minLength: 8)
+                createControl
+                    .animation(Q.enter, value: isCreating)
+                    .animation(Q.enter, value: suggestion.createdIssueIdentifier)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var createControl: some View {
+        if let identifier = suggestion.createdIssueIdentifier {
+            Button {
+                if let link = suggestion.createdIssueURL, let url = URL(string: link) { NSWorkspace.shared.open(url) }
+            } label: {
+                Label(identifier, systemImage: "checkmark")
+                    .font(Q.Font.caption.monospacedDigit())
+            }
+            .buttonStyle(PlainTextButtonStyle(tint: Q.success))
+            .help("Görevi Linear'da aç")
+            .transition(.opacity)
+        } else if canCreate {
+            Button(action: create) {
+                HStack(spacing: 6) {
+                    if isCreating {
+                        Spinner(size: 11)
+                            .transition(.opacity)
                     }
-                    .buttonStyle(GhostButtonStyle(compact: true, tint: Q.success))
-                } else if canCreate {
-                    Button(action: create) {
-                        if isCreating { PurpleSpinner(size: 10) } else { Text("Oluştur") }
-                    }
-                    .buttonStyle(PurpleButtonStyle(compact: true))
-                    .disabled(isCreating)
+                    Text(isCreating ? "Oluşturuluyor…" : "Oluştur")
                 }
             }
+            .buttonStyle(SecondaryButtonStyle(compact: true))
+            .disabled(isCreating)
+            .transition(.opacity)
         }
     }
 }

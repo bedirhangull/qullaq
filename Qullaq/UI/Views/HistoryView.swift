@@ -21,35 +21,72 @@ struct HistoryView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(Q.textFaint)
-                TextField("Toplantı, görev (HRP-684) ya da kelime ara", text: $query)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 12))
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Q.card))
+        VStack(alignment: .leading, spacing: 12) {
+            searchField
 
             if filtered.isEmpty {
-                VStack(spacing: 8) {
-                    EarGlyph(size: 26)
-                    Text(store.sessions.isEmpty ? "Henüz kayıt yok. İlk toplantını dinleyelim!" : "Eşleşen kayıt yok.")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Q.textDim)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                emptyState
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
-                    LazyVStack(alignment: .leading, spacing: 6) {
-                        ForEach(filtered) { session in
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(filtered.enumerated()), id: \.element.id) { index, session in
+                            if index > 0 {
+                                // Aligned with the row text (8 padding + 18 icon + 10 spacing).
+                                Rectangle()
+                                    .fill(Q.hairline)
+                                    .frame(height: 1)
+                                    .padding(.leading, 36)
+                                    .padding(.trailing, 8)
+                            }
                             SessionRow(session: session) { viewModel.show(.session(session.id)) }
                         }
                     }
                 }
             }
         }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Q.textTertiary)
+            TextField("Toplantı, görev kodu ya da kelime ara", text: $query)
+                .textFieldStyle(.plain)
+                .font(Q.Font.body)
+                .foregroundStyle(Q.text)
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Q.textTertiary)
+                }
+                .buttonStyle(.plain)
+                .help("Temizle")
+                .accessibilityLabel("Aramayı temizle")
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(RoundedRectangle(cornerRadius: Q.radiusSmall, style: .continuous).fill(Q.surface))
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 10) {
+            EarGlyph(size: 24)
+                .opacity(0.6)
+            VStack(spacing: 3) {
+                Text(store.sessions.isEmpty ? "Henüz kayıt yok" : "Eşleşen kayıt yok")
+                    .font(Q.Font.callout)
+                    .foregroundStyle(Q.text)
+                Text(store.sessions.isEmpty ? "Bir toplantıyı dinlediğinde burada görünür." : "Başka bir kelime dene.")
+                    .font(Q.Font.caption)
+                    .foregroundStyle(Q.textSecondary)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
