@@ -94,6 +94,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // qullaq://debug/notch?state=<closed state> forces the closed notch (see ClosedNotchDebug).
                 if url.lastPathComponent == "notch" {
                     ClosedNotchDebug.shared.apply(url)
+                } else if url.lastPathComponent == "greeting" {
+                    // qullaq://debug/greeting[?soft=1]: the welcome card for a sample meeting.
+                    AppEnvironment.shared.meetingWatcher.debugShowSample(warm: !url.absoluteString.contains("soft=1"))
                 } else if url.lastPathComponent == "kit-snapshot" {
                     let dir = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                         .queryItems?.first(where: { $0.name == "dir" })?.value ?? NSTemporaryDirectory()
