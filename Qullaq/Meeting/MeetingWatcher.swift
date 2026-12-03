@@ -53,8 +53,10 @@ struct MeetingPrompt: Equatable, Identifiable {
     var title: String { isWarm ? "Selam 👋" : "Mikrofon açıldı" }
     var subtitle: String { isWarm ? "Toplantıdaysan dinlemeye başlayabilirim." : "Toplantıysa dinleyebilirim." }
 
-    /// One line for compact places (home's prompt card).
-    var headline: String { "\(title) \(subtitle)" }
+    /// One line for compact places (home's prompt card), worded as before the welcome card split it.
+    var headline: String {
+        isWarm ? "Selam 👋 Toplantıdaysan dinlemeye başlayabilirim" : "Mikrofon açıldı, toplantıysa dinleyebilirim"
+    }
 
     /// "14:00–14:45 · Google Meet": the event's time and where it happens.
     static func eventLine(_ event: CalendarEventInfo, timeZone: TimeZone = .current) -> String {

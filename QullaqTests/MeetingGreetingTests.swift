@@ -57,12 +57,14 @@ final class MeetingGreetingTests: XCTestCase {
         XCTAssertTrue(warm.isWarm)
         XCTAssertEqual(warm.title, "Selam 👋")
         XCTAssertEqual(warm.subtitle, "Toplantıdaysan dinlemeye başlayabilirim.")
+        XCTAssertEqual(warm.headline, "Selam 👋 Toplantıdaysan dinlemeye başlayabilirim")
         XCTAssertEqual(warm.detail, "Zoom mikrofonu kullanıyor")
 
         let soft = MeetingPrompt(trigger: .microphone(.other("Sesli Notlar")), event: nil)
         XCTAssertFalse(soft.isWarm)
         XCTAssertEqual(soft.title, "Mikrofon açıldı")
         XCTAssertEqual(soft.subtitle, "Toplantıysa dinleyebilirim.")
+        XCTAssertEqual(soft.headline, "Mikrofon açıldı, toplantıysa dinleyebilirim")
         XCTAssertEqual(soft.detail, "Sesli Notlar mikrofonu kullanıyor")
 
         let event = CalendarEventInfo(id: "e", title: "Sprint planning", start: Date(), end: Date(),
