@@ -1,0 +1,804 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		02481CE01E9A91887BC45D07 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA408D9B83FBB3BF44A7A138 /* Models.swift */; };
+		02B676A1532220F606A92F9C /* LinearService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4E238B19EA82590E909FD55 /* LinearService.swift */; };
+		0A8651B7E114823B7EBBA53F /* NotchRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 939F69F4B9E005635005323D /* NotchRootView.swift */; };
+		0B40763885AE63333FF84E6E /* NSScreen+Notch.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3F3F77CFDE0D04B71435EEC /* NSScreen+Notch.swift */; };
+		1D9BB858CBF348976B0F3E62 /* ClaudeCLI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 624A46C533F5D308E9EB97AF /* ClaudeCLI.swift */; };
+		2783608002A240F4C19BC643 /* WhisperModelManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 047FA48509A8890CC5027AB2 /* WhisperModelManager.swift */; };
+		29E9F4E1ADFD79A6666E3AC3 /* ProcessingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0CC66613A1B42B4227DAE3 /* ProcessingView.swift */; };
+		2AC1360E549FDBB9BD104BCB /* LiveTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04F3DBAE3287C5714548102A /* LiveTranscriber.swift */; };
+		308017DB9F1F6B3308A6BA0D /* HallucinationFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E094D9966A80400D7461F323 /* HallucinationFilterTests.swift */; };
+		38020F8B2A573B774816CC3C /* MicrophoneCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2641B2FAA730406954887FB7 /* MicrophoneCapture.swift */; };
+		38951CB5B709CC7F1C99CC7C /* NotchWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0374A716574F546FB4EE34E6 /* NotchWindowController.swift */; };
+		397BD14DF8D8D4F2807C4022 /* WindowManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB742C8EE76C415FC6E7E048 /* WindowManager.swift */; };
+		462789C5A15B7067D285EB8C /* TaskContextExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53F67D424F32BC468D3902DA /* TaskContextExtractor.swift */; };
+		495A4CA07CCDF0EC26199C05 /* TranscriptChunker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6285AB3B56559DB9A58EAEAC /* TranscriptChunker.swift */; };
+		5024D2A032D0BE632CF6C599 /* ClaudeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 366EA71C3583EBDC62D477A1 /* ClaudeService.swift */; };
+		536D30AC5BB82FCBB54B4AFD /* MeetingRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C746389B4EA26EC624D19C32 /* MeetingRecorder.swift */; };
+		54437FAF83115370E588E8DF /* HallucinationFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1207DAC2667B53DBDDCFF84E /* HallucinationFilter.swift */; };
+		5556FBDD7AECF150CF4F3901 /* LiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEEE15BF90DC8FEAE35F0553 /* LiveView.swift */; };
+		5767C674B5F0FC5774ADBE2D /* EventMonitors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46B04AC86705ACD183BF9CB2 /* EventMonitors.swift */; };
+		5C9D5DDE20F104543583093B /* ScreenSelector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E2E43F0B0EA47AF0D97E820 /* ScreenSelector.swift */; };
+		5CCB2EB6D6D78735BAFEB463 /* MeetingWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50AECE9D47E856DCF589D12 /* MeetingWatcher.swift */; };
+		61A819229EC163B8C8C9C7DB /* AnthropicAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EBC8AE6443C108963AB6D03 /* AnthropicAPIClient.swift */; };
+		65EFF454A8DCAB494F3155E9 /* NotchPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66F7B250E3B4CCDCF1CD2769 /* NotchPanel.swift */; };
+		684315861B2BAF6C3FC1AF3A /* AnalysisPrompts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76C426B8F6E1E626DF5BA166 /* AnalysisPrompts.swift */; };
+		69290F80C35A4B637781D6FE /* LinearCommentFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F163ABC00C8BE0A691379886 /* LinearCommentFormatter.swift */; };
+		6A249E115013D4CB759A058F /* AnalysisSchemas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 984AC4B40911081F6FC9F8DB /* AnalysisSchemas.swift */; };
+		6B4B48584A7D5742AB70F40A /* SpeechChunkerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 780E431908C7A815E438770D /* SpeechChunkerTests.swift */; };
+		71553EA6A82E0E5E756FC89C /* SessionStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C724384CFFACE550DE9E7AA /* SessionStoreTests.swift */; };
+		74717D31537FC212323906D9 /* ScreenObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ECCA43189DC91ED854BE437 /* ScreenObserver.swift */; };
+		7509FF1A17BAD17157ED8E20 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D1852F33F69B1FD668BE4EF6 /* Assets.xcassets */; };
+		7D9DD753A2446C629262C12A /* SystemAudioCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92DD233458BCB4889EFA63D8 /* SystemAudioCapture.swift */; };
+		83C27AD5A948CEFD2FC426FA /* NotchGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97F5FF6D3AA160BEA5F93D19 /* NotchGeometry.swift */; };
+		8DA84360B577360269BC970F /* MicActivityMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7955C490C4CF662B72E6EC65 /* MicActivityMonitor.swift */; };
+		8F42EB4671137B9C01F53AE7 /* NotchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14700BA84C48EC7EB3642221 /* NotchViewModel.swift */; };
+		96CE6A32BFB88B2A2F26CA78 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21E21E1F12608802BBFF40AB /* SettingsView.swift */; };
+		A6F0A2D4B98C2FB93AA11EBB /* NotchShape.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BE6AA46E81DA862A083CCAF /* NotchShape.swift */; };
+		AF130B09528C24336AE8C08E /* ProcessRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29E40320B5566B59ECD17F95 /* ProcessRunner.swift */; };
+		B13C0354BC3C9243C5339DD1 /* AudioHardware.swift in Sources */ = {isa = PBXBuildFile; fileRef = E39F11135E04F3FFD849E857 /* AudioHardware.swift */; };
+		B18C131042B86BB7FD313D75 /* WhisperEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3B16553A36D4E95E3F60268 /* WhisperEngine.swift */; };
+		B7702693F85E47316D852DBF /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = D39A0589D7BB1ED0021DD7DF /* Keychain.swift */; };
+		C12F7BF7B90DFF5651FA023F /* AppEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D62EFC7683A51B29418528 /* AppEnvironment.swift */; };
+		C1CEEBB709760D4A6715462F /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E67A6AC0839BB46A86877814 /* SessionStore.swift */; };
+		C20D6B9BE377605CCB1FA37C /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35A9151229A264C7BCB061D9 /* AppDelegate.swift */; };
+		C588A7419526791312517602 /* SpeechChunker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B847AFF79A7F9AFF2438BC1 /* SpeechChunker.swift */; };
+		C783EC7A501834FB83871BC2 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D50135CE46F7A115B5574DC0 /* HistoryView.swift */; };
+		C7ECB754BE9979134A0B813E /* QullaqTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDB8470F3E57FC0D01914525 /* QullaqTheme.swift */; };
+		CDA7AE9613E1776DEC411212 /* CalendarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0DCB1EC921E77B35C6C0FBE /* CalendarService.swift */; };
+		CE27E0B3DC70CEE40BB2F1B6 /* TranscriptFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E71A4782BABCD9E7CF443D1 /* TranscriptFormatter.swift */; };
+		CE717A5425D8B9EBBF1B7227 /* AudioSourceCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F3FC9FE26C47ED7FABEAC7C /* AudioSourceCapture.swift */; };
+		D58601EEBC2C3F24FC050AD9 /* LinearOAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71DEE4AA3FB8704BC95A9B31 /* LinearOAuth.swift */; };
+		DE79FEC2A84BF1983B01D747 /* QullaqApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F162EC30E81981D47C032FF1 /* QullaqApp.swift */; };
+		E62D69DCF149BB4278CCFF83 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9E4DB0A5CBE36534AB71625 /* Components.swift */; };
+		EAB778AA62FFF17D0D2B0E27 /* WhisperKit in Frameworks */ = {isa = PBXBuildFile; productRef = B9320DA23D793229A6268C19 /* WhisperKit */; };
+		EC72BEAEC86D2D47E2C83870 /* AudioResampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8E8BF636642EFBEA4286A8E /* AudioResampler.swift */; };
+		F006A8455861238A7DDB56FF /* LinearClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E8BCD3169DFD83D6BF68F55 /* LinearClient.swift */; };
+		F796B88AE7CD4A99D5AF5F2B /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F06BE2C67B3D4A99548D1F71 /* AppSettings.swift */; };
+		FC84DA8E553F7A27AE93597C /* SessionDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF5B9B3E817D770E42E98A28 /* SessionDetailView.swift */; };
+		FE8E7C4BC6EC4B8B4ED8DE46 /* ClaudeError.swift in Sources */ = {isa = PBXBuildFile; fileRef = F430C1765FEC5B5740E38A48 /* ClaudeError.swift */; };
+		FEC81C2055015770D3381547 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB3428F3B563419F7599ECC7 /* HomeView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		79230A47F14EF9B2C2D17E7A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A4019743F8CF71B091FA7A19 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2E7D6025B59E905DD8E2460D;
+			remoteInfo = Qullaq;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0374A716574F546FB4EE34E6 /* NotchWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchWindowController.swift; sourceTree = "<group>"; };
+		047FA48509A8890CC5027AB2 /* WhisperModelManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhisperModelManager.swift; sourceTree = "<group>"; };
+		04F3DBAE3287C5714548102A /* LiveTranscriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTranscriber.swift; sourceTree = "<group>"; };
+		0ECCA43189DC91ED854BE437 /* ScreenObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenObserver.swift; sourceTree = "<group>"; };
+		1207DAC2667B53DBDDCFF84E /* HallucinationFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HallucinationFilter.swift; sourceTree = "<group>"; };
+		14700BA84C48EC7EB3642221 /* NotchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchViewModel.swift; sourceTree = "<group>"; };
+		1A0CC66613A1B42B4227DAE3 /* ProcessingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessingView.swift; sourceTree = "<group>"; };
+		21E21E1F12608802BBFF40AB /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		2641B2FAA730406954887FB7 /* MicrophoneCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicrophoneCapture.swift; sourceTree = "<group>"; };
+		29E267E51920CEF29E368399 /* Qullaq.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Qullaq.entitlements; sourceTree = "<group>"; };
+		29E40320B5566B59ECD17F95 /* ProcessRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessRunner.swift; sourceTree = "<group>"; };
+		35A9151229A264C7BCB061D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		366EA71C3583EBDC62D477A1 /* ClaudeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeService.swift; sourceTree = "<group>"; };
+		3B847AFF79A7F9AFF2438BC1 /* SpeechChunker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechChunker.swift; sourceTree = "<group>"; };
+		3E71A4782BABCD9E7CF443D1 /* TranscriptFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptFormatter.swift; sourceTree = "<group>"; };
+		3F3FC9FE26C47ED7FABEAC7C /* AudioSourceCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioSourceCapture.swift; sourceTree = "<group>"; };
+		46B04AC86705ACD183BF9CB2 /* EventMonitors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventMonitors.swift; sourceTree = "<group>"; };
+		523AD65659BCBA56A2E55286 /* Qullaq.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Qullaq.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		53D62EFC7683A51B29418528 /* AppEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppEnvironment.swift; sourceTree = "<group>"; };
+		53F67D424F32BC468D3902DA /* TaskContextExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskContextExtractor.swift; sourceTree = "<group>"; };
+		5BE6AA46E81DA862A083CCAF /* NotchShape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchShape.swift; sourceTree = "<group>"; };
+		5C724384CFFACE550DE9E7AA /* SessionStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStoreTests.swift; sourceTree = "<group>"; };
+		624A46C533F5D308E9EB97AF /* ClaudeCLI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeCLI.swift; sourceTree = "<group>"; };
+		6285AB3B56559DB9A58EAEAC /* TranscriptChunker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptChunker.swift; sourceTree = "<group>"; };
+		641E0226B45C0F437CE8693E /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		66F7B250E3B4CCDCF1CD2769 /* NotchPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchPanel.swift; sourceTree = "<group>"; };
+		71DEE4AA3FB8704BC95A9B31 /* LinearOAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinearOAuth.swift; sourceTree = "<group>"; };
+		76C426B8F6E1E626DF5BA166 /* AnalysisPrompts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisPrompts.swift; sourceTree = "<group>"; };
+		780E431908C7A815E438770D /* SpeechChunkerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechChunkerTests.swift; sourceTree = "<group>"; };
+		7955C490C4CF662B72E6EC65 /* MicActivityMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicActivityMonitor.swift; sourceTree = "<group>"; };
+		7E8BCD3169DFD83D6BF68F55 /* LinearClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinearClient.swift; sourceTree = "<group>"; };
+		8E2E43F0B0EA47AF0D97E820 /* ScreenSelector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenSelector.swift; sourceTree = "<group>"; };
+		92DD233458BCB4889EFA63D8 /* SystemAudioCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemAudioCapture.swift; sourceTree = "<group>"; };
+		939F69F4B9E005635005323D /* NotchRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchRootView.swift; sourceTree = "<group>"; };
+		97F5FF6D3AA160BEA5F93D19 /* NotchGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchGeometry.swift; sourceTree = "<group>"; };
+		984AC4B40911081F6FC9F8DB /* AnalysisSchemas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisSchemas.swift; sourceTree = "<group>"; };
+		9EBC8AE6443C108963AB6D03 /* AnthropicAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnthropicAPIClient.swift; sourceTree = "<group>"; };
+		A50AECE9D47E856DCF589D12 /* MeetingWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingWatcher.swift; sourceTree = "<group>"; };
+		AEEE15BF90DC8FEAE35F0553 /* LiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveView.swift; sourceTree = "<group>"; };
+		B0DCB1EC921E77B35C6C0FBE /* CalendarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarService.swift; sourceTree = "<group>"; };
+		BB3428F3B563419F7599ECC7 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		C3B16553A36D4E95E3F60268 /* WhisperEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhisperEngine.swift; sourceTree = "<group>"; };
+		C3F3F77CFDE0D04B71435EEC /* NSScreen+Notch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSScreen+Notch.swift"; sourceTree = "<group>"; };
+		C746389B4EA26EC624D19C32 /* MeetingRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingRecorder.swift; sourceTree = "<group>"; };
+		C8E8BF636642EFBEA4286A8E /* AudioResampler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioResampler.swift; sourceTree = "<group>"; };
+		CF5B9B3E817D770E42E98A28 /* SessionDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionDetailView.swift; sourceTree = "<group>"; };
+		CFAF5AA3EEC05A7F0DB88AF4 /* QullaqTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = QullaqTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D1852F33F69B1FD668BE4EF6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		D39A0589D7BB1ED0021DD7DF /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
+		D50135CE46F7A115B5574DC0 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
+		D9E4DB0A5CBE36534AB71625 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		E094D9966A80400D7461F323 /* HallucinationFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HallucinationFilterTests.swift; sourceTree = "<group>"; };
+		E39F11135E04F3FFD849E857 /* AudioHardware.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioHardware.swift; sourceTree = "<group>"; };
+		E4E238B19EA82590E909FD55 /* LinearService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinearService.swift; sourceTree = "<group>"; };
+		E67A6AC0839BB46A86877814 /* SessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStore.swift; sourceTree = "<group>"; };
+		EA408D9B83FBB3BF44A7A138 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		EB742C8EE76C415FC6E7E048 /* WindowManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowManager.swift; sourceTree = "<group>"; };
+		EDB8470F3E57FC0D01914525 /* QullaqTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QullaqTheme.swift; sourceTree = "<group>"; };
+		F06BE2C67B3D4A99548D1F71 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		F162EC30E81981D47C032FF1 /* QullaqApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QullaqApp.swift; sourceTree = "<group>"; };
+		F163ABC00C8BE0A691379886 /* LinearCommentFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinearCommentFormatter.swift; sourceTree = "<group>"; };
+		F430C1765FEC5B5740E38A48 /* ClaudeError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeError.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		92DB682859984D83F06F7AD3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EAB778AA62FFF17D0D2B0E27 /* WhisperKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0C980F93CA9D3E30CB88E308 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				35A9151229A264C7BCB061D9 /* AppDelegate.swift */,
+				53D62EFC7683A51B29418528 /* AppEnvironment.swift */,
+				F162EC30E81981D47C032FF1 /* QullaqApp.swift */,
+				0ECCA43189DC91ED854BE437 /* ScreenObserver.swift */,
+				EB742C8EE76C415FC6E7E048 /* WindowManager.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		173EF66528E27264DCBB22E0 /* Transcription */ = {
+			isa = PBXGroup;
+			children = (
+				1207DAC2667B53DBDDCFF84E /* HallucinationFilter.swift */,
+				04F3DBAE3287C5714548102A /* LiveTranscriber.swift */,
+				3B847AFF79A7F9AFF2438BC1 /* SpeechChunker.swift */,
+				C3B16553A36D4E95E3F60268 /* WhisperEngine.swift */,
+				047FA48509A8890CC5027AB2 /* WhisperModelManager.swift */,
+			);
+			path = Transcription;
+			sourceTree = "<group>";
+		};
+		268ECAC4EDF63017A59C3B77 /* Claude */ = {
+			isa = PBXGroup;
+			children = (
+				9EBC8AE6443C108963AB6D03 /* AnthropicAPIClient.swift */,
+				624A46C533F5D308E9EB97AF /* ClaudeCLI.swift */,
+				F430C1765FEC5B5740E38A48 /* ClaudeError.swift */,
+				366EA71C3583EBDC62D477A1 /* ClaudeService.swift */,
+				29E40320B5566B59ECD17F95 /* ProcessRunner.swift */,
+			);
+			path = Claude;
+			sourceTree = "<group>";
+		};
+		296FADDC98B7B7F5ACAED112 /* Notch */ = {
+			isa = PBXGroup;
+			children = (
+				46B04AC86705ACD183BF9CB2 /* EventMonitors.swift */,
+				97F5FF6D3AA160BEA5F93D19 /* NotchGeometry.swift */,
+				66F7B250E3B4CCDCF1CD2769 /* NotchPanel.swift */,
+				5BE6AA46E81DA862A083CCAF /* NotchShape.swift */,
+				14700BA84C48EC7EB3642221 /* NotchViewModel.swift */,
+				0374A716574F546FB4EE34E6 /* NotchWindowController.swift */,
+				C3F3F77CFDE0D04B71435EEC /* NSScreen+Notch.swift */,
+				8E2E43F0B0EA47AF0D97E820 /* ScreenSelector.swift */,
+			);
+			path = Notch;
+			sourceTree = "<group>";
+		};
+		2D91210F5A3CFD909522212A /* QullaqTests */ = {
+			isa = PBXGroup;
+			children = (
+				E094D9966A80400D7461F323 /* HallucinationFilterTests.swift */,
+				5C724384CFFACE550DE9E7AA /* SessionStoreTests.swift */,
+				780E431908C7A815E438770D /* SpeechChunkerTests.swift */,
+			);
+			path = QullaqTests;
+			sourceTree = "<group>";
+		};
+		2FE28927BD2C80A947E37400 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				D9E4DB0A5CBE36534AB71625 /* Components.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		34AA9AE8FE51229E49C61BC5 /* Meeting */ = {
+			isa = PBXGroup;
+			children = (
+				C746389B4EA26EC624D19C32 /* MeetingRecorder.swift */,
+				A50AECE9D47E856DCF589D12 /* MeetingWatcher.swift */,
+				EA408D9B83FBB3BF44A7A138 /* Models.swift */,
+			);
+			path = Meeting;
+			sourceTree = "<group>";
+		};
+		59391CA027D98C99563A4A63 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				D50135CE46F7A115B5574DC0 /* HistoryView.swift */,
+				BB3428F3B563419F7599ECC7 /* HomeView.swift */,
+				AEEE15BF90DC8FEAE35F0553 /* LiveView.swift */,
+				1A0CC66613A1B42B4227DAE3 /* ProcessingView.swift */,
+				CF5B9B3E817D770E42E98A28 /* SessionDetailView.swift */,
+				21E21E1F12608802BBFF40AB /* SettingsView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		611B878A5AFA7C2141BB0831 /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				EDB8470F3E57FC0D01914525 /* QullaqTheme.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
+		77339DA8A0257D57E1D98160 /* Configs */ = {
+			isa = PBXGroup;
+			children = (
+				641E0226B45C0F437CE8693E /* Base.xcconfig */,
+			);
+			path = Configs;
+			sourceTree = "<group>";
+		};
+		78B5724376BC4CAD85A4E295 /* Qullaq */ = {
+			isa = PBXGroup;
+			children = (
+				0C980F93CA9D3E30CB88E308 /* App */,
+				8CDF327C2D13BCF2477CFC09 /* Audio */,
+				A59A9297683E0F9E075C0D13 /* Calendar */,
+				B32EC1AE20ECF336A4CADDC7 /* Integrations */,
+				E4D62175EC1A022D1C2FCB69 /* Intelligence */,
+				34AA9AE8FE51229E49C61BC5 /* Meeting */,
+				296FADDC98B7B7F5ACAED112 /* Notch */,
+				98C48155CC42A0875847FFEE /* Resources */,
+				B4C649B1B79A2C17A3EF9914 /* Storage */,
+				611B878A5AFA7C2141BB0831 /* Theme */,
+				173EF66528E27264DCBB22E0 /* Transcription */,
+				8FBC96F0191CF040D5FBEB6F /* UI */,
+				D1852F33F69B1FD668BE4EF6 /* Assets.xcassets */,
+			);
+			path = Qullaq;
+			sourceTree = "<group>";
+		};
+		84B49C16C4F1558D2A5257B2 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				523AD65659BCBA56A2E55286 /* Qullaq.app */,
+				CFAF5AA3EEC05A7F0DB88AF4 /* QullaqTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		8CDF327C2D13BCF2477CFC09 /* Audio */ = {
+			isa = PBXGroup;
+			children = (
+				E39F11135E04F3FFD849E857 /* AudioHardware.swift */,
+				C8E8BF636642EFBEA4286A8E /* AudioResampler.swift */,
+				3F3FC9FE26C47ED7FABEAC7C /* AudioSourceCapture.swift */,
+				7955C490C4CF662B72E6EC65 /* MicActivityMonitor.swift */,
+				2641B2FAA730406954887FB7 /* MicrophoneCapture.swift */,
+				92DD233458BCB4889EFA63D8 /* SystemAudioCapture.swift */,
+			);
+			path = Audio;
+			sourceTree = "<group>";
+		};
+		8FBC96F0191CF040D5FBEB6F /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				2FE28927BD2C80A947E37400 /* Components */,
+				59391CA027D98C99563A4A63 /* Views */,
+				939F69F4B9E005635005323D /* NotchRootView.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		98C48155CC42A0875847FFEE /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				29E267E51920CEF29E368399 /* Qullaq.entitlements */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		A59A9297683E0F9E075C0D13 /* Calendar */ = {
+			isa = PBXGroup;
+			children = (
+				B0DCB1EC921E77B35C6C0FBE /* CalendarService.swift */,
+			);
+			path = Calendar;
+			sourceTree = "<group>";
+		};
+		B32EC1AE20ECF336A4CADDC7 /* Integrations */ = {
+			isa = PBXGroup;
+			children = (
+				268ECAC4EDF63017A59C3B77 /* Claude */,
+				D19167819F5BED2349BB6494 /* Linear */,
+			);
+			path = Integrations;
+			sourceTree = "<group>";
+		};
+		B4C649B1B79A2C17A3EF9914 /* Storage */ = {
+			isa = PBXGroup;
+			children = (
+				F06BE2C67B3D4A99548D1F71 /* AppSettings.swift */,
+				D39A0589D7BB1ED0021DD7DF /* Keychain.swift */,
+				E67A6AC0839BB46A86877814 /* SessionStore.swift */,
+			);
+			path = Storage;
+			sourceTree = "<group>";
+		};
+		BF3DF0515F03069BD5C7BAEB = {
+			isa = PBXGroup;
+			children = (
+				77339DA8A0257D57E1D98160 /* Configs */,
+				78B5724376BC4CAD85A4E295 /* Qullaq */,
+				2D91210F5A3CFD909522212A /* QullaqTests */,
+				84B49C16C4F1558D2A5257B2 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D19167819F5BED2349BB6494 /* Linear */ = {
+			isa = PBXGroup;
+			children = (
+				7E8BCD3169DFD83D6BF68F55 /* LinearClient.swift */,
+				71DEE4AA3FB8704BC95A9B31 /* LinearOAuth.swift */,
+				E4E238B19EA82590E909FD55 /* LinearService.swift */,
+			);
+			path = Linear;
+			sourceTree = "<group>";
+		};
+		E4D62175EC1A022D1C2FCB69 /* Intelligence */ = {
+			isa = PBXGroup;
+			children = (
+				76C426B8F6E1E626DF5BA166 /* AnalysisPrompts.swift */,
+				984AC4B40911081F6FC9F8DB /* AnalysisSchemas.swift */,
+				F163ABC00C8BE0A691379886 /* LinearCommentFormatter.swift */,
+				53F67D424F32BC468D3902DA /* TaskContextExtractor.swift */,
+				6285AB3B56559DB9A58EAEAC /* TranscriptChunker.swift */,
+				3E71A4782BABCD9E7CF443D1 /* TranscriptFormatter.swift */,
+			);
+			path = Intelligence;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2E7D6025B59E905DD8E2460D /* Qullaq */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FDA799F0CB3941D7718232E2 /* Build configuration list for PBXNativeTarget "Qullaq" */;
+			buildPhases = (
+				559211E805DE0BFA1172FA28 /* Sources */,
+				2846798ED9A6721644B73114 /* Resources */,
+				92DB682859984D83F06F7AD3 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Qullaq;
+			packageProductDependencies = (
+				B9320DA23D793229A6268C19 /* WhisperKit */,
+			);
+			productName = Qullaq;
+			productReference = 523AD65659BCBA56A2E55286 /* Qullaq.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F51DEAE234152244F9EBE165 /* QullaqTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 78DDB3C6EE0D992C5B1CC947 /* Build configuration list for PBXNativeTarget "QullaqTests" */;
+			buildPhases = (
+				E01D11A4BF7248ABB0E22A27 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1C361BB5E1DAB84B666B5296 /* PBXTargetDependency */,
+			);
+			name = QullaqTests;
+			packageProductDependencies = (
+			);
+			productName = QullaqTests;
+			productReference = CFAF5AA3EEC05A7F0DB88AF4 /* QullaqTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A4019743F8CF71B091FA7A19 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					2E7D6025B59E905DD8E2460D = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					F51DEAE234152244F9EBE165 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 02E7D0015A054FFF9DC910F0 /* Build configuration list for PBXProject "Qullaq" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = BF3DF0515F03069BD5C7BAEB;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				780DB9D55A1013023D6EA678 /* XCRemoteSwiftPackageReference "WhisperKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 84B49C16C4F1558D2A5257B2 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				2E7D6025B59E905DD8E2460D /* Qullaq */,
+				F51DEAE234152244F9EBE165 /* QullaqTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		2846798ED9A6721644B73114 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7509FF1A17BAD17157ED8E20 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		559211E805DE0BFA1172FA28 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				684315861B2BAF6C3FC1AF3A /* AnalysisPrompts.swift in Sources */,
+				6A249E115013D4CB759A058F /* AnalysisSchemas.swift in Sources */,
+				61A819229EC163B8C8C9C7DB /* AnthropicAPIClient.swift in Sources */,
+				C20D6B9BE377605CCB1FA37C /* AppDelegate.swift in Sources */,
+				C12F7BF7B90DFF5651FA023F /* AppEnvironment.swift in Sources */,
+				F796B88AE7CD4A99D5AF5F2B /* AppSettings.swift in Sources */,
+				B13C0354BC3C9243C5339DD1 /* AudioHardware.swift in Sources */,
+				EC72BEAEC86D2D47E2C83870 /* AudioResampler.swift in Sources */,
+				CE717A5425D8B9EBBF1B7227 /* AudioSourceCapture.swift in Sources */,
+				CDA7AE9613E1776DEC411212 /* CalendarService.swift in Sources */,
+				1D9BB858CBF348976B0F3E62 /* ClaudeCLI.swift in Sources */,
+				FE8E7C4BC6EC4B8B4ED8DE46 /* ClaudeError.swift in Sources */,
+				5024D2A032D0BE632CF6C599 /* ClaudeService.swift in Sources */,
+				E62D69DCF149BB4278CCFF83 /* Components.swift in Sources */,
+				5767C674B5F0FC5774ADBE2D /* EventMonitors.swift in Sources */,
+				54437FAF83115370E588E8DF /* HallucinationFilter.swift in Sources */,
+				C783EC7A501834FB83871BC2 /* HistoryView.swift in Sources */,
+				FEC81C2055015770D3381547 /* HomeView.swift in Sources */,
+				B7702693F85E47316D852DBF /* Keychain.swift in Sources */,
+				F006A8455861238A7DDB56FF /* LinearClient.swift in Sources */,
+				69290F80C35A4B637781D6FE /* LinearCommentFormatter.swift in Sources */,
+				D58601EEBC2C3F24FC050AD9 /* LinearOAuth.swift in Sources */,
+				02B676A1532220F606A92F9C /* LinearService.swift in Sources */,
+				2AC1360E549FDBB9BD104BCB /* LiveTranscriber.swift in Sources */,
+				5556FBDD7AECF150CF4F3901 /* LiveView.swift in Sources */,
+				536D30AC5BB82FCBB54B4AFD /* MeetingRecorder.swift in Sources */,
+				5CCB2EB6D6D78735BAFEB463 /* MeetingWatcher.swift in Sources */,
+				8DA84360B577360269BC970F /* MicActivityMonitor.swift in Sources */,
+				38020F8B2A573B774816CC3C /* MicrophoneCapture.swift in Sources */,
+				02481CE01E9A91887BC45D07 /* Models.swift in Sources */,
+				0B40763885AE63333FF84E6E /* NSScreen+Notch.swift in Sources */,
+				83C27AD5A948CEFD2FC426FA /* NotchGeometry.swift in Sources */,
+				65EFF454A8DCAB494F3155E9 /* NotchPanel.swift in Sources */,
+				0A8651B7E114823B7EBBA53F /* NotchRootView.swift in Sources */,
+				A6F0A2D4B98C2FB93AA11EBB /* NotchShape.swift in Sources */,
+				8F42EB4671137B9C01F53AE7 /* NotchViewModel.swift in Sources */,
+				38951CB5B709CC7F1C99CC7C /* NotchWindowController.swift in Sources */,
+				AF130B09528C24336AE8C08E /* ProcessRunner.swift in Sources */,
+				29E9F4E1ADFD79A6666E3AC3 /* ProcessingView.swift in Sources */,
+				DE79FEC2A84BF1983B01D747 /* QullaqApp.swift in Sources */,
+				C7ECB754BE9979134A0B813E /* QullaqTheme.swift in Sources */,
+				74717D31537FC212323906D9 /* ScreenObserver.swift in Sources */,
+				5C9D5DDE20F104543583093B /* ScreenSelector.swift in Sources */,
+				FC84DA8E553F7A27AE93597C /* SessionDetailView.swift in Sources */,
+				C1CEEBB709760D4A6715462F /* SessionStore.swift in Sources */,
+				96CE6A32BFB88B2A2F26CA78 /* SettingsView.swift in Sources */,
+				C588A7419526791312517602 /* SpeechChunker.swift in Sources */,
+				7D9DD753A2446C629262C12A /* SystemAudioCapture.swift in Sources */,
+				462789C5A15B7067D285EB8C /* TaskContextExtractor.swift in Sources */,
+				495A4CA07CCDF0EC26199C05 /* TranscriptChunker.swift in Sources */,
+				CE27E0B3DC70CEE40BB2F1B6 /* TranscriptFormatter.swift in Sources */,
+				B18C131042B86BB7FD313D75 /* WhisperEngine.swift in Sources */,
+				2783608002A240F4C19BC643 /* WhisperModelManager.swift in Sources */,
+				397BD14DF8D8D4F2807C4022 /* WindowManager.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E01D11A4BF7248ABB0E22A27 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				308017DB9F1F6B3308A6BA0D /* HallucinationFilterTests.swift in Sources */,
+				71553EA6A82E0E5E756FC89C /* SessionStoreTests.swift in Sources */,
+				6B4B48584A7D5742AB70F40A /* SpeechChunkerTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		1C361BB5E1DAB84B666B5296 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2E7D6025B59E905DD8E2460D /* Qullaq */;
+			targetProxy = 79230A47F14EF9B2C2D17E7A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		5CECE4421EB59E3FBA50FAF2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.qullaq.app.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Qullaq.app/Contents/MacOS/Qullaq";
+			};
+			name = Debug;
+		};
+		623C34FAE869300E1131B47C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Qullaq/Resources/Qullaq.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Qullaq/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.qullaq.app;
+				PRODUCT_NAME = Qullaq;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		655FEB1BEE2BD8D17EE9A450 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 641E0226B45C0F437CE8693E /* Base.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		80B4CF81F0B10CEDD684A16B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.qullaq.app.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Qullaq.app/Contents/MacOS/Qullaq";
+			};
+			name = Release;
+		};
+		85EC614A01110D5362BF77F1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Qullaq/Resources/Qullaq.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Qullaq/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.qullaq.app;
+				PRODUCT_NAME = Qullaq;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		D5EAC8021DCFADA6BF977B46 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 641E0226B45C0F437CE8693E /* Base.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		02E7D0015A054FFF9DC910F0 /* Build configuration list for PBXProject "Qullaq" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				655FEB1BEE2BD8D17EE9A450 /* Debug */,
+				D5EAC8021DCFADA6BF977B46 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		78DDB3C6EE0D992C5B1CC947 /* Build configuration list for PBXNativeTarget "QullaqTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5CECE4421EB59E3FBA50FAF2 /* Debug */,
+				80B4CF81F0B10CEDD684A16B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FDA799F0CB3941D7718232E2 /* Build configuration list for PBXNativeTarget "Qullaq" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				85EC614A01110D5362BF77F1 /* Debug */,
+				623C34FAE869300E1131B47C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		780DB9D55A1013023D6EA678 /* XCRemoteSwiftPackageReference "WhisperKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/argmaxinc/WhisperKit.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.1.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B9320DA23D793229A6268C19 /* WhisperKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 780DB9D55A1013023D6EA678 /* XCRemoteSwiftPackageReference "WhisperKit" */;
+			productName = WhisperKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A4019743F8CF71B091FA7A19 /* Project object */;
+}

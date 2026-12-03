@@ -1,0 +1,158 @@
+//
+//  MicActivityMonitor.swift
+//  Qullaq
+//
+//  Notices when another app (Zoom, Meet in Chrome, Teams, ...) starts using
+//  the microphone — the usual sign that a meeting has begun.
+//
+
+import AppKit
+import Combine
+import CoreAudio
+import os.log
+
+private let logger = Logger(subsystem: "com.qullaq.app", category: "MicActivity")
+
+@MainActor
+final class MicActivityMonitor: ObservableObject {
+    @Published private(set) var isMicInUseByOtherApp = false
+    /// Localized names of the apps using audio input right now, excluding Qullaq.
+    @Published private(set) var activeInputAppNames: [String] = []
+
+    private let listenerQueue = DispatchQueue.main
+    private var listeners: [Listener] = []
+    private var timer: Timer?
+    private var isStarted = false
+    private let ownPID = getpid()
+    private let ownBundleID = Bundle.main.bundleIdentifier ?? "com.qullaq.app"
+
+    init() {}
+
+    func start() {
+        guard !isStarted else { return }
+        isStarted = true
+
+        addListener(AudioHW.systemObject, kAudioHardwarePropertyProcessObjectList)
+        addListener(AudioHW.systemObject, kAudioHardwarePropertyDefaultInputDevice)
+        attachInputDeviceListener()
+
+        // Per-process input changes do not always fire a HAL notification
+        // (e.g. while Qullaq itself keeps the device running), so also poll.
+        timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+        }
+        refresh()
+    }
+
+    func stop() {
+        guard isStarted else { return }
+        isStarted = false
+        timer?.invalidate()
+        timer = nil
+        for listener in listeners {
+            remove(listener)
+        }
+        listeners.removeAll()
+        if let inputListener {
+            remove(inputListener)
+        }
+        inputListener = nil
+    }
+
+    // MARK: - Listeners
+
+    private typealias Listener = (object: AudioObjectID, address: AudioObjectPropertyAddress, block: AudioObjectPropertyListenerBlock)
+    private var inputListener: Listener?
+
+    private func makeListener(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector) -> Listener? {
+        var addr = AudioHW.address(selector)
+        let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            MainActor.assumeIsolated {
+                if selector == kAudioHardwarePropertyDefaultInputDevice {
+                    self?.attachInputDeviceListener()
+                }
+                self?.refresh()
+            }
+        }
+        guard AudioObjectAddPropertyListenerBlock(object, &addr, listenerQueue, block) == noErr else { return nil }
+        return (object, addr, block)
+    }
+
+    private func remove(_ listener: Listener) {
+        var addr = listener.address
+        AudioObjectRemovePropertyListenerBlock(listener.object, &addr, listenerQueue, listener.block)
+    }
+
+    private func addListener(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector) {
+        if let listener = makeListener(object, selector) {
+            listeners.append(listener)
+        }
+    }
+
+    /// Follows the default input device so "running somewhere" changes on the new device are heard.
+    private func attachInputDeviceListener() {
+        if let inputListener {
+            remove(inputListener)
+        }
+        inputListener = nil
+        guard let device = try? AudioHW.defaultInputDevice(), device != AudioHW.unknown else { return }
+        inputListener = makeListener(device, kAudioDevicePropertyDeviceIsRunningSomewhere)
+    }
+
+    // MARK: - Scan
+
+    private func refresh() {
+        let names = Self.appsUsingInput(excludingPID: ownPID, excludingBundleID: ownBundleID)
+        if names != activeInputAppNames {
+            activeInputAppNames = names
+        }
+        let inUse = !names.isEmpty
+        if inUse != isMicInUseByOtherApp {
+            isMicInUseByOtherApp = inUse
+            logger.info("Mic in use by other app: \(inUse) \(names.joined(separator: ", "), privacy: .public)")
+        }
+    }
+
+    nonisolated static func appsUsingInput(excludingPID: pid_t, excludingBundleID: String) -> [String] {
+        guard let processes = try? AudioHW.readObjectIDs(AudioHW.systemObject, kAudioHardwarePropertyProcessObjectList) else {
+            return []
+        }
+        var names: [String] = []
+        for process in processes {
+            let running = (try? AudioHW.read(process, kAudioProcessPropertyIsRunningInput, initial: UInt32(0))) ?? 0
+            guard running != 0 else { continue }
+            let pid = (try? AudioHW.read(process, kAudioProcessPropertyPID, initial: pid_t(0))) ?? 0
+            guard pid != excludingPID else { continue }
+            let bundleID = (try? AudioHW.readString(process, kAudioProcessPropertyBundleID)) ?? ""
+            if !bundleID.isEmpty, bundleID == excludingBundleID || bundleID.hasPrefix(excludingBundleID + ".") { continue }
+            let name = appName(pid: pid, bundleID: bundleID)
+            if !names.contains(name) {
+                names.append(name)
+            }
+        }
+        return names.sorted()
+    }
+
+    /// Resolves helper processes ("com.google.Chrome.helper") to their app's name ("Google Chrome").
+    nonisolated static func appName(pid: pid_t, bundleID: String) -> String {
+        if let app = NSRunningApplication(processIdentifier: pid), app.activationPolicy == .regular, let name = app.localizedName {
+            return name
+        }
+        var candidate = bundleID
+        while !candidate.isEmpty {
+            if let app = NSRunningApplication.runningApplications(withBundleIdentifier: candidate).first,
+               let name = app.localizedName {
+                return name
+            }
+            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: candidate) {
+                return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+            }
+            guard let dot = candidate.lastIndex(of: ".") else { break }
+            candidate = String(candidate[..<dot])
+        }
+        if let app = NSRunningApplication(processIdentifier: pid), let name = app.localizedName {
+            return name
+        }
+        return bundleID.isEmpty ? "PID \(pid)" : bundleID
+    }
+}

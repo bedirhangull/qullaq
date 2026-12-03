@@ -1,0 +1,195 @@
+//
+//  NotchViewModel.swift
+//  Qullaq
+//
+//  Open/close state machine for the notch panel. Mouse handling adapted from
+//  Claude Island (Apache-2.0); see NOTICE.
+//
+
+import AppKit
+import Combine
+import SwiftUI
+
+enum NotchStatus: Equatable {
+    case closed
+    case opened
+}
+
+enum NotchOpenReason: Equatable {
+    case click
+    case hover
+    case notification
+    case boot
+    case unknown
+}
+
+/// What the opened panel shows.
+enum NotchContent: Equatable {
+    case home
+    case live
+    case processing
+    case session(UUID)
+    case history
+    case settings
+}
+
+/// Requests from services (recorder, meeting watcher) to the notch, independent of
+/// which screen's window currently exists.
+@MainActor
+final class NotchRouter {
+    static let shared = NotchRouter()
+    enum Request {
+        case open(NotchContent, NotchOpenReason)
+        case close
+        case bounce
+    }
+    let requests = PassthroughSubject<Request, Never>()
+    private init() {}
+
+    func open(_ content: NotchContent, reason: NotchOpenReason = .notification) {
+        requests.send(.open(content, reason))
+    }
+    func close() { requests.send(.close) }
+    func bounce() { requests.send(.bounce) }
+}
+
+@MainActor
+final class NotchViewModel: ObservableObject {
+    @Published var status: NotchStatus = .closed
+    @Published var openReason: NotchOpenReason = .unknown
+    @Published var content: NotchContent = .home
+    @Published var isHovering = false
+    @Published var bounceToken = 0
+    /// Extra width of the closed notch while an activity (recording, processing) shows on its sides.
+    @Published var closedExpansion: CGFloat = 0
+
+    let geometry: NotchGeometry
+    let hasPhysicalNotch: Bool
+
+    var deviceNotchRect: CGRect { geometry.deviceNotchRect }
+    var screenRect: CGRect { geometry.screenRect }
+
+    var openedSize: CGSize {
+        let maxWidth = screenRect.width - 40
+        switch content {
+        case .home:       return CGSize(width: min(maxWidth, 560), height: 400)
+        case .live:       return CGSize(width: min(maxWidth, 600), height: 460)
+        case .processing: return CGSize(width: min(maxWidth, 520), height: 330)
+        case .session:    return CGSize(width: min(maxWidth, 660), height: 640)
+        case .history:    return CGSize(width: min(maxWidth, 560), height: 460)
+        case .settings:   return CGSize(width: min(maxWidth, 580), height: 640)
+        }
+    }
+
+    private var cancellables = Set<AnyCancellable>()
+    private var hoverWork: DispatchWorkItem?
+
+    init(deviceNotchRect: CGRect, screenRect: CGRect, windowHeight: CGFloat, hasPhysicalNotch: Bool) {
+        geometry = NotchGeometry(deviceNotchRect: deviceNotchRect, screenRect: screenRect, windowHeight: windowHeight)
+        self.hasPhysicalNotch = hasPhysicalNotch
+
+        EventMonitors.shared.mouseLocation
+            .throttle(for: .milliseconds(50), scheduler: DispatchQueue.main, latest: true)
+            .sink { [weak self] in self?.handleMouseMove($0) }
+            .store(in: &cancellables)
+
+        EventMonitors.shared.mouseDown
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.handleMouseDown() }
+            .store(in: &cancellables)
+
+        NotchRouter.shared.requests
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] request in
+                guard let self else { return }
+                switch request {
+                case .open(let content, let reason):
+                    self.content = content
+                    self.open(reason: reason)
+                case .close:
+                    self.close()
+                case .bounce:
+                    self.bounceToken += 1
+                }
+            }
+            .store(in: &cancellables)
+    }
+
+    // MARK: - Mouse
+
+    private func handleMouseMove(_ location: CGPoint) {
+        let inNotch = geometry.isPointInNotch(location, extraWidth: closedExpansion)
+        let inOpened = status == .opened && geometry.isPointInOpenedPanel(location, size: openedSize)
+        let hovering = inNotch || inOpened
+        guard hovering != isHovering else { return }
+        isHovering = hovering
+
+        hoverWork?.cancel()
+        hoverWork = nil
+
+        guard hovering, status == .closed, AppSettings.shared.openOnHover else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.isHovering, self.status == .closed else { return }
+            self.open(reason: .hover)
+        }
+        hoverWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: work)
+    }
+
+    private func handleMouseDown() {
+        let location = NSEvent.mouseLocation
+        switch status {
+        case .opened:
+            if !geometry.isPointInOpenedPanel(location, size: openedSize) {
+                close()
+                repostClick(at: location)
+            }
+        case .closed:
+            if geometry.isPointInNotch(location, extraWidth: closedExpansion) {
+                open(reason: .click)
+            }
+        }
+    }
+
+    /// Re-post a click that closed the panel so it still reaches the app underneath.
+    private func repostClick(at location: CGPoint) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            // CG event coordinates are flipped against the primary screen.
+            guard let primary = NSScreen.screens.first else { return }
+            let point = CGPoint(x: location.x, y: primary.frame.height - location.y)
+            CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: point, mouseButton: .left)?
+                .post(tap: .cghidEventTap)
+            CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: point, mouseButton: .left)?
+                .post(tap: .cghidEventTap)
+        }
+    }
+
+    // MARK: - Actions
+
+    func open(reason: NotchOpenReason = .unknown) {
+        openReason = reason
+        if status != .opened {
+            // Opening by hand while recording jumps straight to the live view.
+            if reason == .click || reason == .hover {
+                content = AppEnvironment.shared.recorder.preferredContent
+            }
+        }
+        status = .opened
+    }
+
+    func close() {
+        status = .closed
+    }
+
+    func show(_ content: NotchContent) {
+        self.content = content
+    }
+
+    func performBootAnimation() {
+        open(reason: .boot)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { [weak self] in
+            guard let self, self.openReason == .boot else { return }
+            self.close()
+        }
+    }
+}

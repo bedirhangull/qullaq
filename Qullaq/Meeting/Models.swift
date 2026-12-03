@@ -1,0 +1,179 @@
+//
+//  Models.swift
+//  Qullaq
+//
+//  Shared value types. Everything here is Codable so sessions persist as JSON.
+//
+
+import Foundation
+
+// MARK: - Transcript
+
+/// Who is speaking, inferred from the audio source: the microphone is "me",
+/// system audio (the call) is "them".
+enum TranscriptSource: String, Codable, Hashable, Sendable, CaseIterable {
+    case me
+    case them
+}
+
+struct TranscriptSegment: Codable, Identifiable, Hashable, Sendable {
+    var id: UUID = UUID()
+    var source: TranscriptSource
+    /// Seconds since the session started.
+    var start: TimeInterval
+    var end: TimeInterval
+    var text: String
+}
+
+/// `.meeting` = microphone + system audio (online call). `.room` = microphone only ("ortamı dinle").
+enum CaptureMode: String, Codable, Hashable, Sendable {
+    case meeting
+    case room
+}
+
+// MARK: - Calendar
+
+struct CalendarAttendee: Codable, Hashable, Sendable {
+    var name: String
+    var email: String?
+}
+
+struct CalendarEventInfo: Codable, Hashable, Identifiable, Sendable {
+    var id: String
+    var title: String
+    var start: Date
+    var end: Date
+    var attendees: [CalendarAttendee]
+    var organizer: String?
+    var meetingURL: String?
+    var notes: String?
+    var calendarName: String?
+
+    /// "Sara", "Sara ve Mert", "Sara, Mert +2"
+    var attendeeSummary: String {
+        let names = attendees.map { $0.name.split(separator: " ").first.map(String.init) ?? $0.name }
+        switch names.count {
+        case 0: return ""
+        case 1: return names[0]
+        case 2: return "\(names[0]) ve \(names[1])"
+        default: return "\(names[0]), \(names[1]) +\(names.count - 2)"
+        }
+    }
+}
+
+// MARK: - Linear
+
+struct LinearViewer: Codable, Hashable, Sendable {
+    var id: String
+    var name: String
+    var email: String?
+    var organizationName: String?
+}
+
+struct LinearTeam: Codable, Hashable, Identifiable, Sendable {
+    var id: String
+    var key: String
+    var name: String
+}
+
+struct LinearIssue: Codable, Hashable, Identifiable, Sendable {
+    var id: String
+    /// e.g. "HRP-684"
+    var identifier: String
+    var title: String
+    var description: String?
+    var url: String
+    var stateName: String?
+    var stateType: String?
+    var priority: Int?
+    var teamKey: String?
+    var teamId: String?
+    var projectName: String?
+    var assigneeName: String?
+    var labels: [String]
+}
+
+// MARK: - Analysis
+
+struct ActionItem: Codable, Hashable, Sendable {
+    var text: String
+    var owner: String?
+}
+
+struct Quote: Codable, Hashable, Sendable {
+    var speaker: String
+    var text: String
+    var timestamp: String?
+}
+
+enum Relevance: String, Codable, Hashable, Sendable {
+    case high, medium, low
+}
+
+/// Meeting context Claude extracted for one Linear issue.
+struct TaskContext: Codable, Hashable, Identifiable, Sendable {
+    var id: String { issueIdentifier }
+    var issueId: String
+    var issueIdentifier: String
+    var issueTitle: String
+    var issueURL: String?
+    var relevance: Relevance
+    var summary: String
+    var decisions: [String]
+    var requirements: [String]
+    var openQuestions: [String]
+    var actionItems: [ActionItem]
+    var quotes: [Quote]
+    /// Set once the context was posted to Linear as a comment.
+    var postedCommentURL: String?
+}
+
+/// Work discussed in the meeting that matches no existing issue.
+struct TaskSuggestion: Codable, Hashable, Identifiable, Sendable {
+    var id: UUID = UUID()
+    var title: String
+    var description: String
+    var createdIssueIdentifier: String?
+    var createdIssueURL: String?
+}
+
+struct MeetingAnalysis: Codable, Hashable, Sendable {
+    var summary: String
+    var decisions: [String]
+    var taskContexts: [TaskContext]
+    var newTaskSuggestions: [TaskSuggestion]
+    var generatedAt: Date
+    /// "claude-code:claude-opus-5-5" or "api:claude-opus-5-5"
+    var generatedBy: String
+}
+
+// MARK: - Session
+
+enum SessionStatus: String, Codable, Hashable, Sendable {
+    case recording
+    case transcribing
+    case analyzing
+    case done
+    case failed
+}
+
+struct MeetingSession: Codable, Identifiable, Hashable, Sendable {
+    var id: UUID = UUID()
+    var title: String
+    var startedAt: Date
+    var endedAt: Date?
+    var mode: CaptureMode
+    var calendarEvent: CalendarEventInfo?
+    var segments: [TranscriptSegment] = []
+    var analysis: MeetingAnalysis?
+    var status: SessionStatus = .recording
+    var errorMessage: String?
+
+    var duration: TimeInterval {
+        (endedAt ?? Date()).timeIntervalSince(startedAt)
+    }
+
+    var wordCount: Int {
+        segments.reduce(0) { $0 + $1.text.split(whereSeparator: \.isWhitespace).count }
+    }
+}

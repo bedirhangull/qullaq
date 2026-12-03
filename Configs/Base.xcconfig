@@ -1,0 +1,13 @@
+// Shared build settings for Qullaq.
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+MACOSX_DEPLOYMENT_TARGET = 15.0
+SWIFT_VERSION = 5.0
+CODE_SIGN_STYLE = Automatic
+// Ad-hoc signing by default. macOS re-asks for mic / system-audio permission
+// after every ad-hoc rebuild; set DEVELOPMENT_TEAM in Configs/Local.xcconfig
+// (git-ignored) to keep permissions across builds.
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"

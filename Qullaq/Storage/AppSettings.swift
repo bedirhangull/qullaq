@@ -1,0 +1,100 @@
+//
+//  AppSettings.swift
+//  Qullaq
+//
+//  User preferences backed by UserDefaults. Secrets live in Keychain instead.
+//
+
+import Combine
+import Foundation
+
+enum ClaudeMode: String, CaseIterable, Identifiable, Codable {
+    /// Shell out to the official `claude` CLI and use the user's Claude login.
+    case claudeCode
+    /// Call the Claude API directly with an API key (or an `ant auth login` token).
+    case apiKey
+
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .claudeCode: return "Claude Code girişi"
+        case .apiKey: return "API anahtarı"
+        }
+    }
+}
+
+@MainActor
+final class AppSettings: ObservableObject {
+    static let shared = AppSettings()
+
+    private let defaults = UserDefaults.standard
+
+    /// WhisperKit model variant, e.g. "large-v3-v20240930_turbo".
+    @Published var whisperModel: String { didSet { defaults.set(whisperModel, forKey: "whisperModel") } }
+    /// "auto", "tr" or "en".
+    @Published var transcriptionLanguage: String { didSet { defaults.set(transcriptionLanguage, forKey: "transcriptionLanguage") } }
+    @Published var claudeMode: ClaudeMode { didSet { defaults.set(claudeMode.rawValue, forKey: "claudeMode") } }
+    @Published var claudeModel: String { didSet { defaults.set(claudeModel, forKey: "claudeModel") } }
+    /// "low" | "medium" | "high" | "xhigh" | "max"
+    @Published var claudeEffort: String { didSet { defaults.set(claudeEffort, forKey: "claudeEffort") } }
+    /// OAuth client ID of the user's Linear OAuth application.
+    @Published var linearClientID: String { didSet { defaults.set(linearClientID, forKey: "linearClientID") } }
+    /// Team new issues are created in; nil = the issue's team or the first team.
+    @Published var linearDefaultTeamID: String? { didSet { defaults.set(linearDefaultTeamID, forKey: "linearDefaultTeamID") } }
+    /// Also pull active issues assigned to the meeting's attendees.
+    @Published var includeAttendeeIssues: Bool { didSet { defaults.set(includeAttendeeIssues, forKey: "includeAttendeeIssues") } }
+    @Published var openOnHover: Bool { didSet { defaults.set(openOnHover, forKey: "openOnHover") } }
+    /// Pop the notch when a calendar meeting starts or another app grabs the microphone.
+    @Published var autoPromptOnMeeting: Bool { didSet { defaults.set(autoPromptOnMeeting, forKey: "autoPromptOnMeeting") } }
+    /// Apple voice processing on the microphone (removes speaker echo; may lower other apps' volume).
+    @Published var echoCancellation: Bool { didSet { defaults.set(echoCancellation, forKey: "echoCancellation") } }
+    @Published var preloadWhisperOnLaunch: Bool { didSet { defaults.set(preloadWhisperOnLaunch, forKey: "preloadWhisperOnLaunch") } }
+    /// Display name used for the microphone speaker in transcripts.
+    @Published var myName: String { didSet { defaults.set(myName, forKey: "myName") } }
+
+    static let defaultWhisperModel = "large-v3-v20240930_turbo"
+    static let defaultClaudeModel = "claude-opus-5-5"
+
+    private init() {
+        defaults.register(defaults: [
+            "whisperModel": Self.defaultWhisperModel,
+            "transcriptionLanguage": "auto",
+            "claudeMode": ClaudeMode.claudeCode.rawValue,
+            "claudeModel": Self.defaultClaudeModel,
+            "claudeEffort": "high",
+            "linearClientID": "",
+            "includeAttendeeIssues": true,
+            "openOnHover": true,
+            "autoPromptOnMeeting": true,
+            "echoCancellation": false,
+            "preloadWhisperOnLaunch": false,
+            "myName": "Ben",
+        ])
+        whisperModel = defaults.string(forKey: "whisperModel") ?? Self.defaultWhisperModel
+        transcriptionLanguage = defaults.string(forKey: "transcriptionLanguage") ?? "auto"
+        claudeMode = ClaudeMode(rawValue: defaults.string(forKey: "claudeMode") ?? "") ?? .claudeCode
+        claudeModel = defaults.string(forKey: "claudeModel") ?? Self.defaultClaudeModel
+        claudeEffort = defaults.string(forKey: "claudeEffort") ?? "high"
+        linearClientID = defaults.string(forKey: "linearClientID") ?? ""
+        linearDefaultTeamID = defaults.string(forKey: "linearDefaultTeamID")
+        includeAttendeeIssues = defaults.bool(forKey: "includeAttendeeIssues")
+        openOnHover = defaults.bool(forKey: "openOnHover")
+        autoPromptOnMeeting = defaults.bool(forKey: "autoPromptOnMeeting")
+        echoCancellation = defaults.bool(forKey: "echoCancellation")
+        preloadWhisperOnLaunch = defaults.bool(forKey: "preloadWhisperOnLaunch")
+        myName = defaults.string(forKey: "myName") ?? "Ben"
+    }
+
+    /// Whisper language code, or nil for auto-detect.
+    var whisperLanguage: String? {
+        transcriptionLanguage == "auto" ? nil : transcriptionLanguage
+    }
+
+    /// Application Support/Qullaq, created on first use.
+    nonisolated static var supportDirectory: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let dir = base.appendingPathComponent("Qullaq", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+}

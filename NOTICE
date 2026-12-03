@@ -1,0 +1,36 @@
+Qullaq
+Copyright (c) the Qullaq authors.
+
+This product includes software adapted from Claude Island
+  https://github.com/farouqaldori/claude-island
+  (obtained via the fork https://github.com/alexskinner/claude-island,
+   upstream commit 0c92dfccf0c3d7356aff0f5cbd8b02a5ff613fcf)
+Copyright (c) Farouq Aldori and Claude Island contributors.
+Licensed under the Apache License, Version 2.0. A copy of the license is in
+third_party/claude-island-LICENSE.md.
+
+Adapted files (all modified for Qullaq: renamed types, removed analytics,
+Sparkle and Claude Code session monitoring, new content routing, purple theme,
+multi-screen click reposting fix):
+  Qullaq/Notch/NSScreen+Notch.swift       (from Core/Ext+NSScreen.swift)
+  Qullaq/Notch/NotchGeometry.swift        (from Core/NotchGeometry.swift)
+  Qullaq/Notch/ScreenSelector.swift       (from Core/ScreenSelector.swift)
+  Qullaq/Notch/EventMonitors.swift        (from Events/EventMonitor.swift, Events/EventMonitors.swift)
+  Qullaq/Notch/NotchShape.swift           (from UI/Components/NotchShape.swift)
+  Qullaq/Notch/NotchViewModel.swift       (from Core/NotchViewModel.swift)
+  Qullaq/Notch/NotchPanel.swift           (from UI/Window/NotchWindow.swift)
+  Qullaq/Notch/NotchWindowController.swift (from UI/Window/NotchWindowController.swift,
+                                           UI/Window/NotchViewController.swift)
+  Qullaq/App/WindowManager.swift          (from App/WindowManager.swift)
+  Qullaq/App/ScreenObserver.swift         (from App/ScreenObserver.swift)
+  Qullaq/App/AppDelegate.swift            (window bootstrap and single-instance check
+                                           from App/AppDelegate.swift)
+  Qullaq/UI/NotchRootView.swift     (notch layout and open/close animation
+                                           structure from UI/Views/NotchView.swift)
+
+Design reference only (no code copied):
+  Notchi — https://github.com/sk-ruban/notchi (GPL-3.0)
+
+Third-party Swift packages are resolved by Swift Package Manager and keep their
+own licenses:
+  WhisperKit (argmax-oss-swift) — https://github.com/argmaxinc/WhisperKit (MIT)

@@ -1,0 +1,85 @@
+name: Qullaq
+options:
+  bundleIdPrefix: com.qullaq
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+configFiles:
+  Debug: Configs/Base.xcconfig
+  Release: Configs/Base.xcconfig
+
+packages:
+  WhisperKit:
+    url: https://github.com/argmaxinc/WhisperKit.git
+    from: 1.1.1
+
+targets:
+  Qullaq:
+    type: application
+    platform: macOS
+    sources:
+      - path: Qullaq
+        excludes:
+          - "Resources/Info.plist"
+    info:
+      path: Qullaq/Resources/Info.plist
+      properties:
+        CFBundleName: Qullaq
+        CFBundleDisplayName: Qullaq
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleIconName: AppIcon
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.productivity
+        NSHumanReadableCopyright: "Qullaq"
+        NSMicrophoneUsageDescription: "Qullaq toplantıda senin sesini yazıya dökmek için mikrofonu dinler. Ses Mac'inden çıkmaz; Whisper yerelde çalışır."
+        NSAudioCaptureUsageDescription: "Qullaq toplantıdaki diğer kişileri duyabilmek için sistem sesini dinler. Ses Mac'inden çıkmaz; Whisper yerelde çalışır."
+        NSCalendarsFullAccessUsageDescription: "Qullaq toplantılarını takviminden tanır: başlık, saat ve katılımcılar."
+        NSCalendarsUsageDescription: "Qullaq toplantılarını takviminden tanır: başlık, saat ve katılımcılar."
+        CFBundleURLTypes:
+          - CFBundleURLName: com.qullaq.app
+            CFBundleURLSchemes: [qullaq]
+    entitlements:
+      path: Qullaq/Resources/Qullaq.entitlements
+      properties:
+        com.apple.security.device.audio-input: true
+    dependencies:
+      - package: WhisperKit
+        product: WhisperKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.qullaq.app
+        PRODUCT_NAME: Qullaq
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_HARDENED_RUNTIME: YES
+        COMBINE_HIDPI_IMAGES: YES
+
+  QullaqTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: QullaqTests
+    dependencies:
+      - target: Qullaq
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.qullaq.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Qullaq.app/Contents/MacOS/Qullaq
+        BUNDLE_LOADER: $(TEST_HOST)
+
+schemes:
+  Qullaq:
+    build:
+      targets:
+        Qullaq: all
+        QullaqTests: [test]
+    test:
+      targets:
+        - QullaqTests
+    run:
+      config: Debug

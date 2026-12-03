@@ -1,0 +1,390 @@
+//
+//  MeetingRecorder.swift
+//  Qullaq
+//
+//  The session pipeline from the sketch:
+//  listen (mic + system audio) → local Whisper → text → session ends →
+//  chunk the transcript → relate it to Linear tasks with Claude.
+//
+
+import AppKit
+import AVFoundation
+import Combine
+import Foundation
+import os.log
+
+private let logger = Logger(subsystem: "com.qullaq.app", category: "Recorder")
+
+@MainActor
+final class MeetingRecorder: ObservableObject {
+    enum Phase: Equatable {
+        case idle
+        case preparing(String)
+        case recording
+        case finishing(String)
+        case analyzing(String)
+        case failed(String)
+    }
+
+    @Published private(set) var phase: Phase = .idle
+    @Published private(set) var currentSessionID: UUID?
+    @Published private(set) var transcriber: LiveTranscriber?
+    /// Finished session the user has not opened yet (drives the ✓ in the closed notch).
+    @Published var unseenSessionID: UUID?
+    /// Per-context action in flight, keyed by issue identifier or suggestion id.
+    @Published private(set) var busyActions = Set<String>()
+    @Published var actionError: String?
+
+    private unowned let environment: AppEnvironment
+    private var autosaveTimer: Timer?
+    private var transcriberCancellable: AnyCancellable?
+    private var prefetchedIssues: [LinearIssue]?
+
+    init(environment: AppEnvironment) {
+        self.environment = environment
+    }
+
+    var isRecording: Bool { phase == .recording }
+
+    var isBusy: Bool {
+        switch phase {
+        case .idle, .failed: return false
+        default: return true
+        }
+    }
+
+    var currentSession: MeetingSession? {
+        currentSessionID.flatMap { environment.store.session($0) }
+    }
+
+    /// Where the notch should land when the user opens it.
+    var preferredContent: NotchContent {
+        switch phase {
+        case .preparing, .recording: return .live
+        case .finishing, .analyzing: return .processing
+        case .idle, .failed:
+            if let id = unseenSessionID { return .session(id) }
+            return .home
+        }
+    }
+
+    func speakerNames(for session: MeetingSession?) -> SpeakerNames {
+        let them = session?.calendarEvent?.attendeeSummary.nilIfEmpty ?? "Karşı taraf"
+        return SpeakerNames(me: environment.settings.myName.nilIfEmpty ?? "Ben", them: them)
+    }
+
+    // MARK: - Start
+
+    func start(mode: CaptureMode, event: CalendarEventInfo?) {
+        guard !isBusy else {
+            NotchRouter.shared.open(preferredContent, reason: .click)
+            return
+        }
+        environment.meetingWatcher.dismiss()
+        phase = .preparing("Mikrofon izni kontrol ediliyor…")
+        NotchRouter.shared.open(.live, reason: .click)
+
+        Task {
+            do {
+                try await ensureMicrophonePermission()
+
+                phase = .preparing("Whisper hazırlanıyor…")
+                async let issues = prefetchIssues(for: event)
+                let engine = try await environment.whisper.prepare()
+                prefetchedIssues = await issues
+
+                let title = event?.title ?? (mode == .room ? "Ortam kaydı" : "Toplantı")
+                let session = MeetingSession(title: title, startedAt: Date(), mode: mode, calendarEvent: event)
+                environment.store.upsert(session)
+                currentSessionID = session.id
+
+                let makeTranscriber = { (captureMode: CaptureMode) in
+                    LiveTranscriber(
+                        engine: engine,
+                        mode: captureMode,
+                        language: self.environment.settings.whisperLanguage,
+                        vocabularyPrompt: self.vocabularyPrompt(event: event, issues: self.prefetchedIssues ?? []),
+                        echoCancellation: self.environment.settings.echoCancellation
+                    )
+                }
+                var transcriber = makeTranscriber(mode)
+                do {
+                    try transcriber.start()
+                } catch let error as AudioCaptureError where mode == .meeting && error.isSystemAudioFailure {
+                    // No system audio (tap refused or device busy): keep the meeting going on the mic alone.
+                    logger.error("System audio unavailable, falling back to mic only: \(error.localizedDescription, privacy: .public)")
+                    transcriber = makeTranscriber(.room)
+                    try transcriber.start()
+                    environment.store.update(session.id) {
+                        $0.mode = .room
+                        $0.errorMessage = "Sistem sesi alınamadı; yalnızca mikrofon dinlendi. (\(error.localizedDescription))"
+                    }
+                }
+                self.transcriber = transcriber
+                transcriberCancellable = transcriber.objectWillChange.sink { [weak self] _ in
+                    self?.objectWillChange.send()
+                }
+                phase = .recording
+                startAutosave()
+                logger.info("Recording started (\(mode.rawValue, privacy: .public))")
+            } catch {
+                logger.error("Start failed: \(error.localizedDescription, privacy: .public)")
+                transcriber?.cancel()
+                transcriber = nil
+                if let id = currentSessionID {
+                    environment.store.delete(id)
+                    currentSessionID = nil
+                }
+                phase = .failed(error.localizedDescription)
+            }
+        }
+    }
+
+    private func ensureMicrophonePermission() async throws {
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized:
+            return
+        case .notDetermined:
+            if await AVCaptureDevice.requestAccess(for: .audio) { return }
+            throw RecorderError.microphoneDenied
+        default:
+            throw RecorderError.microphoneDenied
+        }
+    }
+
+    private func prefetchIssues(for event: CalendarEventInfo?) async -> [LinearIssue]? {
+        guard environment.linear.isConnected else { return nil }
+        let emails = event?.attendees.compactMap(\.email) ?? []
+        return try? await environment.linear.fetchCandidateIssues(attendeeEmails: emails)
+    }
+
+    /// Whisper's prompt biases spelling toward names and issue titles it will hear.
+    private func vocabularyPrompt(event: CalendarEventInfo?, issues: [LinearIssue]) -> String? {
+        var parts: [String] = []
+        if let event {
+            parts.append(event.title)
+            parts.append(contentsOf: event.attendees.map(\.name))
+        }
+        parts.append(contentsOf: issues.prefix(12).map(\.title))
+        let prompt = parts.joined(separator: ", ")
+        return prompt.isEmpty ? nil : String(prompt.prefix(600))
+    }
+
+    private func startAutosave() {
+        autosaveTimer?.invalidate()
+        autosaveTimer = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.autosave() }
+        }
+    }
+
+    private func autosave() {
+        guard let id = currentSessionID, let transcriber else { return }
+        environment.store.update(id) { $0.segments = transcriber.segments }
+    }
+
+    // MARK: - Stop
+
+    func stop() {
+        guard phase == .recording, let transcriber, let id = currentSessionID else { return }
+        autosaveTimer?.invalidate()
+        phase = .finishing("Kalan ses yazıya dökülüyor…")
+        NotchRouter.shared.open(.processing, reason: .click)
+        environment.store.update(id) {
+            $0.endedAt = Date()
+            $0.status = .transcribing
+        }
+
+        Task {
+            let segments = await transcriber.finish()
+            self.transcriber = nil
+            transcriberCancellable = nil
+            environment.store.update(id) {
+                $0.segments = segments
+                $0.status = .analyzing
+            }
+            if segments.isEmpty {
+                environment.store.update(id) {
+                    $0.status = .failed
+                    $0.errorMessage = "Hiç konuşma yakalanmadı. Mikrofon ve sistem sesi izinlerini kontrol et."
+                }
+                finish(id)
+                return
+            }
+            await analyze(id)
+        }
+    }
+
+    func cancel() {
+        autosaveTimer?.invalidate()
+        transcriber?.cancel()
+        transcriber = nil
+        transcriberCancellable = nil
+        if let id = currentSessionID {
+            environment.store.delete(id)
+        }
+        currentSessionID = nil
+        phase = .idle
+        NotchRouter.shared.open(.home, reason: .click)
+    }
+
+    /// App is quitting: keep whatever was transcribed so far.
+    func emergencyStop() {
+        autosaveTimer?.invalidate()
+        if let id = currentSessionID, let transcriber {
+            let segments = transcriber.segments
+            transcriber.cancel()
+            environment.store.update(id) {
+                $0.segments = segments
+                $0.endedAt = Date()
+                $0.status = segments.isEmpty ? .failed : .done
+                $0.errorMessage = "Kayıt, Qullaq kapatıldığı için yarıda kaldı."
+            }
+        }
+    }
+
+    func dismissFailure() {
+        if case .failed = phase { phase = .idle }
+    }
+
+    // MARK: - Analysis
+
+    func reanalyze(_ id: UUID) {
+        guard !isBusy else { return }
+        currentSessionID = id
+        NotchRouter.shared.open(.processing, reason: .click)
+        Task { await analyze(id) }
+    }
+
+    private func analyze(_ id: UUID) async {
+        guard let session = environment.store.session(id) else { return }
+        currentSessionID = id
+
+        phase = .analyzing("Claude bağlantısı kontrol ediliyor…")
+        await environment.claude.refreshStatus()
+        guard case .ready = environment.claude.status else {
+            environment.store.update(id) {
+                $0.status = .done
+                $0.errorMessage = "Claude bağlı değil. Ayarlar'dan bağlayıp \"Yeniden analiz et\"e bas."
+            }
+            finish(id)
+            return
+        }
+
+        var issues: [LinearIssue] = []
+        if environment.linear.isConnected {
+            phase = .analyzing("Linear görevlerin alınıyor…")
+            let emails = session.calendarEvent?.attendees.compactMap(\.email) ?? []
+            do {
+                issues = try await environment.linear.fetchCandidateIssues(attendeeEmails: emails)
+            } catch {
+                logger.error("Linear fetch failed: \(error.localizedDescription, privacy: .public)")
+                issues = prefetchedIssues ?? []
+            }
+        }
+        prefetchedIssues = nil
+
+        do {
+            let extractor = TaskContextExtractor(claude: environment.claude)
+            let analysis = try await extractor.analyze(
+                session: session,
+                issues: issues,
+                names: speakerNames(for: session)
+            ) { [weak self] message in
+                self?.phase = .analyzing(message)
+            }
+            environment.store.update(id) {
+                $0.analysis = analysis
+                $0.status = .done
+                $0.errorMessage = issues.isEmpty && !self.environment.linear.isConnected
+                    ? "Linear bağlı olmadığı için görev eşleştirmesi yapılmadı."
+                    : nil
+            }
+        } catch {
+            logger.error("Analysis failed: \(error.localizedDescription, privacy: .public)")
+            environment.store.update(id) {
+                $0.status = .done
+                $0.errorMessage = "Analiz başarısız: \(error.localizedDescription)"
+            }
+        }
+        environment.store.exportMarkdown(id, names: speakerNames(for: environment.store.session(id)))
+        finish(id)
+    }
+
+    private func finish(_ id: UUID) {
+        phase = .idle
+        currentSessionID = nil
+        unseenSessionID = id
+        NotchRouter.shared.open(.session(id), reason: .notification)
+        NotchRouter.shared.bounce()
+        NSSound(named: "Glass")?.play()
+    }
+
+    // MARK: - Linear actions (explicit user clicks only)
+
+    func postToLinear(sessionID: UUID, issueIdentifier: String) {
+        guard let session = environment.store.session(sessionID),
+              let context = session.analysis?.taskContexts.first(where: { $0.issueIdentifier == issueIdentifier }),
+              !busyActions.contains(issueIdentifier) else { return }
+        busyActions.insert(issueIdentifier)
+        Task {
+            defer { busyActions.remove(issueIdentifier) }
+            do {
+                let body = LinearCommentFormatter.comment(for: context, session: session)
+                let url = try await environment.linear.postComment(issueId: context.issueId, body: body)
+                environment.store.update(sessionID) { session in
+                    guard let index = session.analysis?.taskContexts.firstIndex(where: { $0.issueIdentifier == issueIdentifier }) else { return }
+                    session.analysis?.taskContexts[index].postedCommentURL = url ?? context.issueURL ?? "posted"
+                }
+            } catch {
+                actionError = "Linear'a yazılamadı: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    func createIssue(sessionID: UUID, suggestionID: UUID) {
+        guard let session = environment.store.session(sessionID),
+              let suggestion = session.analysis?.newTaskSuggestions.first(where: { $0.id == suggestionID }) else { return }
+        let key = suggestionID.uuidString
+        guard !busyActions.contains(key) else { return }
+        guard let teamID = environment.settings.linearDefaultTeamID ?? environment.linear.teams.first?.id else {
+            actionError = "Linear takımı bulunamadı. Ayarlar'dan varsayılan takımı seç."
+            return
+        }
+        busyActions.insert(key)
+        Task {
+            defer { busyActions.remove(key) }
+            do {
+                let description = LinearCommentFormatter.issueDescription(for: suggestion, session: session)
+                let created = try await environment.linear.createIssue(teamId: teamID, title: suggestion.title, description: description)
+                environment.store.update(sessionID) { session in
+                    guard let index = session.analysis?.newTaskSuggestions.firstIndex(where: { $0.id == suggestionID }) else { return }
+                    session.analysis?.newTaskSuggestions[index].createdIssueIdentifier = created.identifier
+                    session.analysis?.newTaskSuggestions[index].createdIssueURL = created.url
+                }
+            } catch {
+                actionError = "Görev oluşturulamadı: \(error.localizedDescription)"
+            }
+        }
+    }
+}
+
+enum RecorderError: LocalizedError {
+    case microphoneDenied
+
+    var errorDescription: String? {
+        switch self {
+        case .microphoneDenied:
+            return "Mikrofon izni yok. Sistem Ayarları › Gizlilik › Mikrofon'dan Qullaq'a izin ver."
+        }
+    }
+}
+
+extension AudioCaptureError {
+    /// Failures of the Core Audio tap path, as opposed to the microphone.
+    var isSystemAudioFailure: Bool {
+        switch self {
+        case .tapCreationFailed, .aggregateDeviceFailed, .ioProcFailed, .coreAudio: return true
+        default: return false
+        }
+    }
+}
