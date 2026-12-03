@@ -17,6 +17,7 @@ struct SessionDetailView: View {
     @ObservedObject private var linear = AppEnvironment.shared.linear
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showTranscript = false
+    @State private var showRawTranscript = false
     @State private var confirmDelete = false
     @State private var copied = false
 
@@ -201,10 +202,29 @@ struct SessionDetailView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(showTranscript ? "Transkripti gizle" : "Transkripti göster")
 
+            if showTranscript, session.rawSegments != nil {
+                HStack(spacing: 8) {
+                    Picker("Transkript", selection: $showRawTranscript) {
+                        Text("Düzeltilmiş").tag(false)
+                        Text("Ham").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .controlSize(.small)
+                    .labelsHidden()
+                    .fixedSize()
+                    if let cleanup = session.cleanup {
+                        Text(cleanup.editedSegments == 0 ? "Düzeltilecek bir şey bulunmadı" : "\(cleanup.editedSegments) satır düzeltildi")
+                            .font(Q.Font.caption)
+                            .foregroundStyle(Q.textTertiary)
+                    }
+                }
+                .transition(.opacity)
+            }
+
             if showTranscript {
                 LazyVStack(alignment: .leading, spacing: 8) {
                     let names = recorder.speakerNames(for: session)
-                    ForEach(session.segments) { segment in
+                    ForEach(session.transcriptForDisplay(raw: showRawTranscript)) { segment in
                         TranscriptLineView(segment: segment, names: names)
                     }
                 }

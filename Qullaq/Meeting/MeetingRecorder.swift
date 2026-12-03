@@ -258,7 +258,7 @@ final class MeetingRecorder: ObservableObject {
     }
 
     private func analyze(_ id: UUID) async {
-        guard let session = environment.store.session(id) else { return }
+        guard environment.store.session(id) != nil else { return }
         currentSessionID = id
 
         phase = .analyzing("Claude bağlantısı kontrol ediliyor…")
@@ -275,7 +275,7 @@ final class MeetingRecorder: ObservableObject {
         var issues: [LinearIssue] = []
         if environment.linear.isConnected {
             phase = .analyzing("Linear görevlerin alınıyor…")
-            let emails = session.calendarEvent?.attendees.compactMap(\.email) ?? []
+            let emails = environment.store.session(id)?.calendarEvent?.attendees.compactMap(\.email) ?? []
             do {
                 issues = try await environment.linear.fetchCandidateIssues(attendeeEmails: emails)
             } catch {
@@ -284,6 +284,12 @@ final class MeetingRecorder: ObservableObject {
             }
         }
         prefetchedIssues = nil
+
+        // Fix speech-to-text errors once, before chunking; reanalysis reuses the cleaned text.
+        if let pending = environment.store.session(id), pending.cleanup == nil, !pending.segments.isEmpty {
+            await cleanTranscript(id, issues: issues)
+        }
+        guard let session = environment.store.session(id) else { return }
 
         do {
             let extractor = TaskContextExtractor(claude: environment.claude)
@@ -311,6 +317,42 @@ final class MeetingRecorder: ObservableObject {
         }
         environment.store.exportMarkdown(id, names: speakerNames(for: environment.store.session(id)))
         finish(id)
+    }
+
+    /// The cleanup pass: Claude's corrections replace `segments`; the Whisper output stays in
+    /// `rawSegments`. Never fatal: on failure the analysis runs on the uncorrected text.
+    private func cleanTranscript(_ id: UUID, issues: [LinearIssue]) async {
+        guard let session = environment.store.session(id) else { return }
+        phase = .analyzing("Metin düzeltiliyor…")
+        let names = speakerNames(for: session)
+        let viewerName = environment.linear.viewer?.name
+        let people = [environment.settings.myName, viewerName ?? ""] + (session.calendarEvent?.attendees.map(\.name) ?? [])
+        let dictionary = CleanupDictionary(people: people, issues: issues, extraTerms: [session.title])
+        let model = environment.settings.cleanupModel.nilIfEmpty ?? AppSettings.defaultCleanupModel
+        let outcome = await TranscriptCleaner.run(
+            segments: session.segments,
+            dictionary: dictionary,
+            names: names,
+            claude: environment.claude,
+            model: model,
+            effort: environment.settings.cleanupEffort.nilIfEmpty ?? AppSettings.defaultCleanupEffort
+        ) { [weak self] message in
+            self?.phase = .analyzing(message)
+        }
+        logger.info("Cleanup: \(outcome.result.applied) edited, \(outcome.result.rejected) rejected, \(outcome.failedBatches)/\(outcome.batchCount) batches failed")
+        guard outcome.failedBatches < outcome.batchCount else { return }
+        environment.store.update(id) {
+            if $0.rawSegments == nil { $0.rawSegments = $0.segments }
+            $0.segments = outcome.result.segments
+            $0.cleanup = TranscriptCleanupInfo(
+                model: model,
+                editedSegments: outcome.result.applied,
+                rejectedEdits: outcome.result.rejected,
+                batches: outcome.batchCount,
+                failedBatches: outcome.failedBatches,
+                finishedAt: Date()
+            )
+        }
     }
 
     private func finish(_ id: UUID) {

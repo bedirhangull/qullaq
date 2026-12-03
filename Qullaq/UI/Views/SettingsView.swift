@@ -106,6 +106,11 @@ struct SettingsView: View {
                 }
                 .settingsMenu()
             }
+            SettingsRow(title: "Metin düzeltme modeli", hint: "Toplantı bitince yazım hatalarını düzeltir; orta düzeyde düşünür.") {
+                TextField(AppSettings.defaultCleanupModel, text: $settings.cleanupModel)
+                    .settingsField()
+                    .frame(width: 180)
+            }
 
             if case .failed(let message) = claude.status {
                 InlineNotice(message: message)

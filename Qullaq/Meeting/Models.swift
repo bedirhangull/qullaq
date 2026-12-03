@@ -147,6 +147,18 @@ struct MeetingAnalysis: Codable, Hashable, Sendable {
     var generatedBy: String
 }
 
+// MARK: - Cleanup
+
+/// What the post-session correction pass did.
+struct TranscriptCleanupInfo: Codable, Hashable, Sendable {
+    var model: String
+    var editedSegments: Int
+    var rejectedEdits: Int
+    var batches: Int
+    var failedBatches: Int
+    var finishedAt: Date
+}
+
 // MARK: - Session
 
 enum SessionStatus: String, Codable, Hashable, Sendable {
@@ -169,6 +181,8 @@ struct MeetingSession: Codable, Identifiable, Hashable, Sendable {
     /// What Whisper produced, untouched; nil for sessions recorded before v0.2 or interrupted ones.
     /// Every field added after v0.1.0 is optional so older session files keep decoding.
     var rawSegments: [TranscriptSegment]?
+    /// Set once the cleanup pass ran; nil means it has not (or every batch failed).
+    var cleanup: TranscriptCleanupInfo?
     var analysis: MeetingAnalysis?
     var status: SessionStatus = .recording
     var errorMessage: String?
