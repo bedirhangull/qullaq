@@ -72,6 +72,13 @@ questions and action items that **relate to your Linear issues**, so you stay on
 | `Qullaq/Storage` | Session store, Keychain, settings |
 | `Qullaq/UI` | Notch screens (home, live, processing, session, history, settings) and the pixel-art logo |
 
+## Download
+
+Grab **[Qullaq.dmg](../../releases/latest/download/Qullaq.dmg)** from the latest release, open it and
+drag Qullaq into Applications (Apple Silicon, macOS 15+). Until builds are notarized, macOS blocks the
+first launch: open **System Settings → Privacy & Security** and click **Open Anyway**. Every release
+lists SHA-256 checksums; pre-release builds from `staging` are under [Releases](../../releases).
+
 ## Setup (development)
 
 Requirements: Apple Silicon Mac, macOS 15+, Xcode 26, XcodeGen.
@@ -83,7 +90,7 @@ cp Configs/Local.xcconfig.example Configs/Local.xcconfig   # fill in DEVELOPMENT
 make run        # xcodegen + Debug build + launch
 ```
 
-Other commands: `make open` (open in Xcode), `make test`, `make release` (DMG + zip under build/dist),
+Other commands: `make open` (open in Xcode), `make test`, `make release` (verified DMG + zip + checksums under build/dist),
 `make logs`, `make reset-permissions`, `make icon`. See `make help` for all of them.
 
 > `Configs/Local.xcconfig` is git-ignored. Without a team the app is signed ad hoc, and macOS asks for
@@ -140,8 +147,10 @@ the UI stays calm and black, with color only for status.
 
 ## CI/CD
 
-`feature/* → staging → main`. CI builds and tests every PR and push; a green `staging` publishes a rolling
-**prerelease**, a green `main` publishes a versioned **release**.
+`feature/* → staging → main`. CI builds and tests every PR and push, then packages a Release build
+as a DMG (custom window, Applications link, volume icon), mounts it to verify the signed app inside and
+uploads it with checksums. The Release workflow publishes that exact artifact: a green `staging` updates a
+rolling **prerelease**, a green `main` publishes a versioned **release** with `Qullaq.dmg` attached.
 Details, signing secrets and branch protection: [docs/BRANCHING.md](docs/BRANCHING.md).
 
 ## Developing with Claude Code

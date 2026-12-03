@@ -9,9 +9,27 @@ feature/<kısa-ad> ──PR──▶ staging ──PR──▶ main
 
 | Dal | Ne için | Ne yayınlanır |
 | --- | --- | --- |
-| `feature/*`, `fix/*` | Günlük iş. `staging`'den açılır. | Hiçbir şey; PR'da CI koşar. |
-| `staging` | Birleşmiş, denenecek sürüm. | `staging` etiketli, sürekli üzerine yazılan GitHub **prerelease** (DMG + zip). |
-| `main` | Kullanıcıya giden sürüm. Yalnızca `staging → main` PR'ı ile güncellenir. | `v<MARKETING_VERSION>-build.<run>` etiketli GitHub **release**. |
+| `feature/*`, `fix/*` | Günlük iş. `staging`'den açılır. | Yayın yok; PR'da CI test eder ve DMG'yi **artifact** olarak ekler (30 gün). |
+| `staging` | Birleşmiş, denenecek sürüm. | `staging` etiketli, sürekli üzerine yazılan GitHub **prerelease** (DMG + zip + SHA256SUMS). |
+| `main` | Kullanıcıya giden sürüm. Yalnızca `staging → main` PR'ı ile güncellenir. | `v<MARKETING_VERSION>-build.<CI run>` etiketli, *latest* işaretli GitHub **release**. |
+
+## Pipeline
+
+```
+push / PR ─▶ CI: Build & test ─▶ CI: Package DMG ─────────────▶ artifact qullaq-dist
+                (Debug + XCTest)   (Release build, imza,          (Qullaq.dmg, Qullaq.zip,
+                                    dmgbuild ile DMG, DMG'yi       SHA256SUMS.txt, VERSION,
+                                    bağlayıp içindeki .app'i       BUILD_NUMBER, SIGNING)
+                                    doğrula, checksum)                   │
+                                                                         ▼ (yalnızca staging/main push'ları)
+                                                 Release: artifact'ı indir, checksum'ı doğrula,
+                                                 notları yaz, GitHub release'e DMG'yi ekle
+```
+
+- DMG bir kez, CI'da üretilir; Release workflow'u yeniden derlemez, CI'ın doğruladığı dosyayı yayınlar.
+- DMG düzeni `scripts/dmg/settings.py` + `scripts/dmg/make-background.swift`: arka plan, ikon yerleri,
+  Applications kısayolu, cilt ikonu. Yerelde: `make release` (ya da sadece yeniden paketlemek için `make dmg`).
+- Son sürümün kalıcı indirme linki: `releases/latest/download/Qullaq.dmg`.
 
 ## Akış
 
@@ -25,11 +43,13 @@ feature/<kısa-ad> ──PR──▶ staging ──PR──▶ main
 `Release` workflow'u `workflow_run` ile tetiklenir: yalnızca CI'ı geçen push'lar yayınlanır.
 GitHub `workflow_run` tetikleyicisini **varsayılan daldaki** (main) workflow dosyasından okur;
 bu yüzden `.github/workflows/` değişikliklerinin `main`'e ulaşması gerekir. Elle yayın için:
-Actions → Release → *Run workflow* → `staging` veya `main`.
+Actions → Release → *Run workflow* → `staging` veya `main` (istersen bir CI run id'si; boşsa o dalın
+son yeşil CI push'u). Aynı etiket zaten varsa `main` yayını hiçbir şey yapmadan biter.
 
 ## İmzalama ve noterleme (opsiyonel)
 
-Secrets yoksa uygulama **ad-hoc** imzalanır: indiren kişi ilk açılışta sağ tık → *Aç* demeli.
+Secrets yoksa uygulama **ad-hoc** imzalanır: indiren kişi ilk açılışta Sistem Ayarları → Gizlilik ve
+Güvenlik → **Yine de Aç** demeli (release notları bunu yazar). Secrets PR build'lerine verilmez.
 Developer ID imzası + noter için repo secrets:
 
 | Secret | İçerik |

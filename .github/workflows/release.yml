@@ -1,8 +1,10 @@
 name: Release
 
-# Releases only ship commits whose CI run passed:
-#   staging -> rolling prerelease tagged `staging`
-#   main    -> versioned release `v<MARKETING_VERSION>-build.<run number>`
+# Publishes the DMG that CI built and verified (artifact `qullaq-dist`) — nothing is rebuilt here.
+#   push to staging, CI green -> rolling prerelease tagged `staging`
+#   push to main,    CI green -> release `v<MARKETING_VERSION>-build.<CI run number>` (marked latest)
+# Manual: Actions -> Release -> Run workflow (channel, optional CI run id; default = the channel's
+# latest green CI push run).
 on:
   workflow_run:
     workflows: [CI]
@@ -16,6 +18,10 @@ on:
         default: staging
         type: choice
         options: [staging, main]
+      run_id:
+        description: "CI run id to publish (optional)"
+        required: false
+        type: string
 
 concurrency:
   group: release-${{ github.event.workflow_run.head_branch || inputs.channel }}
@@ -23,110 +29,126 @@ concurrency:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
-  package:
-    name: Package & publish
+  publish:
+    name: Publish DMG
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
-    runs-on: macos-26
-    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
-      CHANNEL: ${{ github.event.workflow_run.head_branch || inputs.channel }}
-      RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-      BUILD_NUMBER: ${{ github.run_number }}
-      # Secrets can't be tested in `if:` directly; expose whether they exist instead.
-      HAS_SIGNING: ${{ secrets.MACOS_CERT_P12_BASE64 != '' && secrets.MACOS_CERT_PASSWORD != '' }}
-      HAS_NOTARY: ${{ secrets.NOTARY_APPLE_ID != '' && secrets.NOTARY_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      CHANNEL: ${{ github.event.workflow_run.head_branch || inputs.channel }}
+      TRIGGER_RUN_ID: ${{ github.event.workflow_run.id }}
+      TRIGGER_SHA: ${{ github.event.workflow_run.head_sha }}
+      INPUT_RUN_ID: ${{ inputs.run_id }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.RELEASE_SHA }}
-
-      - name: Select Xcode
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: latest-stable
-
-      - name: Cache Swift packages
-        uses: actions/cache@v4
-        with:
-          path: |
-            build/SourcePackages
-            ~/Library/Caches/org.swift.swiftpm
-          key: spm-${{ runner.os }}-${{ hashFiles('project.yml', '**/Package.resolved') }}
-          restore-keys: spm-${{ runner.os }}-
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Import Developer ID certificate
-        if: env.HAS_SIGNING == 'true'
-        env:
-          MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
-          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+      - name: Pick the CI run
+        id: ci
         run: |
-          KEYCHAIN="$RUNNER_TEMP/qullaq-signing.keychain-db"
-          KEYCHAIN_PASSWORD="$(uuidgen)"
-          echo "$MACOS_CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security import "$RUNNER_TEMP/cert.p12" -P "$MACOS_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
-          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          EXISTING_KEYCHAINS=()
-          while IFS= read -r kc; do EXISTING_KEYCHAINS+=("$kc"); done < <(security list-keychains -d user | sed 's/^ *"//; s/"$//')
-          security list-keychains -d user -s "$KEYCHAIN" "${EXISTING_KEYCHAINS[@]}"
-          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | sed -n 's/.*"\(Developer ID Application:.*\)"/\1/p' | head -1)"
-          if [ -z "$IDENTITY" ]; then
-            echo "No 'Developer ID Application' identity in the certificate" >&2
-            exit 1
+          set -euo pipefail
+          if [ -n "$TRIGGER_RUN_ID" ]; then
+            RUN_ID="$TRIGGER_RUN_ID"; SHA="$TRIGGER_SHA"
+          elif [ -n "$INPUT_RUN_ID" ]; then
+            RUN_ID="$INPUT_RUN_ID"
+            SHA="$(gh run view "$RUN_ID" --json headSha --jq .headSha)"
+          else
+            RUN_ID="$(gh run list --workflow CI --branch "$CHANNEL" --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+            SHA="$(gh run view "$RUN_ID" --json headSha --jq .headSha)"
           fi
-          echo "SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
-          rm -f "$RUNNER_TEMP/cert.p12"
+          if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
+            echo "::error::No green CI run found for $CHANNEL"; exit 1
+          fi
+          echo "Publishing CI run $RUN_ID ($SHA) to $CHANNEL"
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
-      - name: Expose notarization credentials
-        if: env.HAS_NOTARY == 'true' && env.HAS_SIGNING == 'true'
-        env:
-          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
-          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - name: Download the CI artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: qullaq-dist
+          path: dist
+          run-id: ${{ steps.ci.outputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Check artifact integrity
+        working-directory: dist
         run: |
-          {
-            echo "NOTARY_APPLE_ID=$NOTARY_APPLE_ID"
-            echo "NOTARY_PASSWORD=$NOTARY_PASSWORD"
-            echo "APPLE_TEAM_ID=$APPLE_TEAM_ID"
-          } >> "$GITHUB_ENV"
+          sha256sum --check SHA256SUMS.txt
+          ls -l
 
-      - name: Build Release & package
-        run: scripts/ci-build.sh release
+      - name: Write release notes
+        env:
+          SHA: ${{ steps.ci.outputs.sha }}
+          RUN_ID: ${{ steps.ci.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          VERSION="$(cat dist/VERSION)"
+          BUILD="$(cat dist/BUILD_NUMBER)"
+          SIGNED="$(sed -n 's/^signed=//p' dist/SIGNING)"
+          NOTARIZED="$(sed -n 's/^notarized=//p' dist/SIGNING)"
+          {
+            echo "## Install"
+            echo
+            echo "1. Download **Qullaq.dmg** below, open it and drag Qullaq into Applications."
+            if [ "$NOTARIZED" != "true" ]; then
+              echo "2. This build isn't notarized by Apple yet, so macOS blocks the first launch. Open"
+              echo "   **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Qullaq"
+              echo "   (or run \`xattr -dr com.apple.quarantine /Applications/Qullaq.app\` in Terminal)."
+              echo "3. Allow microphone, system audio and calendar access when Qullaq asks."
+            else
+              echo "2. Allow microphone, system audio and calendar access when Qullaq asks."
+            fi
+            echo
+            echo "Requires an Apple Silicon Mac with macOS 15 or later."
+            echo
+            echo "## Build"
+            echo
+            echo "Version ${VERSION} (build ${BUILD}) · commit \`${SHA:0:7}\` · [CI run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}) · signed: ${SIGNED} · notarized: ${NOTARIZED}"
+            echo
+            echo "## SHA-256"
+            echo
+            echo '```'
+            cat dist/SHA256SUMS.txt
+            echo '```'
+          } > notes.md
+          {
+            echo "VERSION=$VERSION"
+            echo "BUILD=$BUILD"
+          } >> "$GITHUB_ENV"
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish staging prerelease
         if: env.CHANNEL == 'staging'
+        env:
+          SHA: ${{ steps.ci.outputs.sha }}
         run: |
-          SHORT_SHA="${RELEASE_SHA:0:7}"
-          VERSION="$(cat build/dist/VERSION)"
           gh release delete staging --yes --cleanup-tag || true
           gh release create staging \
-            --target "$RELEASE_SHA" \
+            --target "$SHA" \
             --prerelease \
-            --title "Qullaq staging ${SHORT_SHA}" \
-            --notes "Rolling staging build of ${VERSION} from \`${SHORT_SHA}\` (run #${BUILD_NUMBER}). Signed: ${HAS_SIGNING}. Notarized: ${HAS_NOTARY}." \
-            build/dist/Qullaq.dmg build/dist/Qullaq.zip
+            --title "Qullaq staging ${SHA:0:7} (${VERSION} build ${BUILD})" \
+            --notes-file notes.md \
+            dist/Qullaq.dmg dist/Qullaq.zip dist/SHA256SUMS.txt
 
       - name: Publish release
         if: env.CHANNEL == 'main'
+        env:
+          SHA: ${{ steps.ci.outputs.sha }}
         run: |
-          VERSION="$(cat build/dist/VERSION)"
-          TAG="v${VERSION}-build.${BUILD_NUMBER}"
+          TAG="v${VERSION}-build.${BUILD}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::notice::$TAG is already published; nothing to do"
+            exit 0
+          fi
           gh release create "$TAG" \
-            --target "$RELEASE_SHA" \
-            --title "Qullaq ${VERSION} (build ${BUILD_NUMBER})" \
+            --target "$SHA" \
+            --latest \
+            --title "Qullaq ${VERSION} (build ${BUILD})" \
+            --notes-file notes.md \
             --generate-notes \
-            build/dist/Qullaq.dmg build/dist/Qullaq.zip
-
-      - name: Clean up signing keychain
-        if: always() && env.HAS_SIGNING == 'true'
-        run: security delete-keychain "$RUNNER_TEMP/qullaq-signing.keychain-db" || true
+            dist/Qullaq.dmg dist/Qullaq.zip dist/SHA256SUMS.txt
