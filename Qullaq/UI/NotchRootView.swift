@@ -195,9 +195,14 @@ struct NotchRootView: View {
     private var leftEar: some View {
         switch activity {
         case .recording:
-            RecordingDot(size: 7)
+            HStack(spacing: 5) {
+                RecordingDot(size: 7)
+                WaveformBars(level: max(recorder.transcriber?.levels[.me] ?? 0, recorder.transcriber?.levels[.them] ?? 0), bars: 4, height: 11)
+            }
         case .prompt:
-            EarGlyph(size: 12, animating: true)
+            Circle()
+                .fill(Q.accent)
+                .frame(width: 5, height: 5)
         case .failed:
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 10, weight: .semibold))
@@ -211,8 +216,9 @@ struct NotchRootView: View {
     private var rightEar: some View {
         switch activity {
         case .recording:
+            // The ear sits right of the camera: "I'm listening".
             HStack(spacing: 5) {
-                WaveformBars(level: max(recorder.transcriber?.levels[.me] ?? 0, recorder.transcriber?.levels[.them] ?? 0), bars: 4, height: 11)
+                EarGlyph(size: 11, animating: true)
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     Text(Fmt.clock(Date().timeIntervalSince(recorder.transcriber?.startedAt ?? Date())))
                         .font(.system(size: 10, weight: .medium).monospacedDigit())
@@ -226,9 +232,7 @@ struct NotchRootView: View {
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Q.success)
         case .prompt:
-            Circle()
-                .fill(Q.accent)
-                .frame(width: 5, height: 5)
+            EarGlyph(size: 12, animating: true)
         case .failed, .none:
             EmptyView()
         }
