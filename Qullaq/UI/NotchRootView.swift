@@ -243,6 +243,7 @@ struct NotchRootView: View {
     @ViewBuilder
     private var contentView: some View {
         switch viewModel.content {
+        case .greeting: GreetingView(viewModel: viewModel)
         case .home: HomeView(viewModel: viewModel)
         case .live: LiveView(viewModel: viewModel)
         case .processing: ProcessingView(viewModel: viewModel)

@@ -63,6 +63,7 @@ final class MeetingRecorder: ObservableObject {
         case .preparing, .recording: return .live
         case .finishing, .analyzing: return .processing
         case .idle, .failed:
+            if phase == .idle, environment.meetingWatcher.prompt != nil { return .greeting }
             if let id = unseenSessionID { return .session(id) }
             return .home
         }

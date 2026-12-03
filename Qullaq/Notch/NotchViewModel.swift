@@ -25,6 +25,8 @@ enum NotchOpenReason: Equatable {
 
 /// What the opened panel shows.
 enum NotchContent: Hashable {
+    /// "Selam 👋" card when a meeting or the microphone is detected.
+    case greeting
     case home
     case live
     case processing
@@ -41,6 +43,8 @@ final class NotchRouter {
     enum Request {
         case open(NotchContent, NotchOpenReason)
         case close
+        /// Close only if the panel still shows this screen (the user may have moved on).
+        case closeIfShowing(NotchContent)
         case bounce
     }
     let requests = PassthroughSubject<Request, Never>()
@@ -50,6 +54,7 @@ final class NotchRouter {
         requests.send(.open(content, reason))
     }
     func close() { requests.send(.close) }
+    func close(ifShowing content: NotchContent) { requests.send(.closeIfShowing(content)) }
     func bounce() { requests.send(.bounce) }
 }
 
@@ -72,6 +77,7 @@ final class NotchViewModel: ObservableObject {
     var openedSize: CGSize {
         let maxWidth = screenRect.width - 40
         switch content {
+        case .greeting:   return CGSize(width: min(maxWidth, 460), height: 170)
         case .home:       return CGSize(width: min(maxWidth, 560), height: 400)
         case .live:       return CGSize(width: min(maxWidth, 600), height: 460)
         case .processing: return CGSize(width: min(maxWidth, 520), height: 330)
@@ -108,6 +114,8 @@ final class NotchViewModel: ObservableObject {
                     self.open(reason: reason)
                 case .close:
                     self.close()
+                case .closeIfShowing(let content):
+                    if self.content == content { self.close() }
                 case .bounce:
                     self.bounceToken += 1
                 }
