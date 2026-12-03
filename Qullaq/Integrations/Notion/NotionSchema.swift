@@ -40,6 +40,8 @@ enum NotionProperty {
 
 struct NotionSchemaPlan: Equatable {
     var titleProperty: String?
+    /// Qullaq's property name → the name the database actually uses ("kategori" for "Kategori").
+    var names: [String: String]
     var missingProperties: [String]
     /// Property → option names to add.
     var missingOptions: [String: [String]]
@@ -58,11 +60,14 @@ struct NotionSchemaPlan: Equatable {
         var missing: [String] = []
         var options: [String: [String]] = [:]
         var conflicts: [String] = []
+        var names: [String: String] = [:]
         for required in NotionProperty.required {
             guard let existing = byName[key(required.name)] else {
                 missing.append(required.name)
+                names[required.name] = required.name
                 continue
             }
+            names[required.name] = existing.name
             guard existing.type == required.type else {
                 conflicts.append("\"\(existing.name)\" \(existing.type) türünde, \(required.type) olmalı")
                 continue
@@ -71,7 +76,7 @@ struct NotionSchemaPlan: Equatable {
             let lacking = required.options.filter { !have.contains(key($0)) }
             if !lacking.isEmpty { options[existing.name] = lacking }
         }
-        return NotionSchemaPlan(titleProperty: title, missingProperties: missing, missingOptions: options, conflicts: conflicts)
+        return NotionSchemaPlan(titleProperty: title, names: names, missingProperties: missing, missingOptions: options, conflicts: conflicts)
     }
 
     /// The `properties` body for PATCH /v1/data_sources/{id}. Select option lists replace the

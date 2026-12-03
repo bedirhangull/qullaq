@@ -169,6 +169,10 @@ struct MeetingTask: Codable, Hashable, Identifiable, Sendable {
     /// A candidate Linear issue this task belongs to, if any.
     var linearIssueIdentifier: String?
     var linearIssueURL: String?
+    /// Set once the task has a page in the team's Notion database.
+    var notionPageID: String?
+    var notionPageURL: String?
+    var notionSentAt: Date?
 }
 
 struct MeetingAnalysis: Codable, Hashable, Sendable {
@@ -220,6 +224,8 @@ struct MeetingSession: Codable, Identifiable, Hashable, Sendable {
     /// Set once the cleanup pass ran; nil means it has not (or every batch failed).
     var cleanup: TranscriptCleanupInfo?
     var analysis: MeetingAnalysis?
+    /// Why the last Notion send failed; nil after a successful one.
+    var notionError: String?
     var status: SessionStatus = .recording
     var errorMessage: String?
 

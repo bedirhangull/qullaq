@@ -15,6 +15,7 @@ struct SessionDetailView: View {
     @ObservedObject private var store = AppEnvironment.shared.store
     @ObservedObject private var recorder = AppEnvironment.shared.recorder
     @ObservedObject private var linear = AppEnvironment.shared.linear
+    @ObservedObject private var notion = AppEnvironment.shared.notion
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showTranscript = false
     @State private var showRawTranscript = false
@@ -156,7 +157,29 @@ struct SessionDetailView: View {
 
         if let tasks = analysis.tasks, !tasks.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                SectionTitle(text: "Görevler", trailing: "\(tasks.count)")
+                HStack(spacing: 8) {
+                    SectionTitle(text: "Görevler", trailing: "\(tasks.count)")
+                    if notion.isConfigured, tasks.contains(where: { $0.notionPageID == nil }) {
+                        Button {
+                            recorder.sendToNotion(sessionID: sessionID)
+                        } label: {
+                            if recorder.busyActions.contains("notion:\(sessionID.uuidString)") {
+                                Spinner(size: 10)
+                            } else {
+                                Text("Notion'a gönder")
+                            }
+                        }
+                        .buttonStyle(SecondaryButtonStyle(compact: true))
+                        .disabled(recorder.busyActions.contains("notion:\(sessionID.uuidString)"))
+                    }
+                }
+                if let error = session.notionError {
+                    Text(error)
+                        .font(Q.Font.caption)
+                        .foregroundStyle(Q.warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(tasks.enumerated()), id: \.offset) { index, task in
                         if index > 0 {
@@ -593,10 +616,19 @@ private struct MeetingTaskRow: View {
                 Spacer(minLength: 0)
             }
             let meta = [task.owner, task.linearIssueIdentifier].compactMap { $0 }
-            if !meta.isEmpty {
-                Text(meta.joined(separator: " · "))
-                    .font(Q.Font.caption)
-                    .foregroundStyle(Q.textSecondary)
+            if !meta.isEmpty || task.notionPageURL != nil {
+                HStack(spacing: 6) {
+                    if !meta.isEmpty {
+                        Text(meta.joined(separator: " · "))
+                            .font(Q.Font.caption)
+                            .foregroundStyle(Q.textSecondary)
+                    }
+                    if let link = task.notionPageURL.flatMap(URL.init(string:)) {
+                        Link("Notion", destination: link)
+                            .font(Q.Font.caption)
+                            .foregroundStyle(Q.accent)
+                    }
+                }
             }
             if let quote = task.quote {
                 Text("“\(quote.text)” — \(quote.speaker)")

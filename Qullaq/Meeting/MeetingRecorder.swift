@@ -316,8 +316,49 @@ final class MeetingRecorder: ObservableObject {
                 $0.errorMessage = "Analiz başarısız: \(error.localizedDescription)"
             }
         }
+        if environment.settings.notionAutoSend, environment.notion.isConfigured {
+            await syncToNotion(id)
+        }
         environment.store.exportMarkdown(id, names: speakerNames(for: environment.store.session(id)))
         finish(id)
+    }
+
+    // MARK: - Notion
+
+    /// "Notion'a gönder": an explicit send, also when automatic sending is off.
+    func sendToNotion(sessionID: UUID) {
+        let key = "notion:\(sessionID.uuidString)"
+        guard !busyActions.contains(key) else { return }
+        busyActions.insert(key)
+        Task {
+            defer { busyActions.remove(key) }
+            await syncToNotion(sessionID)
+        }
+    }
+
+    /// Sends the session's unsent tasks. Failures are recorded on the session, never thrown:
+    /// the analysis is done either way and the send can be repeated without duplicates.
+    private func syncToNotion(_ id: UUID) async {
+        guard let session = environment.store.session(id), let tasks = session.analysis?.tasks, !tasks.isEmpty else { return }
+        guard tasks.contains(where: { $0.notionPageID == nil }) else { return }
+        if case .analyzing = phase { phase = .analyzing("Notion'a gönderiliyor…") }
+        do {
+            let sync = NotionTaskSync(client: try environment.notion.makeClient(), databaseID: environment.settings.notionDatabaseID)
+            guard !environment.settings.notionDatabaseID.isEmpty else { throw NotionError.missingDatabase }
+            let created = try await sync.send(tasks, session: session) { [weak self] title, page in
+                self?.environment.store.update(id) { session in
+                    guard let index = session.analysis?.tasks?.firstIndex(where: { $0.title == title }) else { return }
+                    session.analysis?.tasks?[index].notionPageID = page.id
+                    session.analysis?.tasks?[index].notionPageURL = page.url
+                    session.analysis?.tasks?[index].notionSentAt = Date()
+                }
+            }
+            environment.store.update(id) { $0.notionError = nil }
+            logger.info("Notion: \(created) pages created")
+        } catch {
+            logger.error("Notion send failed: \(error.localizedDescription, privacy: .public)")
+            environment.store.update(id) { $0.notionError = "Notion'a gönderilemedi: \(error.localizedDescription)" }
+        }
     }
 
     /// The cleanup pass: Claude's corrections replace `segments`; the Whisper output stays in

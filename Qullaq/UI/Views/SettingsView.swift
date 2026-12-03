@@ -294,6 +294,12 @@ struct SettingsView: View {
             }
             .settingsRowPadding()
 
+            ToggleRow(
+                title: "Görevleri otomatik gönder",
+                hint: "Analiz bitince görevler database'e eklenir. Kapalıyken toplantı sayfasından elle gönderilir.",
+                isOn: $settings.notionAutoSend
+            )
+
             if notion.isConfigured {
                 SettingsRow(title: "Bağlantı", hint: "Database'i okur; hiçbir şey yazmaz.") {
                     Button {

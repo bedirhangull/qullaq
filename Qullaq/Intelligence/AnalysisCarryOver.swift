@@ -10,7 +10,8 @@
 import Foundation
 
 enum AnalysisCarryOver {
-    /// `new` with the write state of `old` copied onto matching items.
+    /// `new` with the write state of `old` (Linear comments, created issues, Notion pages) copied
+    /// onto matching items.
     static func apply(old: MeetingAnalysis?, to new: MeetingAnalysis) -> MeetingAnalysis {
         guard let old else { return new }
         var result = new
@@ -36,6 +37,27 @@ enum AnalysisCarryOver {
             unmatched.remove(at: match)
         }
         result.newTaskSuggestions += unmatched
+
+        // Notion pages: same task title → same page. Tasks already sent but no longer found stay
+        // in the list; their pages are neither updated nor deleted.
+        if let oldTasks = old.tasks {
+            var sentByTitle: [String: MeetingTask] = [:]
+            for task in oldTasks where task.notionPageID != nil {
+                sentByTitle[normalizedTitle(task.title)] = task
+            }
+            var tasks = result.tasks ?? []
+            for index in tasks.indices where tasks[index].notionPageID == nil {
+                guard let sent = sentByTitle.removeValue(forKey: normalizedTitle(tasks[index].title)) else { continue }
+                tasks[index].notionPageID = sent.notionPageID
+                tasks[index].notionPageURL = sent.notionPageURL
+                tasks[index].notionSentAt = sent.notionSentAt
+            }
+            let leftovers = oldTasks.filter { task in
+                task.notionPageID != nil && sentByTitle[normalizedTitle(task.title)] != nil
+            }
+            tasks += leftovers
+            if result.tasks != nil || !tasks.isEmpty { result.tasks = tasks }
+        }
         return result
     }
 
