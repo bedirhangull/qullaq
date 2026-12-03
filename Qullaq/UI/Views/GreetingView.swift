@@ -115,7 +115,6 @@ struct WelcomeCard: View {
                 Text("Dinle")
             }
             .buttonStyle(QPrimaryButtonStyle(fullWidth: true))
-            .keyboardShortcut(.defaultAction)
             Button(action: listenRoom) {
                 QIcon.waveform.image(size: QTokens.Size.iconMedium)
                 Text("Ortamı dinle")
