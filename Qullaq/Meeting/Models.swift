@@ -137,11 +137,47 @@ struct TaskSuggestion: Codable, Hashable, Identifiable, Sendable {
     var createdIssueURL: String?
 }
 
+/// Kinds of work a meeting produces; raw values are what Claude returns.
+enum TaskCategory: String, Codable, Hashable, Sendable, CaseIterable {
+    case bug
+    case feature
+    case research
+    case followUp = "follow_up"
+    case meeting
+    case other
+
+    /// Turkish label, also the Notion select option.
+    var label: String {
+        switch self {
+        case .bug: return "Bug"
+        case .feature: return "Feature"
+        case .research: return "Araştırma"
+        case .followUp: return "Takip"
+        case .meeting: return "Toplantı"
+        case .other: return "Diğer"
+        }
+    }
+}
+
+/// One task that came out of the whole conversation (not only Linear-related work).
+struct MeetingTask: Codable, Hashable, Identifiable, Sendable {
+    var id: String { title }
+    var title: String
+    var category: TaskCategory
+    var owner: String?
+    var quote: Quote?
+    /// A candidate Linear issue this task belongs to, if any.
+    var linearIssueIdentifier: String?
+    var linearIssueURL: String?
+}
+
 struct MeetingAnalysis: Codable, Hashable, Sendable {
     var summary: String
     var decisions: [String]
     var taskContexts: [TaskContext]
     var newTaskSuggestions: [TaskSuggestion]
+    /// Categorized tasks from the whole meeting; nil for analyses made before v0.2.
+    var tasks: [MeetingTask]?
     var generatedAt: Date
     /// "claude-code:claude-opus-5-5" or "api:claude-opus-5-5"
     var generatedBy: String

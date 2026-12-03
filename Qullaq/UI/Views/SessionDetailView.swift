@@ -154,6 +154,21 @@ struct SessionDetailView: View {
             }
         }
 
+        if let tasks = analysis.tasks, !tasks.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionTitle(text: "Görevler", trailing: "\(tasks.count)")
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(tasks.enumerated()), id: \.offset) { index, task in
+                        if index > 0 {
+                            Rectangle().fill(Q.hairline).frame(height: 1)
+                        }
+                        MeetingTaskRow(task: task)
+                    }
+                }
+                .background(RoundedRectangle(cornerRadius: Q.radius, style: .continuous).fill(Q.surface))
+            }
+        }
+
         Text("\(analysis.generatedBy) · \(Fmt.dayTime.string(from: analysis.generatedAt))")
             .font(Q.Font.micro.monospacedDigit())
             .foregroundStyle(Q.textTertiary)
@@ -557,5 +572,41 @@ private struct SuggestionCard: View {
             .disabled(isCreating)
             .transition(.opacity)
         }
+    }
+}
+
+// MARK: - Task row
+
+/// One categorized task: category, title, owner / Linear issue, and its quote.
+private struct MeetingTaskRow: View {
+    let task: MeetingTask
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Chip(text: task.category.label)
+                Text(task.title)
+                    .font(Q.Font.body)
+                    .foregroundStyle(Q.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                Spacer(minLength: 0)
+            }
+            let meta = [task.owner, task.linearIssueIdentifier].compactMap { $0 }
+            if !meta.isEmpty {
+                Text(meta.joined(separator: " · "))
+                    .font(Q.Font.caption)
+                    .foregroundStyle(Q.textSecondary)
+            }
+            if let quote = task.quote {
+                Text("“\(quote.text)” — \(quote.speaker)")
+                    .font(Q.Font.caption)
+                    .foregroundStyle(Q.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
     }
 }

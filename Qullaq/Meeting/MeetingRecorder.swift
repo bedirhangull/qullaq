@@ -296,7 +296,8 @@ final class MeetingRecorder: ObservableObject {
             let analysis = try await extractor.analyze(
                 session: session,
                 issues: issues,
-                names: speakerNames(for: session)
+                names: speakerNames(for: session),
+                previousTaskTitles: session.analysis?.tasks?.map(\.title) ?? []
             ) { [weak self] message in
                 self?.phase = .analyzing(message)
             }
