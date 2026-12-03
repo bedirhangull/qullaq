@@ -472,8 +472,11 @@ enum QTokens {
 
         static let shadowRadius: CGFloat = 35
         static let shadowY: CGFloat = 28
+        /// Closed-notch glow, CSS `0 6px 24px -4px`: the body shrunk by 4 pt, dropped 6 pt and
+        /// blurred (CSS blur 24 px = Gaussian σ 12 = SwiftUI `.blur(radius: 12)`).
         static let closedShadowRadius: CGFloat = 12
         static let closedShadowY: CGFloat = 6
+        static let closedShadowSpread: CGFloat = -4
     }
 
     // MARK: - Motion (no linear easing except the welcome countdown)

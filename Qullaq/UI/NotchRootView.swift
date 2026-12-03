@@ -131,8 +131,10 @@ struct NotchRootView: View {
     /// Closed: recording glows violet, done glows green, everything else casts nothing.
     private var background: some View {
         ZStack {
+            closedGlow
             shape.fill(Color.black)
-                .shadow(color: shadow.color, radius: shadow.radius, y: shadow.y)
+                .shadow(color: isOpened ? QTokens.Gradient.panelShadow : .clear,
+                        radius: QTokens.Panel.shadowRadius, y: QTokens.Panel.shadowY)
             ZStack(alignment: .bottom) {
                 QPanelGlow()
                 UnevenRoundedRectangle(bottomLeadingRadius: QTokens.Radius.xl, bottomTrailingRadius: QTokens.Radius.xl, style: .circular)
@@ -148,17 +150,26 @@ struct NotchRootView: View {
         .allowsHitTesting(false)
     }
 
-    private var shadow: (color: Color, radius: CGFloat, y: CGFloat) {
-        if isOpened {
-            return (QTokens.Gradient.panelShadow, QTokens.Panel.shadowRadius, QTokens.Panel.shadowY)
-        }
+    /// The spec's closed glow as CSS draws it (`0 6px 24px -4px`): the body shrunk by the
+    /// negative spread, dropped and blurred. A plain `.shadow` has no spread and came out wider
+    /// and stronger than the design.
+    private var closedGlow: some View {
+        let inset = -QTokens.Panel.closedShadowSpread
+        let radius = max(0, QTokens.Radius.notchClosed - inset)
+        return UnevenRoundedRectangle(bottomLeadingRadius: radius, bottomTrailingRadius: radius, style: .circular)
+            .fill(closedGlowColor)
+            .padding(.horizontal, QTokens.Radius.ear + inset)
+            .padding(.vertical, inset)
+            .offset(y: QTokens.Panel.closedShadowY)
+            .blur(radius: QTokens.Panel.closedShadowRadius)
+            .opacity(isOpened ? 0 : 1)
+    }
+
+    private var closedGlowColor: Color {
         switch closedState.kind {
-        case .recording:
-            return (QTokens.Gradient.recordingShadow, QTokens.Panel.closedShadowRadius, QTokens.Panel.closedShadowY)
-        case .done:
-            return (QTokens.Gradient.doneShadow, QTokens.Panel.closedShadowRadius, QTokens.Panel.closedShadowY)
-        default:
-            return (.clear, 0, 0)
+        case .recording: return QTokens.Gradient.recordingShadow
+        case .done: return QTokens.Gradient.doneShadow
+        default: return .clear
         }
     }
 
