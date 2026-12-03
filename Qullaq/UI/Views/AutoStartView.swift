@@ -37,7 +37,6 @@ struct AutoStartView: View {
                     HStack(spacing: QTokens.Space.m) {
                         Button("Şimdi başla") { watcher.startAutoRecording() }
                             .buttonStyle(QPrimaryButtonStyle(fullWidth: true))
-                            .keyboardShortcut(.defaultAction)
                         Button("İptal") { watcher.cancelAutoRecording() }
                             .buttonStyle(.qSecondary)
                             .keyboardShortcut(.cancelAction)
