@@ -132,7 +132,6 @@ private struct RecordingBody: View {
     let names: SpeakerNames
 
     @ObservedObject private var recorder = AppEnvironment.shared.recorder
-    @ObservedObject private var settings = AppSettings.shared
     @StateObject private var levels = LiveLevels()
     @State private var confirmCancel = false
     private let tick = Timer.publish(every: 1.0 / 16, on: .main, in: .common).autoconnect()
@@ -300,11 +299,10 @@ private struct RecordingBody: View {
         .animation(QTokens.Motion.fade, value: confirmCancel)
     }
 
-    /// "Otomatik", "Açık", "Kapalı"; in auto mode with what it chose right now.
+    /// What the microphone actually uses: always "Kapalı" in a meeting (see
+    /// `LiveTranscriber.wantsEchoCancellation`), "Açık" in a room recording when turned on.
     private var echoLabel: String {
-        let mode = settings.echoMode
-        guard mode == .auto else { return mode.label }
-        return "Otomatik (\(transcriber.echoCancellation ? "açık" : "kapalı"))"
+        transcriber.echoCancellation ? "Açık" : "Kapalı"
     }
 }
 

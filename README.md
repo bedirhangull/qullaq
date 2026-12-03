@@ -21,9 +21,10 @@ questions and action items that **relate to your Linear issues**, so you stay on
   FaceTime, Slack or Google Meet; a softer line for other apps) that closes itself after 20 seconds.
 - **Listens both ways.** *Listen to meeting*: microphone (**me**) + system audio (**them**, via a
   Core Audio process tap). *Listen to the room*: microphone only, for in-person meetings.
-- **No doubled lines.** Echo cancellation turns on by itself when the call plays through speakers and
-  off for headphones (Settings → Whisper → Otomatik / Açık / Kapalı); mic lines that only repeat the other
-  side are dropped, and overlapping turns are ordered by time.
+- **No doubled lines.** When the call plays through speakers the mic hears the other side too; mic
+  lines that only repeat what system audio already has (±1.5 s) are dropped, and overlapping turns are
+  ordered by time. Apple voice processing is never used in meeting mode (it silences the system audio
+  tap); Settings → Whisper → Yankı engelleme "Açık" turns it on for room recordings only.
 - **Local Whisper.** WhisperKit on Core ML, `large-v3 turbo` by default. Audio never leaves your Mac.
 - **Cleaned-up transcript.** When the session ends, Claude fixes speech-to-text mistakes (names, issue
   identifiers, jargon, punctuation) without changing what was said; the raw Whisper text is kept too.

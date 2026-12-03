@@ -57,12 +57,17 @@ final class EchoPolicyTests: XCTestCase {
         }
     }
 
-    func testRoomRecordingSkipsAutoEchoCancellation() {
-        let speakers = route(.builtInSpeaker)
-        XCTAssertTrue(LiveTranscriber.wantsEchoCancellation(mode: .auto, capture: .meeting, route: speakers))
-        XCTAssertFalse(LiveTranscriber.wantsEchoCancellation(mode: .auto, capture: .room, route: speakers))
-        XCTAssertTrue(LiveTranscriber.wantsEchoCancellation(mode: .on, capture: .room, route: speakers))
-        XCTAssertFalse(LiveTranscriber.wantsEchoCancellation(mode: .auto, capture: .meeting, route: route(.bluetooth)))
+    func testMeetingModeNeverUsesVoiceProcessing() {
+        // With voice processing on, the system audio tap delivers nothing: the other side is lost.
+        for mode in EchoCancellationMode.allCases {
+            XCTAssertFalse(LiveTranscriber.wantsEchoCancellation(mode: mode, capture: .meeting), "\(mode)")
+        }
+    }
+
+    func testRoomModeUsesItOnlyWhenTurnedOn() {
+        XCTAssertTrue(LiveTranscriber.wantsEchoCancellation(mode: .on, capture: .room))
+        XCTAssertFalse(LiveTranscriber.wantsEchoCancellation(mode: .auto, capture: .room))
+        XCTAssertFalse(LiveTranscriber.wantsEchoCancellation(mode: .off, capture: .room))
     }
 
     // MARK: - Settings migration

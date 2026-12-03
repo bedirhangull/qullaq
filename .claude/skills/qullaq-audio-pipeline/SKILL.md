@@ -28,14 +28,14 @@ Files: `Qullaq/Audio/*`, `Qullaq/Transcription/*`, orchestration in `Qullaq/Meet
 
 - **Speaker labels come from the source**, not diarization: mic = me, system audio = them.
   Laptop speakers leak "them" into the mic → duplicate lines. Two defenses:
-  1. `AppSettings.echoMode` (Otomatik / Açık / Kapalı, migrated from the old `echoCancellation` Bool:
-     true → Açık, false → Otomatik). Otomatik reads `OutputRoute.current()` — transport type, and for
-     built-in output the data source (`'ispk'` speaker / `'hdpn'` jack) — and `EchoPolicy` turns voice
-     processing on for speakers/HDMI/AirPlay/unknown, off for headphones, Bluetooth and USB headsets.
-     Only in `.meeting` mode. `OutputRouteMonitor` follows default-output and data-source changes and
-     `MicrophoneCapture.setEchoCancellation` rebuilds the engine. Voice processing flips post
+  1. Apple voice processing is **never on in `.meeting` mode**: with it on, the Core Audio process tap
+     delivers no audio at all (measured 2026-12-03: the system lane silent with Açık and with Otomatik on
+     speakers, fine with it off) — see `LiveTranscriber.wantsEchoCancellation`. `AppSettings.echoMode`
+     "Açık" turns it on for `.room` recordings only; Otomatik and Kapalı keep it off. The mic then
+     reports 48 kHz × 9 channels (downmixed by `AudioResampler`). Voice processing flips post
      `AVAudioEngineConfigurationChange`: the handler ignores it while the engine runs and backs off after
-     5 restarts in 10 s — keep both guards or it loops.
+     5 restarts in 10 s — keep both guards or it loops. (`EchoPolicy` / `OutputRouteMonitor` still
+     detect speakers vs headphones but no longer drive voice processing.)
   2. `TranscriptMerger.droppingEcho`: a `.me` segment of ≥3 words whose words are ≥60 % contained in
      `.them` speech within ±1.5 s is dropped (Turkish-folded tokens, `ı`→`i`). Applied at stop, in the
      chunker and in the live view (`visibleSegments`); `rawSegments` keeps everything.
