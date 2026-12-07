@@ -76,6 +76,38 @@ struct LinearTeam: Codable, Hashable, Identifiable, Sendable {
     var name: String
 }
 
+/// A member of a Linear team, for assigning created issues.
+struct LinearMember: Codable, Hashable, Identifiable, Sendable {
+    var id: String
+    var name: String
+    var displayName: String?
+    var email: String?
+    var active: Bool?
+}
+
+struct LinearLabel: Codable, Hashable, Identifiable, Sendable {
+    var id: String
+    var name: String
+}
+
+/// Who and which labels a team's new issues can get.
+struct LinearTeamDirectory: Hashable, Sendable {
+    var teamId: String
+    var members: [LinearMember]
+    var labels: [LinearLabel]
+}
+
+struct LinearCreatedIssue: Hashable, Sendable {
+    var id: String
+    var identifier: String
+    var url: String
+}
+
+struct LinearCreatedComment: Hashable, Sendable {
+    var id: String
+    var url: String?
+}
+
 struct LinearIssue: Codable, Hashable, Identifiable, Sendable {
     var id: String
     /// e.g. "HRP-684"
@@ -173,6 +205,17 @@ struct MeetingTask: Codable, Hashable, Identifiable, Sendable {
     var notionPageID: String?
     var notionPageURL: String?
     var notionSentAt: Date?
+    /// Set once the task was sent to Linear (one explicit click), either as a new issue
+    /// (`linearIssueID` + identifier + URL) or as a comment on the matched issue
+    /// (`linearCommentID` + URL). A sent task is never sent again.
+    var linearIssueID: String?
+    var linearCreatedIssueIdentifier: String?
+    var linearCreatedIssueURL: String?
+    var linearCommentID: String?
+    var linearCommentURL: String?
+    var linearSentAt: Date?
+
+    var isSentToLinear: Bool { linearIssueID != nil || linearCommentID != nil }
 }
 
 struct MeetingAnalysis: Codable, Hashable, Sendable {

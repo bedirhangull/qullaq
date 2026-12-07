@@ -36,6 +36,8 @@ struct LinearGraphQLClient: Sendable {
 
     /// "Bearer <oauth token>" or a bare personal API key.
     let authorization: String
+    /// Injected in tests (URLProtocol stub): tests never reach api.linear.app.
+    var session: URLSession = .shared
 
     private struct Envelope<T: Decodable>: Decodable {
         var data: T?
@@ -61,7 +63,7 @@ struct LinearGraphQLClient: Sendable {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await URLSession.shared.data(for: request)
+            (data, response) = try await session.data(for: request)
         } catch {
             throw LinearError.network(error.localizedDescription)
         }
@@ -144,8 +146,29 @@ enum LinearQueries {
     """
 
     static let issueCreate = """
-    mutation QullaqCreateIssue($teamId: String!, $title: String!, $description: String) {
-      issueCreate(input: { teamId: $teamId, title: $title, description: $description }) { success issue { id identifier url } }
+    mutation QullaqCreateIssue($teamId: String!, $title: String!, $description: String, $assigneeId: String, $labelIds: [String!]) {
+      issueCreate(input: { teamId: $teamId, title: $title, description: $description, assigneeId: $assigneeId, labelIds: $labelIds }) { success issue { id identifier url } }
+    }
+    """
+
+    /// A team's members (for the assignee) and the labels its issues can use: the team's own
+    /// and the workspace's (team: null).
+    static let teamDirectory = """
+    query QullaqTeamDirectory($teamId: String!) {
+      team(id: $teamId) {
+        id
+        members(first: 250) { nodes { id name displayName email active } }
+      }
+      issueLabels(first: 250, filter: { or: [{ team: { id: { eq: $teamId } } }, { team: { null: true } }] }) {
+        nodes { id name }
+      }
+    }
+    """
+
+    /// An issue by identifier ("HRP-684"): its id for commentCreate.
+    static let issueLookup = """
+    query QullaqIssueLookup($id: String!) {
+      issue(id: $id) { id identifier url }
     }
     """
 }
@@ -227,6 +250,20 @@ struct LinearCommentResponse: Decodable {
     var commentCreate: Payload
 }
 
+struct LinearTeamDirectoryResponse: Decodable {
+    struct Team: Decodable {
+        var id: String
+        var members: LinearNodes<LinearMember>
+    }
+    var team: Team
+    var issueLabels: LinearNodes<LinearLabel>
+}
+
+struct LinearIssueLookupResponse: Decodable {
+    struct Issue: Decodable { var id: String; var identifier: String; var url: String }
+    var issue: Issue
+}
+
 struct LinearIssueCreateResponse: Decodable {
     struct Payload: Decodable {
         struct Issue: Decodable { var id: String; var identifier: String; var url: String }
@@ -234,4 +271,42 @@ struct LinearIssueCreateResponse: Decodable {
         var issue: Issue?
     }
     var issueCreate: Payload
+}
+
+// MARK: - Calls used to send meeting tasks
+
+extension LinearGraphQLClient {
+    func teamDirectory(teamId: String) async throws -> LinearTeamDirectory {
+        let response = try await request(LinearQueries.teamDirectory, variables: ["teamId": teamId], as: LinearTeamDirectoryResponse.self)
+        return LinearTeamDirectory(
+            teamId: response.team.id,
+            members: response.team.members.nodes.filter { $0.active != false },
+            labels: response.issueLabels.nodes
+        )
+    }
+
+    /// The issue's id and URL for an identifier such as "HRP-684".
+    func issueReference(identifier: String) async throws -> (id: String, url: String) {
+        let response = try await request(LinearQueries.issueLookup, variables: ["id": identifier], as: LinearIssueLookupResponse.self)
+        return (response.issue.id, response.issue.url)
+    }
+
+    func createIssue(teamId: String, title: String, description: String, assigneeId: String?, labelIds: [String]) async throws -> LinearCreatedIssue {
+        var variables: [String: Any] = ["teamId": teamId, "title": title, "description": description]
+        if let assigneeId { variables["assigneeId"] = assigneeId }
+        if !labelIds.isEmpty { variables["labelIds"] = labelIds }
+        let response = try await request(LinearQueries.issueCreate, variables: variables, as: LinearIssueCreateResponse.self)
+        guard response.issueCreate.success, let issue = response.issueCreate.issue else {
+            throw LinearError.graphQL("Görev oluşturulamadı.")
+        }
+        return LinearCreatedIssue(id: issue.id, identifier: issue.identifier, url: issue.url)
+    }
+
+    func createComment(issueId: String, body: String) async throws -> LinearCreatedComment {
+        let response = try await request(LinearQueries.commentCreate, variables: ["issueId": issueId, "body": body], as: LinearCommentResponse.self)
+        guard response.commentCreate.success, let comment = response.commentCreate.comment else {
+            throw LinearError.graphQL("Yorum eklenemedi.")
+        }
+        return LinearCreatedComment(id: comment.id, url: comment.url)
+    }
 }
