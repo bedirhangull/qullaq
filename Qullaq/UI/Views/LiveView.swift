@@ -7,7 +7,10 @@
 //  from the bottom under a fade, and a bottom bar with echo cancellation, İptal and Bitir.
 //
 
+import OSLog
 import SwiftUI
+
+private let logger = Logger(subsystem: "com.qullaq.app", category: "Recorder")
 
 struct LiveView: View {
     @ObservedObject var viewModel: NotchViewModel
@@ -130,6 +133,7 @@ private struct RecordingBody: View {
     @ObservedObject private var recorder = AppEnvironment.shared.recorder
     @StateObject private var levels = LiveLevels()
     @State private var confirmCancel = false
+    @State private var finish = FinishConfirmation()
     private let tick = Timer.publish(every: 1.0 / 16, on: .main, in: .common).autoconnect()
 
     private var isRoom: Bool { session?.mode == .room }
@@ -278,24 +282,59 @@ private struct RecordingBody: View {
                     .buttonStyle(.qTertiary)
                     .focusable(false)
             } else {
-                Button("İptal") { confirmCancel = true }
-                    .buttonStyle(.qTertiary)
-                    .focusable(false)
-                Button {
-                    recorder.stop(trigger: .currentEvent(control: "Bitir"))
-                } label: {
-                    QIcon.stop.image(size: QTokens.Size.icon)
-                    Text("Bitir")
+                Button("İptal") {
+                    finish.reset()
+                    confirmCancel = true
                 }
-                // No Return shortcut: the panel can be key while the user types elsewhere, and a
-                // stray Return must not end the recording.
-                .buttonStyle(QPrimaryButtonStyle(horizontalPadding: QTokens.Size.buttonPaddingWide))
+                .buttonStyle(.qTertiary)
                 .focusable(false)
+                finishButton
             }
         }
         .frame(height: QTokens.Size.liveBottomBar)
         .overlay(alignment: .top) { QRowSeparator() }
         .animation(QTokens.Motion.fade, value: confirmCancel)
+        .animation(QTokens.Motion.fade, value: finish.armedAt)
+        // Back to "Bitir" when the confirmation window passes without a second click.
+        .task(id: finish.armedAt) {
+            guard finish.armedAt != nil else { return }
+            try? await Task.sleep(for: .seconds(finish.window))
+            if finish.expire(at: Date()) { logger.info("Finish confirmation expired") }
+        }
+    }
+
+    /// "Bitir" asks once ("Emin misin? Bitir"); only a second click within the window ends the
+    /// recording, and a key press never does. No Return shortcut either: the panel can be key
+    /// while the user types elsewhere.
+    @ViewBuilder
+    private var finishButton: some View {
+        if finish.isArmed(at: Date()) {
+            Button(action: tapFinish) {
+                QIcon.stop.image(size: QTokens.Size.icon)
+                Text("Emin misin? Bitir")
+            }
+            .buttonStyle(QConfirmButtonStyle(horizontalPadding: QTokens.Size.buttonPaddingWide))
+            .focusable(false)
+        } else {
+            Button(action: tapFinish) {
+                QIcon.stop.image(size: QTokens.Size.icon)
+                Text("Bitir")
+            }
+            .buttonStyle(QPrimaryButtonStyle(horizontalPadding: QTokens.Size.buttonPaddingWide))
+            .focusable(false)
+        }
+    }
+
+    private func tapFinish() {
+        let trigger = StopTrigger.currentEvent(control: "Bitir")
+        switch finish.tap(at: Date(), kind: trigger.kind) {
+        case .arm:
+            logger.info("Finish armed: \(trigger.logMessage, privacy: .public)")
+        case .finish:
+            recorder.stop(trigger: trigger)
+        case .ignore:
+            logger.info("Finish ignored: \(trigger.logMessage, privacy: .public)")
+        }
     }
 
     /// What the microphone actually uses: always "Kapalı" in a meeting (see

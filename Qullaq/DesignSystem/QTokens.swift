@@ -131,6 +131,9 @@ enum QTokens {
         static let errorButton = Palette.error.opacity(0.12)
         static let errorButtonHover = Palette.error.opacity(0.20)
         static let errorButtonStroke = Palette.error.opacity(0.22)
+        /// "Emin misin? Bitir": the armed finish button, a solid red the eye can't miss.
+        static let confirmButton = Palette.error.opacity(0.88)
+        static let confirmButtonHover = Palette.error
 
         /// Settings group monogram tile ("C", "L", "N").
         static let monogram = Color(qHex: 0x21182C)
@@ -561,6 +564,8 @@ enum QTokens {
         /// it opened without the cursor on it, and this long after the cursor leaves it.
         static let liveCollapseAfterOpen: Double = 3
         static let liveCollapseAfterExit: Double = 1
+        /// "Bitir" asks once: a second click within this window ends the recording.
+        static let finishConfirmWindow: Double = 3
 
         /// Reduce Motion: everything becomes a short crossfade.
         static let reduced = Animation.easeOut(duration: 0.2)
