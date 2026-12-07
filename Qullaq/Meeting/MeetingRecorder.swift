@@ -27,6 +27,8 @@ final class MeetingRecorder: ObservableObject {
     }
 
     @Published private(set) var phase: Phase = .idle
+    /// The post-meeting pipeline's step and counters while finishing / analyzing; nil otherwise.
+    @Published private(set) var pipeline: PipelineProgress?
     @Published private(set) var currentSessionID: UUID?
     @Published private(set) var transcriber: LiveTranscriber?
     /// Finished session the user has not opened yet (drives the ✓ in the closed notch).
@@ -46,6 +48,22 @@ final class MeetingRecorder: ObservableObject {
 
     var isRecording: Bool { phase == .recording }
 
+    #if DEBUG
+    /// Set by `debugRecord`; the next session created is a test recording.
+    private var nextRecordingIsTest = false
+    private var startsTestRecording: Bool { nextRecordingIsTest }
+    #else
+    private var startsTestRecording: Bool { false }
+    #endif
+
+    /// While a recording starts or runs, the notch panel takes no keyboard focus or keys.
+    var blocksPanelKeyboard: Bool {
+        switch phase {
+        case .preparing, .recording: return true
+        default: return false
+        }
+    }
+
     var isBusy: Bool {
         switch phase {
         case .idle, .failed: return false
@@ -63,6 +81,7 @@ final class MeetingRecorder: ObservableObject {
         case .preparing, .recording: return .live
         case .finishing, .analyzing: return .processing
         case .idle, .failed:
+            if phase == .idle, environment.meetingWatcher.prompt != nil { return .greeting }
             if let id = unseenSessionID { return .session(id) }
             return .home
         }
@@ -83,18 +102,23 @@ final class MeetingRecorder: ObservableObject {
         environment.meetingWatcher.dismiss()
         phase = .preparing("Mikrofon izni kontrol ediliyor…")
         NotchRouter.shared.open(.live, reason: .click)
+        NotchRouter.shared.releaseFocus()
 
         Task {
             do {
                 try await ensureMicrophonePermission()
 
                 phase = .preparing("Whisper hazırlanıyor…")
-                async let issues = prefetchIssues(for: event)
+                async let issues = prefetchIssues(for: event, test: startsTestRecording)
                 let engine = try await environment.whisper.prepare()
                 prefetchedIssues = await issues
 
                 let title = event?.title ?? (mode == .room ? "Ortam kaydı" : "Toplantı")
-                let session = MeetingSession(title: title, startedAt: Date(), mode: mode, calendarEvent: event)
+                var session = MeetingSession(title: title, startedAt: Date(), mode: mode, calendarEvent: event)
+                #if DEBUG
+                session.isTest = startsTestRecording ? true : nil
+                nextRecordingIsTest = false
+                #endif
                 environment.store.upsert(session)
                 currentSessionID = session.id
 
@@ -104,10 +128,14 @@ final class MeetingRecorder: ObservableObject {
                         mode: captureMode,
                         language: self.environment.settings.whisperLanguage,
                         vocabularyPrompt: self.vocabularyPrompt(event: event, issues: self.prefetchedIssues ?? []),
-                        echoCancellation: self.environment.settings.echoCancellation
+                        echoMode: self.environment.settings.echoMode
                     )
                 }
                 var transcriber = makeTranscriber(mode)
+                #if DEBUG
+                transcriber.logsLevels = transcriberLogsLevels
+                transcriberLogsLevels = false
+                #endif
                 do {
                     try transcriber.start()
                 } catch let error as AudioCaptureError where mode == .meeting && error.isSystemAudioFailure {
@@ -152,8 +180,8 @@ final class MeetingRecorder: ObservableObject {
         }
     }
 
-    private func prefetchIssues(for event: CalendarEventInfo?) async -> [LinearIssue]? {
-        guard environment.linear.isConnected else { return nil }
+    private func prefetchIssues(for event: CalendarEventInfo?, test: Bool) async -> [LinearIssue]? {
+        guard environment.linear.isConnected, !test else { return nil }
         let emails = event?.attendees.compactMap(\.email) ?? []
         return try? await environment.linear.fetchCandidateIssues(attendeeEmails: emails)
     }
@@ -182,12 +210,31 @@ final class MeetingRecorder: ObservableObject {
         environment.store.update(id) { $0.segments = transcriber.segments }
     }
 
+    // MARK: - Recovery
+
+    /// At launch: sessions a quit or crash left unfinished, with speech saved, go through the normal
+    /// pipeline one after another (cleanup → analysis → Notion; Notion skips what it already has).
+    func recoverInterruptedSessions() {
+        let ids = environment.store.takeRecoveredForAnalysis()
+        guard !ids.isEmpty else { return }
+        logger.info("Recovering \(ids.count) interrupted session(s)")
+        Task {
+            for id in ids {
+                // A recording the user started meanwhile wins; the session stays "analyzing" and is
+                // picked up again at the next launch.
+                guard phase == .idle else { break }
+                await analyze(id)
+            }
+        }
+    }
+
     // MARK: - Stop
 
     func stop() {
         guard phase == .recording, let transcriber, let id = currentSessionID else { return }
         autosaveTimer?.invalidate()
         phase = .finishing("Kalan ses yazıya dökülüyor…")
+        pipeline = PipelineProgress(startedAt: Date())
         NotchRouter.shared.open(.processing, reason: .click)
         environment.store.update(id) {
             $0.endedAt = Date()
@@ -195,10 +242,12 @@ final class MeetingRecorder: ObservableObject {
         }
 
         Task {
-            let segments = await transcriber.finish()
+            let raw = await transcriber.finish()
+            let segments = TranscriptMerger.merge(raw)
             self.transcriber = nil
             transcriberCancellable = nil
             environment.store.update(id) {
+                $0.rawSegments = raw
                 $0.segments = segments
                 $0.status = .analyzing
             }
@@ -224,6 +273,7 @@ final class MeetingRecorder: ObservableObject {
         }
         currentSessionID = nil
         phase = .idle
+        pipeline = nil
         NotchRouter.shared.open(.home, reason: .click)
     }
 
@@ -256,8 +306,21 @@ final class MeetingRecorder: ObservableObject {
     }
 
     private func analyze(_ id: UUID) async {
-        guard let session = environment.store.session(id) else { return }
+        guard environment.store.session(id) != nil else { return }
+        #if DEBUG
+        // Test recordings stop here, whatever ended them: no cleanup, analysis, Linear or Notion.
+        if let session = environment.store.session(id), TestRecording.blocksIntegrations(session) {
+            environment.store.update(id) { $0 = TestRecording.closed($0) }
+            logger.info("Test recording closed without Claude, Linear or Notion")
+            phase = .idle
+            pipeline = nil
+            currentSessionID = nil
+            NotchRouter.shared.open(.session(id), reason: .notification)
+            return
+        }
+        #endif
         currentSessionID = id
+        if pipeline == nil { pipeline = PipelineProgress(startedAt: Date()) }
 
         phase = .analyzing("Claude bağlantısı kontrol ediliyor…")
         await environment.claude.refreshStatus()
@@ -273,7 +336,7 @@ final class MeetingRecorder: ObservableObject {
         var issues: [LinearIssue] = []
         if environment.linear.isConnected {
             phase = .analyzing("Linear görevlerin alınıyor…")
-            let emails = session.calendarEvent?.attendees.compactMap(\.email) ?? []
+            let emails = environment.store.session(id)?.calendarEvent?.attendees.compactMap(\.email) ?? []
             do {
                 issues = try await environment.linear.fetchCandidateIssues(attendeeEmails: emails)
             } catch {
@@ -283,21 +346,33 @@ final class MeetingRecorder: ObservableObject {
         }
         prefetchedIssues = nil
 
+        // Fix speech-to-text errors once, before chunking; reanalysis reuses the cleaned text.
+        if let pending = environment.store.session(id), pending.cleanup == nil, !pending.segments.isEmpty {
+            await cleanTranscript(id, issues: issues)
+        }
+        pipeline?.finishTranscript(at: Date())
+        guard let session = environment.store.session(id) else { return }
+
         do {
             let extractor = TaskContextExtractor(claude: environment.claude)
             let analysis = try await extractor.analyze(
                 session: session,
                 issues: issues,
-                names: speakerNames(for: session)
+                names: speakerNames(for: session),
+                previousTaskTitles: session.analysis?.tasks?.map(\.title) ?? []
             ) { [weak self] message in
                 self?.phase = .analyzing(message)
             }
             environment.store.update(id) {
-                $0.analysis = analysis
+                // Reanalysis must not forget comments already posted or issues already created.
+                $0.analysis = AnalysisCarryOver.apply(old: $0.analysis, to: analysis)
                 $0.status = .done
-                $0.errorMessage = issues.isEmpty && !self.environment.linear.isConnected
-                    ? "Linear bağlı olmadığı için görev eşleştirmesi yapılmadı."
-                    : nil
+                $0.errorMessage = InterruptedSessionRecovery.message(
+                    interrupted: $0.interruptedAt != nil,
+                    analysisNote: issues.isEmpty && !self.environment.linear.isConnected
+                        ? "Linear bağlı olmadığı için görev eşleştirmesi yapılmadı."
+                        : nil
+                )
             }
         } catch {
             logger.error("Analysis failed: \(error.localizedDescription, privacy: .public)")
@@ -306,12 +381,103 @@ final class MeetingRecorder: ObservableObject {
                 $0.errorMessage = "Analiz başarısız: \(error.localizedDescription)"
             }
         }
+        let tasks = environment.store.session(id)?.analysis?.tasks ?? []
+        let unsent = tasks.filter { $0.notionPageID == nil }.count
+        let willSend = environment.settings.notionAutoSend && environment.notion.isConfigured && unsent > 0
+        pipeline?.finishTasks(count: tasks.count, notionTotal: willSend ? unsent : nil)
+        if environment.settings.notionAutoSend, environment.notion.isConfigured {
+            await syncToNotion(id)
+        }
         environment.store.exportMarkdown(id, names: speakerNames(for: environment.store.session(id)))
         finish(id)
     }
 
+    // MARK: - Notion
+
+    /// "Notion'a gönder": an explicit send, also when automatic sending is off.
+    func sendToNotion(sessionID: UUID) {
+        let key = "notion:\(sessionID.uuidString)"
+        guard !busyActions.contains(key) else { return }
+        busyActions.insert(key)
+        Task {
+            defer { busyActions.remove(key) }
+            await syncToNotion(sessionID)
+        }
+    }
+
+    /// Sends the session's unsent tasks. Failures are recorded on the session, never thrown:
+    /// the analysis is done either way and the send can be repeated without duplicates.
+    private func syncToNotion(_ id: UUID) async {
+        guard let session = environment.store.session(id), let tasks = session.analysis?.tasks, !tasks.isEmpty else { return }
+        #if DEBUG
+        if TestRecording.blocksIntegrations(session) { return }
+        #endif
+        guard tasks.contains(where: { $0.notionPageID == nil }) else { return }
+        if case .analyzing = phase { phase = .analyzing("Notion'a gönderiliyor…") }
+        // The processing screen names the database; read it (read-only) if no check has yet.
+        if environment.notion.databaseTitle == nil {
+            Task { await environment.notion.checkConnection() }
+        }
+        do {
+            let sync = NotionTaskSync(client: try environment.notion.makeClient(), databaseID: environment.settings.notionDatabaseID)
+            guard !environment.settings.notionDatabaseID.isEmpty else { throw NotionError.missingDatabase }
+            let created = try await sync.send(tasks, session: session) { [weak self] title, page in
+                self?.pipeline?.notionPageCreated()
+                self?.environment.store.update(id) { session in
+                    guard let index = session.analysis?.tasks?.firstIndex(where: { $0.title == title }) else { return }
+                    session.analysis?.tasks?[index].notionPageID = page.id
+                    session.analysis?.tasks?[index].notionPageURL = page.url
+                    session.analysis?.tasks?[index].notionSentAt = Date()
+                }
+            }
+            environment.store.update(id) { $0.notionError = nil }
+            pipeline?.finishNotion()
+            logger.info("Notion: \(created) pages created")
+        } catch {
+            logger.error("Notion send failed: \(error.localizedDescription, privacy: .public)")
+            environment.store.update(id) { $0.notionError = "Notion'a gönderilemedi: \(error.localizedDescription)" }
+        }
+    }
+
+    /// The cleanup pass: Claude's corrections replace `segments`; the Whisper output stays in
+    /// `rawSegments`. Never fatal: on failure the analysis runs on the uncorrected text.
+    private func cleanTranscript(_ id: UUID, issues: [LinearIssue]) async {
+        guard let session = environment.store.session(id) else { return }
+        phase = .analyzing("Metin düzeltiliyor…")
+        let names = speakerNames(for: session)
+        let viewerName = environment.linear.viewer?.name
+        let people = [environment.settings.myName, viewerName ?? ""] + (session.calendarEvent?.attendees.map(\.name) ?? [])
+        let dictionary = CleanupDictionary(people: people, issues: issues, extraTerms: [session.title])
+        let model = environment.settings.cleanupModel.nilIfEmpty ?? AppSettings.defaultCleanupModel
+        let outcome = await TranscriptCleaner.run(
+            segments: session.segments,
+            dictionary: dictionary,
+            names: names,
+            claude: environment.claude,
+            model: model,
+            effort: environment.settings.cleanupEffort.nilIfEmpty ?? AppSettings.defaultCleanupEffort
+        ) { [weak self] message in
+            self?.phase = .analyzing(message)
+        }
+        logger.info("Cleanup: \(outcome.result.applied) edited, \(outcome.result.rejected) rejected, \(outcome.failedBatches)/\(outcome.batchCount) batches failed")
+        guard outcome.failedBatches < outcome.batchCount else { return }
+        environment.store.update(id) {
+            if $0.rawSegments == nil { $0.rawSegments = $0.segments }
+            $0.segments = outcome.result.segments
+            $0.cleanup = TranscriptCleanupInfo(
+                model: model,
+                editedSegments: outcome.result.applied,
+                rejectedEdits: outcome.result.rejected,
+                batches: outcome.batchCount,
+                failedBatches: outcome.failedBatches,
+                finishedAt: Date()
+            )
+        }
+    }
+
     private func finish(_ id: UUID) {
         phase = .idle
+        pipeline = nil
         currentSessionID = nil
         unseenSessionID = id
         NotchRouter.shared.open(.session(id), reason: .notification)
@@ -322,6 +488,9 @@ final class MeetingRecorder: ObservableObject {
     // MARK: - Linear actions (explicit user clicks only)
 
     func postToLinear(sessionID: UUID, issueIdentifier: String) {
+        #if DEBUG
+        if TestRecording.blocksIntegrations(environment.store.session(sessionID)) { return }
+        #endif
         guard let session = environment.store.session(sessionID),
               let context = session.analysis?.taskContexts.first(where: { $0.issueIdentifier == issueIdentifier }),
               !busyActions.contains(issueIdentifier) else { return }
@@ -342,6 +511,9 @@ final class MeetingRecorder: ObservableObject {
     }
 
     func createIssue(sessionID: UUID, suggestionID: UUID) {
+        #if DEBUG
+        if TestRecording.blocksIntegrations(environment.store.session(sessionID)) { return }
+        #endif
         guard let session = environment.store.session(sessionID),
               let suggestion = session.analysis?.newTaskSuggestions.first(where: { $0.id == suggestionID }) else { return }
         let key = suggestionID.uuidString
@@ -366,6 +538,43 @@ final class MeetingRecorder: ObservableObject {
             }
         }
     }
+    #if DEBUG
+    /// DEBUG: qullaq://debug/record?mode=meeting|room&echo=on|off|auto starts a test recording
+    /// (see TestRecording: it never reaches Claude, Linear or Notion); qullaq://debug/stop ends it.
+    func debugRecord(mode: CaptureMode, echo: EchoCancellationMode?) {
+        guard !isBusy else { return }
+        if let echo { environment.settings.echoMode = echo }
+        nextRecordingIsTest = true
+        transcriberLogsLevels = true
+        logger.info("Test recording: mode=\(mode.rawValue, privacy: .public) echo=\(self.environment.settings.echoMode.rawValue, privacy: .public)")
+        start(mode: mode, event: nil)
+    }
+
+    /// Test recordings log each source's 2 s peak level (for the echo / AEC checks).
+    private var transcriberLogsLevels = false
+    #endif
+
+    #if DEBUG
+    /// DEBUG: shows the pipeline at `step` without a meeting (qullaq://debug/processing?step=2);
+    /// step 0 hands back to idle.
+    func debugShowPipeline(step: Int) {
+        guard step > 0 else {
+            pipeline = nil
+            phase = .idle
+            return
+        }
+        var progress = PipelineProgress(startedAt: Date().addingTimeInterval(-1.2))
+        if step >= 2 { progress.finishTranscript(at: Date()) }
+        if step >= 3 {
+            progress.finishTasks(count: 6, notionTotal: 6)
+            for _ in 0..<4 { progress.notionPageCreated() }
+        }
+        pipeline = progress
+        phase = .analyzing(step == 2 ? "Claude parça 2/3'ü okuyor…" : step == 3 ? "Notion'a gönderiliyor…" : "Metin düzeltiliyor (1/2)…")
+        NotchRouter.shared.open(.processing, reason: .click)
+    }
+    #endif
+
 }
 
 enum RecorderError: LocalizedError {

@@ -2,7 +2,9 @@
 //  LiveView.swift
 //  Qullaq
 //
-//  Live transcript while listening.
+//  The live screen (design/QullaqPanel.dc.html, "Canlı ekran"): title with who and where, the
+//  rolling timer, the two-lane waveform (Ben above, Karşı taraf below), the transcript growing
+//  from the bottom under a fade, and a bottom bar with echo cancellation, İptal and Bitir.
 //
 
 import SwiftUI
@@ -11,132 +13,112 @@ struct LiveView: View {
     @ObservedObject var viewModel: NotchViewModel
     @ObservedObject private var recorder = AppEnvironment.shared.recorder
     @ObservedObject private var whisper = AppEnvironment.shared.whisper
-    @State private var confirmCancel = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            switch recorder.phase {
-            case .preparing(let message):
-                preparing(message)
-            case .recording:
-                if let transcriber = recorder.transcriber {
-                    RecordingBody(transcriber: transcriber, session: recorder.currentSession, names: recorder.speakerNames(for: recorder.currentSession))
-                }
-                controls
-            case .failed(let message):
-                failed(message)
-            default:
-                Text("Şu an dinlemiyorum.")
-                    .font(Q.Font.body)
-                    .foregroundStyle(Q.textSecondary)
-                Button("Ana sayfa") { viewModel.show(.home) }
-                    .buttonStyle(SecondaryButtonStyle())
+        switch recorder.phase {
+        case .preparing(let message):
+            preparing(message)
+        case .recording:
+            if let transcriber = recorder.transcriber {
+                RecordingBody(
+                    transcriber: transcriber,
+                    session: recorder.currentSession,
+                    names: recorder.speakerNames(for: recorder.currentSession)
+                )
             }
+        case .failed(let message):
+            failed(message)
+        default:
+            VStack(spacing: QTokens.Space.l) {
+                Text("Şu an dinlemiyorum.")
+                    .qText(QTokens.Typography.body)
+                    .foregroundStyle(QTokens.Text.secondary)
+                Button("Ana sayfa") { viewModel.show(.home) }
+                    .buttonStyle(.qSecondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
     private func preparing(_ message: String) -> some View {
-        VStack(spacing: 12) {
+        VStack(spacing: QTokens.Space.l) {
             Spacer()
-            HStack(spacing: 8) {
-                Spinner(size: 13)
+            HStack(spacing: QTokens.Space.m) {
+                QSpinner(size: QTokens.Size.spinnerLarge)
                 Text(message)
-                    .font(Q.Font.headline)
-                    .foregroundStyle(Q.text)
+                    .qText(QTokens.Typography.bodyStrong)
+                    .foregroundStyle(QTokens.Text.primary)
                     .contentTransition(.opacity)
-                    .animation(Q.enter, value: message)
+                    .animation(QTokens.Motion.fade, value: message)
             }
             Group {
                 if case .downloading(let progress) = whisper.state {
-                    VStack(spacing: 8) {
-                        ProgressView(value: progress)
-                            .progressViewStyle(.linear)
-                            .tint(Q.text)
+                    VStack(spacing: QTokens.Space.m) {
+                        QProgressLine(fraction: progress)
                             .frame(width: 240)
-                        HStack(spacing: 4) {
-                            Text("Whisper modeli indiriliyor, yalnızca ilk sefer")
-                                .font(Q.Font.caption)
-                                .foregroundStyle(Q.textSecondary)
-                            Text("%\(Int(progress * 100))")
-                                .font(Q.Font.numbers)
-                                .foregroundStyle(Q.text)
-                        }
+                        Text("Whisper modeli indiriliyor, yalnızca ilk sefer · %\(Int(progress * 100))")
+                            .qText(QTokens.Typography.caption)
+                            .monospacedDigit()
+                            .foregroundStyle(QTokens.Text.muted)
                     }
                 } else if whisper.state == .loading {
                     Text("Model Neural Engine için hazırlanıyor. İlk açılışta biraz sürer.")
-                        .font(Q.Font.caption)
-                        .foregroundStyle(Q.textSecondary)
+                        .qText(QTokens.Typography.caption)
+                        .foregroundStyle(QTokens.Text.muted)
                 }
             }
-            .transition(.opacity.animation(Q.enter))
+            .transition(.opacity.animation(QTokens.Motion.fade))
             Button("Vazgeç") { recorder.cancel() }
-                .buttonStyle(SecondaryButtonStyle(compact: true))
-                .padding(.top, 4)
+                .buttonStyle(.qSecondarySmall)
+                .padding(.top, QTokens.Space.xs)
             Spacer()
         }
         .frame(maxWidth: .infinity)
     }
 
-    private var controls: some View {
-        HStack(spacing: 10) {
-            Button {
-                recorder.stop()
-            } label: {
-                Label("Bitir ve analiz et", systemImage: "stop.fill")
-            }
-            .buttonStyle(PrimaryButtonStyle())
-
-            Spacer()
-
-            Group {
-                if confirmCancel {
-                    HStack(spacing: 8) {
-                        Text("Kayıt silinsin mi?")
-                            .font(Q.Font.caption)
-                            .foregroundStyle(Q.textSecondary)
-                        Button("Sil") { recorder.cancel() }
-                            .buttonStyle(SecondaryButtonStyle(compact: true, tint: Q.danger))
-                        Button("Vazgeç") { confirmCancel = false }
-                            .buttonStyle(SecondaryButtonStyle(compact: true))
-                    }
-                } else {
-                    Button("İptal") { confirmCancel = true }
-                        .buttonStyle(PlainTextButtonStyle())
-                }
-            }
-            .transition(.opacity)
-            .animation(Q.enter, value: confirmCancel)
-        }
-    }
-
     private func failed(_ message: String) -> some View {
-        VStack(spacing: 12) {
+        VStack(spacing: QTokens.Space.l) {
             Spacer()
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 22))
-                .foregroundStyle(Q.warning)
+            QIcon.close.image(size: QTokens.Size.iconLarge, weight: .bold)
+                .foregroundStyle(QTokens.Palette.error)
+                .frame(width: QTokens.Size.monogram, height: QTokens.Size.monogram)
+                .background(Circle().fill(QTokens.Fill.errorMark))
             Text(message)
-                .font(Q.Font.body)
-                .foregroundStyle(Q.text)
+                .qText(QTokens.Typography.body)
+                .foregroundStyle(QTokens.Text.reading)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 380)
-            HStack(spacing: 8) {
+            HStack(spacing: QTokens.Space.m) {
                 Button("Tamam") {
                     recorder.dismissFailure()
                     viewModel.show(.home)
                 }
-                .buttonStyle(PrimaryButtonStyle(compact: true))
+                .buttonStyle(.qPrimary)
                 Button("Gizlilik ayarları") {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
                         NSWorkspace.shared.open(url)
                     }
                 }
-                .buttonStyle(SecondaryButtonStyle(compact: true))
+                .buttonStyle(.qSecondary)
             }
-            .padding(.top, 4)
+            .padding(.top, QTokens.Space.xs)
             Spacer()
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - Recording
+
+/// Smoothed level histories for the two waveform lanes, sampled at 16 Hz.
+@MainActor
+private final class LiveLevels: ObservableObject {
+    let me = QLevelHistory(count: QTokens.Size.liveWaveBars)
+    let them = QLevelHistory(count: QTokens.Size.liveWaveBars)
+
+    func sample(_ levels: [TranscriptSource: Float]) {
+        me.push(levels[.me] ?? 0)
+        them.push(levels[.them] ?? 0)
     }
 }
 
@@ -145,87 +127,221 @@ private struct RecordingBody: View {
     let session: MeetingSession?
     let names: SpeakerNames
 
+    @ObservedObject private var recorder = AppEnvironment.shared.recorder
+    @StateObject private var levels = LiveLevels()
+    @State private var confirmCancel = false
+    private let tick = Timer.publish(every: 1.0 / 16, on: .main, in: .common).autoconnect()
+
+    private var isRoom: Bool { session?.mode == .room }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             header
-
-            VStack(spacing: 7) {
-                LevelMeter(label: names.me, level: transcriber.levels[.me] ?? 0)
-                if session?.mode != .room {
-                    LevelMeter(label: names.them, level: transcriber.levels[.them] ?? 0)
-                }
-            }
-
-            Rectangle()
-                .fill(Q.hairline)
-                .frame(height: 1)
-
+            waveCard
+                .padding(.top, QTokens.Space.lx)
+            legend
+                .padding(.top, QTokens.Space.ml)
             transcript
+                .padding(.top, QTokens.Space.ml)
+            bottomBar
         }
+        .onReceive(tick) { _ in levels.sample(transcriber.levels) }
     }
+
+    // MARK: Header
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                RecordingDot(size: 7)
-                Text("Dinliyor")
-                    .font(Q.Font.captionStrong)
-                    .foregroundStyle(Q.textSecondary)
-                TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    Text(Fmt.clock(Date().timeIntervalSince(transcriber.startedAt)))
-                        .font(Q.Font.numbers)
-                        .foregroundStyle(Q.textSecondary)
-                }
-            }
-            Text(session?.title ?? "Toplantı")
-                .font(Q.Font.title)
-                .foregroundStyle(Q.text)
-                .lineLimit(1)
-            if let who = session?.calendarEvent?.attendeeSummary, !who.isEmpty {
-                Text("\(who) ile")
-                    .font(Q.Font.caption)
-                    .foregroundStyle(Q.textSecondary)
+        HStack(alignment: .bottom, spacing: QTokens.Space.xl) {
+            VStack(alignment: .leading, spacing: QTokens.Space.xxs + 1) {
+                Text(session?.title ?? "Toplantı")
+                    .qText(QTokens.Typography.headline)
+                    .foregroundStyle(QTokens.Text.primary)
                     .lineLimit(1)
+                Text(Self.subtitle(event: session?.calendarEvent, room: isRoom))
+                    .qText(QTokens.Typography.callout)
+                    .foregroundStyle(QTokens.Text.meta)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            TimelineView(.periodic(from: transcriber.startedAt, by: 1)) { context in
+                QTimerText(seconds: Int(context.date.timeIntervalSince(transcriber.startedAt)))
+                    .foregroundStyle(QTokens.Text.primary)
             }
         }
     }
+
+    /// "Sara ve Bedirhan · Google Meet", "Ortam kaydı · yalnızca mikrofon".
+    static func subtitle(event: CalendarEventInfo?, room: Bool) -> String {
+        if room { return "Ortam kaydı · yalnızca mikrofon" }
+        let parts = [event?.attendeeSummary, MeetingPrompt.platform(of: event?.meetingURL)]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+        return parts.isEmpty ? "Mikrofon + sistem sesi" : parts.joined(separator: " · ")
+    }
+
+    // MARK: Waveform
+
+    private var waveCard: some View {
+        QDualWaveform(me: levels.me, them: levels.them)
+            .frame(maxWidth: .infinity)
+            .frame(height: QTokens.Size.liveWaveCard)
+            .background(QCardBackground())
+    }
+
+    private var legend: some View {
+        HStack(spacing: QTokens.Space.xl) {
+            legendItem(color: QTokens.Palette.speakerMe, text: "\(names.me) · Mikrofon")
+            if !isRoom {
+                legendItem(color: QTokens.Palette.speakerThem, text: "Karşı taraf · Sistem sesi")
+            }
+            Spacer(minLength: QTokens.Space.m)
+            HStack(spacing: QTokens.Space.xs + 1) {
+                QIcon.lock.image(size: QTokens.Size.iconSmall)
+                Text("Yerel · Whisper")
+                    .qText(QTokens.Typography.monoMedium)
+            }
+            .foregroundStyle(QTokens.Text.tertiary)
+            .help("Ses bu Mac'te yazıya dökülür; hiçbir yere gönderilmez.")
+        }
+    }
+
+    private func legendItem(color: Color, text: String) -> some View {
+        HStack(spacing: QTokens.Space.s) {
+            Circle().fill(color).frame(width: QTokens.Size.legendDot, height: QTokens.Size.legendDot)
+            Text(text)
+                .qText(QTokens.Typography.caption)
+                .foregroundStyle(QTokens.Text.muted)
+                .lineLimit(1)
+        }
+    }
+
+    // MARK: Transcript
 
     private var transcript: some View {
         ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: false) {
-                LazyVStack(alignment: .leading, spacing: 10) {
-                    if transcriber.segments.isEmpty {
-                        HStack(spacing: 8) {
-                            WaveformBars(level: max(transcriber.levels[.me] ?? 0, transcriber.levels[.them] ?? 0), bars: 4, height: 12, color: Q.textSecondary)
+                VStack(alignment: .leading, spacing: 0) {
+                    Spacer(minLength: 0)
+                    if transcriber.visibleSegments.isEmpty {
+                        HStack(spacing: QTokens.Space.m) {
+                            QCaret()
                             Text("Dinliyorum. İlk cümleler birkaç saniye içinde burada.")
-                                .font(Q.Font.caption)
-                                .foregroundStyle(Q.textTertiary)
+                                .qText(QTokens.Typography.callout)
+                                .foregroundStyle(QTokens.Text.tertiary)
                         }
-                        .padding(.top, 2)
+                        .padding(.vertical, QTokens.Space.m)
                     }
-                    ForEach(transcriber.segments) { segment in
-                        TranscriptLineView(segment: segment, names: names)
-                            .id(segment.id)
-                            .transition(.opacity.animation(Q.enter))
-                    }
-                    if transcriber.pendingChunks > 0 {
-                        HStack(spacing: 6) {
-                            Spinner(size: 10, color: Q.textTertiary)
-                            Text("\(transcriber.pendingChunks) parça yazıya dökülüyor")
-                                .font(Q.Font.micro)
-                                .foregroundStyle(Q.textTertiary)
-                        }
-                        .id("pending")
-                        .transition(.opacity.animation(Q.enter))
+                    ForEach(transcriber.visibleSegments) { segment in
+                        LiveTranscriptLine(
+                            segment: segment,
+                            name: names.name(for: segment.source),
+                            writing: segment.id == transcriber.visibleSegments.last?.id && transcriber.pendingChunks > 0
+                        )
+                        .id(segment.id)
                     }
                 }
-                .padding(.vertical, 2)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .onChange(of: transcriber.segments.count) { _, _ in
-                if let last = transcriber.segments.last {
-                    withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(last.id, anchor: .bottom) }
+            .defaultScrollAnchor(.bottom)
+            .mask(
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                        .frame(height: QTokens.Size.transcriptFade)
+                    Color.black
+                }
+            )
+            .onChange(of: transcriber.visibleSegments.count) { _, _ in
+                if let last = transcriber.visibleSegments.last {
+                    withAnimation(QTokens.Motion.line) { proxy.scrollTo(last.id, anchor: .bottom) }
                 }
             }
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    // MARK: Bottom bar
+
+    private var bottomBar: some View {
+        HStack(spacing: QTokens.Space.m) {
+            Text("Yankı engelleme · \(echoLabel)")
+                .qText(QTokens.Typography.caption)
+                .foregroundStyle(QTokens.Text.section)
+            Spacer(minLength: QTokens.Space.m)
+            if confirmCancel {
+                Text("Kayıt silinsin mi?")
+                    .qText(QTokens.Typography.caption)
+                    .foregroundStyle(QTokens.Text.muted)
+                Button("Sil") { recorder.cancel() }
+                    .buttonStyle(.qDanger)
+                    .focusable(false)
+                Button("Vazgeç") { confirmCancel = false }
+                    .buttonStyle(.qTertiary)
+                    .focusable(false)
+            } else {
+                Button("İptal") { confirmCancel = true }
+                    .buttonStyle(.qTertiary)
+                    .focusable(false)
+                Button {
+                    recorder.stop()
+                } label: {
+                    QIcon.stop.image(size: QTokens.Size.icon)
+                    Text("Bitir")
+                }
+                // No Return shortcut: the panel can be key while the user types elsewhere, and a
+                // stray Return must not end the recording.
+                .buttonStyle(QPrimaryButtonStyle(horizontalPadding: QTokens.Size.buttonPaddingWide))
+                .focusable(false)
+            }
+        }
+        .frame(height: QTokens.Size.liveBottomBar)
+        .overlay(alignment: .top) { QRowSeparator() }
+        .animation(QTokens.Motion.fade, value: confirmCancel)
+    }
+
+    /// What the microphone actually uses: always "Kapalı" in a meeting (see
+    /// `LiveTranscriber.wantsEchoCancellation`), "Açık" in a room recording when turned on.
+    private var echoLabel: String {
+        transcriber.echoCancellation ? "Açık" : "Kapalı"
+    }
+}
+
+/// One transcript line: speaker and time in an 84 pt column, the text beside it. New lines rise
+/// 6 pt out of a 4 pt blur; the line still being written ends in a caret.
+private struct LiveTranscriptLine: View {
+    let segment: TranscriptSegment
+    let name: String
+    let writing: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: QTokens.Space.ml) {
+            VStack(alignment: .leading, spacing: QTokens.Space.xxs) {
+                Text(name)
+                    .qText(QTokens.Typography.calloutStrong)
+                    .foregroundStyle(segment.source == .me ? QTokens.Palette.speakerMe : QTokens.Palette.speakerThem)
+                    .lineLimit(1)
+                Text(Fmt.clock(segment.start))
+                    .qText(QTokens.Typography.mono)
+                    .foregroundStyle(QTokens.Text.timestamp)
+            }
+            .frame(width: QTokens.Size.transcriptNameColumn, alignment: .leading)
+            HStack(alignment: .lastTextBaseline, spacing: QTokens.Space.xs) {
+                Text(segment.text)
+                    .qText(QTokens.Typography.transcript)
+                    .foregroundStyle(QTokens.Text.transcript)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                if writing { QCaret() }
+            }
+        }
+        .padding(.vertical, QTokens.Space.m)
+        .opacity(shown ? 1 : 0)
+        .blur(radius: shown || reduceMotion ? 0 : QTokens.Motion.lineBlur)
+        .offset(y: shown || reduceMotion ? 0 : QTokens.Motion.lineOffset)
+        .onAppear {
+            withAnimation(reduceMotion ? QTokens.Motion.reduced : QTokens.Motion.line) { shown = true }
         }
     }
 }

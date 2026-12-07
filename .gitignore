@@ -17,3 +17,6 @@ Configs/Local.xcconfig
 
 # macOS
 .DS_Store
+
+# UI spec, kept locally as a reference only (not committed)
+design/

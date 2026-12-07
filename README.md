@@ -13,16 +13,27 @@ questions and action items that **relate to your Linear issues**, so you stay on
 
 ## What it does
 
-- **Lives in the notch.** Closed, it blends into the hardware notch; while recording, a small red dot and a
-  waveform show on either side. Click or hover to open the panel.
-- **Notices meetings.** When a calendar meeting starts, or another app (a video-call app, for
-  example) turns the microphone on, the notch asks: "Meeting with a teammate — want me to listen?"
+- **Lives in the notch.** Closed, it blends into the hardware notch; while recording, a red dot and a
+  waveform sit left of the camera and the pixel ear with a timer right of it. Click or hover to open the
+  panel. On a display without a notch, the ear lives in the menu bar instead.
+- **Notices meetings.** When a calendar meeting starts, or another app turns the microphone on, the notch
+  drops down with a greeting ("Selam 👋 Toplantıdaysan dinlemeye başlayabilirim" for Zoom, Teams, Webex,
+  FaceTime, Slack or Google Meet; a softer line for other apps) that closes itself after 20 seconds.
 - **Listens both ways.** *Listen to meeting*: microphone (**me**) + system audio (**them**, via a
   Core Audio process tap). *Listen to the room*: microphone only, for in-person meetings.
+- **No doubled lines.** When the call plays through speakers the mic hears the other side too; mic
+  lines that only repeat what system audio already has (±1.5 s) are dropped, and overlapping turns are
+  ordered by time. Apple voice processing is never used in meeting mode (it silences the system audio
+  tap); Settings → Whisper → Yankı engelleme "Açık" turns it on for room recordings only.
 - **Local Whisper.** WhisperKit on Core ML, `large-v3 turbo` by default. Audio never leaves your Mac.
-- **Context from Claude.** When the session ends, the transcript is chunked (map), each chunk is matched
-  against your Linear issues, and the results are merged (reduce): a summary per issue with decisions,
-  requirements, open questions, action items and quotes, plus suggestions for new issues.
+- **Cleaned-up transcript.** When the session ends, Claude fixes speech-to-text mistakes (names, issue
+  identifiers, jargon, punctuation) without changing what was said; the raw Whisper text is kept too.
+- **Context from Claude.** The transcript is chunked (map), each chunk is matched against your Linear
+  issues, and the results are merged (reduce): a summary per issue with decisions, requirements, open
+  questions, action items and quotes, suggestions for new issues, and every task from the conversation
+  categorized (Bug / Feature / Araştırma / Takip / Toplantı / Diğer) with owner and quote.
+- **Tasks to Notion.** The categorized tasks go to your team's Notion database automatically (can be
+  turned off), once each, even if you reanalyze.
 - **Writes back to Linear, only when you say so.** Add an issue's context as a comment, or open a
   suggested issue, with one click.
 
@@ -48,6 +59,9 @@ questions and action items that **relate to your Linear issues**, so you stay on
    session ends
         │
         ▼
+ drop mic echo, order turns (TranscriptMerger) ─▶ fix STT errors (TranscriptCleaner, Claude)
+        │
+        ▼
  chunk the transcript (TranscriptChunker)
         │
         ▼
@@ -55,6 +69,7 @@ questions and action items that **relate to your Linear issues**, so you stay on
         │
         ▼
  context per issue ─▶ (you confirm) Linear comment / new issue
+ categorized tasks ─▶ (automatic, once each) Notion database
 ```
 
 | Folder | Contents |
@@ -68,7 +83,8 @@ questions and action items that **relate to your Linear issues**, so you stay on
 | `Qullaq/Calendar` | EventKit service |
 | `Qullaq/Integrations/Linear` | OAuth / personal key, GraphQL client |
 | `Qullaq/Integrations/Claude` | Claude Code CLI and Claude API providers |
-| `Qullaq/Intelligence` | Transcript chunking, issue-context extraction, Linear comment format |
+| `Qullaq/Integrations/Notion` | Notion client (API 2026-12-01), database schema plan, idempotent task sync |
+| `Qullaq/Intelligence` | Transcript cleanup, chunking, issue-context and task extraction, Linear comment format |
 | `Qullaq/Storage` | Session store, Keychain, settings |
 | `Qullaq/UI` | Notch screens (home, live, processing, session, history, settings) and the pixel-art logo |
 
@@ -116,6 +132,20 @@ Two options (Settings → Claude):
 2. **API key.** An Anthropic Console key is stored in the Keychain and requests go straight to
    `api.anthropic.com/v1/messages` (default model `claude-opus-5-5`, structured output).
 
+### Notion
+
+1. notion.so/profile/integrations → new **internal** integration in the team workspace, with the
+   *Read content*, *Insert content* and *Update content* capabilities. Copy its token.
+2. Open the team's task database → ••• → **Connections** → add the integration.
+3. Qullaq → Settings → Notion: paste the token (stored in the Keychain, shown masked) and the database
+   link or ID, then *Kontrol et* (read-only).
+
+Qullaq writes these properties and adds any that are missing (it never changes one that exists with
+another type; it stops with an error instead): the database's own title property (task title),
+**Kategori** (select), **Sahip** (text), **Durum** (select, *Yapılacak*), **Toplantı** (text),
+**Tarih** (date), **Alıntı** (text, ≤ 200 characters), **Linear** (URL), **Qullaq Key** (text, used
+to never create the same task twice).
+
 ### Linear login
 
 - **OAuth (recommended):** Linear → Settings → API → *OAuth applications* → new application.
@@ -140,6 +170,11 @@ the UI stays calm and black, with color only for status.
 
 - Audio **never** leaves your Mac; Whisper runs locally and no audio file is kept.
 - Only **text** goes to Claude (the transcript, the meeting title and attendees, issue titles and summaries).
+- When Notion is set up, each task is sent to your team's Notion database **automatically** after the
+  analysis: task title, category, owner, a short quote (≤ 200 characters), the meeting title and date,
+  the related Linear issue link and a Qullaq key. Turn this off in Settings → Notion → *Görevleri
+  otomatik gönder*; you can still send a session's tasks by hand. Existing Notion pages are never
+  edited or deleted.
 - Sessions are stored as JSON + Markdown under `~/Library/Application Support/Qullaq/Sessions`.
 - Tokens and keys live in the macOS Keychain (`com.qullaq.app`).
 - Nothing is written to Linear on its own; every comment or issue needs your click.

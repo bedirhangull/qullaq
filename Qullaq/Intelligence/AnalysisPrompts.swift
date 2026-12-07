@@ -26,6 +26,26 @@ enum AnalysisPrompts {
         - Quotes: short verbatim excerpts from the transcript (minimal cleanup allowed) with the speaker label and the [mm:ss] timestamp of the line they come from.
         - Write every prose field in the language the meeting was held in (usually Turkish). Keep identifiers, product names and code terms as spoken.
         - If nothing in the meeting relates to any issue, return empty lists. That is a valid answer.
+
+        Tasks (the tasks list covers the whole conversation, not only Linear work):
+        - Every concrete piece of work someone took on, was asked to do, or the meeting agreed must happen. Skip vague wishes and things already done.
+        - title: short, actionable, in the meeting's language.
+        - category: "bug" (something broken to fix), "feature" (new or changed functionality), "research" (find out, compare, investigate), "follow_up" (contact someone, check back, send something), "meeting" (set up or prepare a meeting), "other".
+        - owner: the person named or clearly implied, as said in the meeting; otherwise null.
+        - quote: one short verbatim excerpt (at most 200 characters) that shows the task, with speaker and [mm:ss] timestamp; null if no line shows it clearly.
+        - linearIssueIdentifier: a candidate issue identifier when the task is part of that issue's work, else null. Never invent one.
+        """
+    }
+
+    /// Titles from the previous analysis, so the same task keeps the same title on reanalysis.
+    static func previousTasksBlock(_ titles: [String]) -> String {
+        guard !titles.isEmpty else { return "" }
+        return """
+
+        <previous_task_titles>
+        \(titles.map { "- \($0)" }.joined(separator: "\n"))
+        </previous_task_titles>
+        This meeting was analyzed before. When a task is the same as one of these, use that exact title, character for character. New tasks get new titles.
         """
     }
 
@@ -80,7 +100,7 @@ enum AnalysisPrompts {
         return "<candidate_issues>\n\(issues.map(issueLine).joined(separator: "\n"))\n</candidate_issues>"
     }
 
-    static func singlePass(session: MeetingSession, issues: [LinearIssue], transcript: String, names: SpeakerNames) -> String {
+    static func singlePass(session: MeetingSession, issues: [LinearIssue], transcript: String, names: SpeakerNames, previousTaskTitles: [String] = []) -> String {
         """
         \(meetingBlock(session: session, names: names))
 
@@ -95,6 +115,7 @@ enum AnalysisPrompts {
         - decisions: the meeting-level decisions.
         - taskContexts: one entry per candidate issue that was discussed, most relevant first.
         - newTaskSuggestions: up to 5 concrete pieces of work that were agreed or clearly needed but match no candidate issue. Title short and actionable; description 1 to 3 sentences with the context from the meeting.
+        - tasks: every task from the conversation, categorized, without duplicates.\(previousTasksBlock(previousTaskTitles))
         """
     }
 
@@ -112,11 +133,12 @@ enum AnalysisPrompts {
         - chunkSummary: 2 to 4 sentences on what this part covers.
         - mentions: every candidate issue this part discusses, with evidence quotes, decisions, requirements, open questions and action items found in this part.
         - unmatchedWork: concrete work discussed in this part that matches no candidate issue.
+        - tasks: every task in this part, categorized, with its quote from this part.
         Another step merges the notes of all parts, so do not speculate about what other parts contain.
         """
     }
 
-    static func reduce(session: MeetingSession, issues: [LinearIssue], notes: [ChunkNotesOutput], names: SpeakerNames) -> String {
+    static func reduce(session: MeetingSession, issues: [LinearIssue], notes: [ChunkNotesOutput], names: SpeakerNames, previousTaskTitles: [String] = []) -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         let notesJSON = notes.enumerated().map { index, note in
@@ -138,6 +160,7 @@ enum AnalysisPrompts {
         - decisions: meeting-level decisions. If a later part revises an earlier decision, keep only the final state.
         - taskContexts: one entry per discussed issue, merged across parts and deduplicated, most relevant first. relevance reflects the whole meeting. summary: 1 to 3 sentences on what the meeting means for this issue. quotes: the 1 to 3 most telling evidence quotes.
         - newTaskSuggestions: up to 5, merged from unmatchedWork, without duplicates of each other or of the discussed issues.
+        - tasks: merged from the parts' tasks. One entry per task across the whole meeting (overlapping parts repeat some); keep the clearest quote.\(previousTasksBlock(previousTaskTitles))
         """
     }
 }

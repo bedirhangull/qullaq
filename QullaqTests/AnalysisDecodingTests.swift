@@ -162,4 +162,63 @@ final class AnalysisDecodingTests: XCTestCase {
         let deduped = LinearService.dedupe(issues + [issues[0]])
         XCTAssertEqual(deduped.map(\.id), ["id-1", "id-2"])
     }
+
+    // MARK: - Tasks
+
+    func testTasksAreMappedCleanedAndCapped() throws {
+        let longQuote = String(repeating: "a", count: 260)
+        let json = """
+        {
+          "summary": "s", "decisions": [], "taskContexts": [], "newTaskSuggestions": [],
+          "tasks": [
+            {"title": " Ödeme hatasını düzelt ", "category": "bug", "owner": "Sara", "linearIssueIdentifier": "hrp-1",
+             "quote": {"speaker": "Sara", "text": "\(longQuote)", "timestamp": "[01:02]"}},
+            {"title": "ödeme hatasını düzelt!", "category": "bug", "owner": null, "linearIssueIdentifier": null, "quote": null},
+            {"title": "Rakip analizi", "category": "nonsense", "owner": " ", "linearIssueIdentifier": "XYZ-1", "quote": null},
+            {"title": "Ali'yi ara", "category": "follow_up", "owner": null, "linearIssueIdentifier": null, "quote": null},
+            {"title": "   ", "category": "other", "owner": null, "linearIssueIdentifier": null, "quote": null}
+          ]
+        }
+        """
+        let analysis = try TaskContextExtractor.makeAnalysis(from: Data(json.utf8), issues: issues, generatedBy: "t")
+        let tasks = try XCTUnwrap(analysis.tasks)
+        XCTAssertEqual(tasks.map(\.title), ["Ödeme hatasını düzelt", "Rakip analizi", "Ali'yi ara"])
+        XCTAssertEqual(tasks.map(\.category), [.bug, .other, .followUp])
+        XCTAssertEqual(tasks[0].linearIssueIdentifier, "HRP-1")
+        XCTAssertEqual(tasks[0].linearIssueURL, "https://linear.app/i/HRP-1")
+        XCTAssertEqual(tasks[0].quote?.text.count, TaskContextExtractor.maxQuoteLength)
+        XCTAssertEqual(tasks[0].quote?.timestamp, "01:02")
+        XCTAssertNil(tasks[1].linearIssueIdentifier, "invented identifiers are cleared, the task stays")
+        XCTAssertNil(tasks[1].owner)
+    }
+
+    func testOutputWithoutTasksStillDecodes() throws {
+        let json = #"{"summary": "s", "decisions": [], "taskContexts": [], "newTaskSuggestions": []}"#
+        XCTAssertEqual(try TaskContextExtractor.makeAnalysis(from: Data(json.utf8), issues: issues, generatedBy: "t").tasks, [])
+    }
+
+    func testTaskSchemaIsStrict() throws {
+        let final = try XCTUnwrap(AnalysisSchemas.finalAnalysis["properties"] as? [String: Any])
+        let chunk = try XCTUnwrap(AnalysisSchemas.chunkNotes["properties"] as? [String: Any])
+        XCTAssertNotNil(final["tasks"])
+        XCTAssertNotNil(chunk["tasks"])
+        let category = try XCTUnwrap((AnalysisSchemas.task["properties"] as? [String: Any])?["category"] as? [String: Any])
+        XCTAssertEqual(category["enum"] as? [String], ["bug", "feature", "research", "follow_up", "meeting", "other"])
+    }
+
+    func testPreviousTaskTitlesReachThePrompt() {
+        let session = MeetingSession(title: "T", startedAt: Date(), mode: .room)
+        let prompt = AnalysisPrompts.singlePass(session: session, issues: [], transcript: "x", names: .default,
+                                                previousTaskTitles: ["Ödeme hatasını düzelt"])
+        XCTAssertTrue(prompt.contains("<previous_task_titles>\n- Ödeme hatasını düzelt\n</previous_task_titles>"))
+        XCTAssertFalse(AnalysisPrompts.singlePass(session: session, issues: [], transcript: "x", names: .default).contains("previous_task_titles"))
+    }
+
+    func testLegacyAnalysisHasNoTasks() throws {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let legacy = try decoder.decode(MeetingSession.self, from: Data(LegacySessionFixture.json.utf8))
+        XCTAssertNotNil(legacy.analysis)
+        XCTAssertNil(legacy.analysis?.tasks)
+    }
 }

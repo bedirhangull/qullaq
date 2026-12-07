@@ -37,6 +37,13 @@ final class AppSettings: ObservableObject {
     @Published var claudeModel: String { didSet { defaults.set(claudeModel, forKey: "claudeModel") } }
     /// "low" | "medium" | "high" | "xhigh" | "max"
     @Published var claudeEffort: String { didSet { defaults.set(claudeEffort, forKey: "claudeEffort") } }
+    /// Model and effort for the post-session transcript cleanup pass (separate from analysis).
+    @Published var cleanupModel: String { didSet { defaults.set(cleanupModel, forKey: "cleanupModel") } }
+    @Published var cleanupEffort: String { didSet { defaults.set(cleanupEffort, forKey: "cleanupEffort") } }
+    /// The team's Notion task database (dashed UUID); empty = not set.
+    @Published var notionDatabaseID: String { didSet { defaults.set(notionDatabaseID, forKey: "notionDatabaseID") } }
+    /// Send a session's tasks to Notion automatically once the analysis is done.
+    @Published var notionAutoSend: Bool { didSet { defaults.set(notionAutoSend, forKey: "notionAutoSend") } }
     /// OAuth client ID of the user's Linear OAuth application.
     @Published var linearClientID: String { didSet { defaults.set(linearClientID, forKey: "linearClientID") } }
     /// Team new issues are created in; nil = the issue's team or the first team.
@@ -46,14 +53,20 @@ final class AppSettings: ObservableObject {
     @Published var openOnHover: Bool { didSet { defaults.set(openOnHover, forKey: "openOnHover") } }
     /// Pop the notch when a calendar meeting starts or another app grabs the microphone.
     @Published var autoPromptOnMeeting: Bool { didSet { defaults.set(autoPromptOnMeeting, forKey: "autoPromptOnMeeting") } }
+    /// Record calendar meetings on their own after a short countdown (on by default, also for
+    /// existing users: the key is only registered, never migrated).
+    @Published var autoRecordCalendarMeetings: Bool { didSet { defaults.set(autoRecordCalendarMeetings, forKey: "autoRecordCalendarMeetings") } }
     /// Apple voice processing on the microphone (removes speaker echo; may lower other apps' volume).
-    @Published var echoCancellation: Bool { didSet { defaults.set(echoCancellation, forKey: "echoCancellation") } }
+    /// `.auto` turns it on for speakers and off for headphones.
+    @Published var echoMode: EchoCancellationMode { didSet { defaults.set(echoMode.rawValue, forKey: "echoMode") } }
     @Published var preloadWhisperOnLaunch: Bool { didSet { defaults.set(preloadWhisperOnLaunch, forKey: "preloadWhisperOnLaunch") } }
     /// Display name used for the microphone speaker in transcripts.
     @Published var myName: String { didSet { defaults.set(myName, forKey: "myName") } }
 
     static let defaultWhisperModel = "large-v3-v20240930_turbo"
     static let defaultClaudeModel = "claude-opus-5-5"
+    static let defaultCleanupModel = "claude-sonnet-5-5"
+    static let defaultCleanupEffort = "medium"
 
     private init() {
         defaults.register(defaults: [
@@ -62,11 +75,15 @@ final class AppSettings: ObservableObject {
             "claudeMode": ClaudeMode.claudeCode.rawValue,
             "claudeModel": Self.defaultClaudeModel,
             "claudeEffort": "high",
+            "cleanupModel": Self.defaultCleanupModel,
+            "cleanupEffort": Self.defaultCleanupEffort,
             "linearClientID": "",
+            "notionDatabaseID": "",
+            "notionAutoSend": true,
             "includeAttendeeIssues": true,
             "openOnHover": true,
             "autoPromptOnMeeting": true,
-            "echoCancellation": false,
+            "autoRecordCalendarMeetings": true,
             "preloadWhisperOnLaunch": false,
             "myName": "Ben",
         ])
@@ -75,14 +92,32 @@ final class AppSettings: ObservableObject {
         claudeMode = ClaudeMode(rawValue: defaults.string(forKey: "claudeMode") ?? "") ?? .claudeCode
         claudeModel = defaults.string(forKey: "claudeModel") ?? Self.defaultClaudeModel
         claudeEffort = defaults.string(forKey: "claudeEffort") ?? "high"
+        cleanupModel = defaults.string(forKey: "cleanupModel") ?? Self.defaultCleanupModel
+        cleanupEffort = defaults.string(forKey: "cleanupEffort") ?? Self.defaultCleanupEffort
         linearClientID = defaults.string(forKey: "linearClientID") ?? ""
+        notionDatabaseID = defaults.string(forKey: "notionDatabaseID") ?? ""
+        notionAutoSend = defaults.bool(forKey: "notionAutoSend")
         linearDefaultTeamID = defaults.string(forKey: "linearDefaultTeamID")
         includeAttendeeIssues = defaults.bool(forKey: "includeAttendeeIssues")
         openOnHover = defaults.bool(forKey: "openOnHover")
         autoPromptOnMeeting = defaults.bool(forKey: "autoPromptOnMeeting")
-        echoCancellation = defaults.bool(forKey: "echoCancellation")
+        autoRecordCalendarMeetings = defaults.bool(forKey: "autoRecordCalendarMeetings")
+        echoMode = Self.migratedEchoMode(defaults)
         preloadWhisperOnLaunch = defaults.bool(forKey: "preloadWhisperOnLaunch")
         myName = defaults.string(forKey: "myName") ?? "Ben"
+    }
+
+    /// Reads `echoMode`; the first time, maps the old `echoCancellation` toggle onto it
+    /// (on → `.on`, off or never set → `.auto`) and drops the old key.
+    nonisolated static func migratedEchoMode(_ defaults: UserDefaults) -> EchoCancellationMode {
+        if let raw = defaults.string(forKey: "echoMode"), let mode = EchoCancellationMode(rawValue: raw) {
+            return mode
+        }
+        let legacyOn = defaults.object(forKey: "echoCancellation") as? Bool ?? false
+        let mode: EchoCancellationMode = legacyOn ? .on : .auto
+        defaults.set(mode.rawValue, forKey: "echoMode")
+        defaults.removeObject(forKey: "echoCancellation")
+        return mode
     }
 
     /// Whisper language code, or nil for auto-detect.

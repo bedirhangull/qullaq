@@ -16,6 +16,7 @@ final class AppEnvironment {
     let calendar = CalendarService()
     let linear = LinearService()
     let claude = ClaudeService()
+    let notion = NotionService()
     let whisper = WhisperModelManager()
     let micActivity = MicActivityMonitor()
     lazy var recorder = MeetingRecorder(environment: self)
@@ -23,15 +24,25 @@ final class AppEnvironment {
 
     private init() {}
 
+    /// True inside the unit-test host (the tests run inside the app).
+    static var isRunningTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
     func bootstrap() {
+        // The test host must not touch the user's sessions (loading writes recovered ones back),
+        // analyze them, or start the meeting watcher (which can auto-record).
+        guard !Self.isRunningTests else { return }
         store.load()
         calendar.refreshAuthorization()
         linear.restore()
+        notion.restore()
         Task { await claude.refreshStatus() }
         whisper.refreshInstalledState()
         if settings.preloadWhisperOnLaunch {
             whisper.prepareInBackground()
         }
         meetingWatcher.start()
+        recorder.recoverInterruptedSessions()
     }
 }
