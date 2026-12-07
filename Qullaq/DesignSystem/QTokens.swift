@@ -122,6 +122,9 @@ enum QTokens {
         static let primaryAvatar = Palette.primary.opacity(0.45)
         static let successTint = Palette.success.opacity(0.14)
         static let successBadge = Palette.success.opacity(0.10)
+        /// The closed notch's 16 pt "Bitti" / "Hata" circles.
+        static let successMark = Palette.success.opacity(0.18)
+        static let errorMark = Palette.error.opacity(0.18)
         static let errorBadge = Palette.error.opacity(0.10)
         static let errorBox = Palette.error.opacity(0.07)
         static let errorBoxStroke = Palette.error.opacity(0.16)
@@ -387,6 +390,10 @@ enum QTokens {
         static let headerColumn: CGFloat = 150
 
         static let logoNotch: CGFloat = 18
+        /// Closed notch status circle ("Bitti", "Hata"), its glyph, and the gap after it.
+        static let statusMark: CGFloat = 16
+        static let statusMarkGlyph: CGFloat = 9
+        static let statusMarkGap: CGFloat = 7
         static let logoWelcome: CGFloat = 36
         static let logoWelcomeTile: CGFloat = 44
         static let logoEmpty: CGFloat = 72
@@ -440,7 +447,11 @@ enum QTokens {
             static let recording: CGFloat = 80
             static let processing: CGFloat = 60
             static let done: CGFloat = 80
+            /// Not in the spec: an error mark + "Hata" needs the same room as "Bitti".
+            static let failed: CGFloat = 80
         }
+        /// Inset of the detected state's lone logo from the shape's edge.
+        static let detectedContentInset: CGFloat = 7
 
         /// Open sizes.
         static let welcome = CGSize(width: 440, height: 252)
@@ -461,8 +472,11 @@ enum QTokens {
 
         static let shadowRadius: CGFloat = 35
         static let shadowY: CGFloat = 28
+        /// Closed-notch glow, CSS `0 6px 24px -4px`: the body shrunk by 4 pt, dropped 6 pt and
+        /// blurred (CSS blur 24 px = Gaussian σ 12 = SwiftUI `.blur(radius: 12)`).
         static let closedShadowRadius: CGFloat = 12
         static let closedShadowY: CGFloat = 6
+        static let closedShadowSpread: CGFloat = -4
     }
 
     // MARK: - Motion (no linear easing except the welcome countdown)
@@ -477,6 +491,10 @@ enum QTokens {
         /// Closing: content fades first, then the shape folds.
         static let contentOut = Animation.easeOut(duration: 0.12)
         static let contentOutDuration: Double = 0.12
+        /// Content materializing in the notch or panel (CSS qIn: .4s, ease .2,.8,.2,1).
+        static let materialize = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.4)
+        /// Closed-notch content waits for the wings to start opening.
+        static let closedContentDelay: Double = 0.12
 
         /// Screen swap inside the open panel.
         static let screen = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.32)

@@ -74,8 +74,11 @@ struct SettingsView: View {
                         IconButton(systemName: "arrow.clockwise", help: "Tekrar kontrol et") {
                             Task { await claude.refreshStatus() }
                         }
-                        Button("Giriş yap") { claude.openLoginInTerminal() }
-                            .buttonStyle(SecondaryButtonStyle(compact: true))
+                        // Already signed in: the status line shows the account; no button needed.
+                        if !isClaudeReady {
+                            Button("Giriş yap") { claude.openLoginInTerminal() }
+                                .buttonStyle(SecondaryButtonStyle(compact: true))
+                        }
                     }
                 }
             case .apiKey:
@@ -142,6 +145,11 @@ struct SettingsView: View {
         case .unknown, .notLoggedIn, .missingAPIKey: return .idle
         case .cliMissing, .failed: return .warn
         }
+    }
+
+    private var isClaudeReady: Bool {
+        if case .ready = claude.status { return true }
+        return false
     }
 
     private var claudeStatusText: String {

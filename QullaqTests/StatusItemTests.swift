@@ -9,12 +9,12 @@ import XCTest
 
 @MainActor
 final class StatusItemTests: XCTestCase {
-    func testEarIconIsFullColorNotTemplate() throws {
-        let image = StatusItemController.earImage(alpha: 1)
-        XCTAssertFalse(image.isTemplate, "the ear keeps its violet in the menu bar")
-        XCTAssertEqual(image.size.height, 15, "10 rows × 1.5 pt fits the 22 pt menu bar")
+    func testLogoIconIsFullColorNotTemplate() throws {
+        let image = StatusItemController.logoImage()
+        XCTAssertFalse(image.isTemplate, "the logo keeps its violet in the menu bar")
+        XCTAssertEqual(image.size, NSSize(width: 18, height: 18), "9 cells × 2 pt fits the 22 pt menu bar")
 
-        let color = try XCTUnwrap(Q.statusIcon.usingColorSpace(.sRGB))
+        let color = try XCTUnwrap(QTokens.Palette.primaryNS.usingColorSpace(.sRGB))
         XCTAssertEqual(Int((color.redComponent * 255).rounded()), 0x94)
         XCTAssertEqual(Int((color.greenComponent * 255).rounded()), 0x18)
         XCTAssertEqual(Int((color.blueComponent * 255).rounded()), 0xED)

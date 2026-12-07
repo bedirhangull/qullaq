@@ -110,8 +110,7 @@ final class NotchViewModel: ObservableObject {
                 guard let self else { return }
                 switch request {
                 case .open(let content, let reason):
-                    self.content = content
-                    self.open(reason: reason)
+                    self.open(reason: reason, requested: content)
                 case .close:
                     self.close()
                 case .closeIfShowing(let content):
@@ -183,15 +182,34 @@ final class NotchViewModel: ObservableObject {
 
     // MARK: - Actions
 
-    func open(reason: NotchOpenReason = .unknown) {
+    /// Opens the panel. `requested` is a screen someone asked for (deep link, recorder, router);
+    /// without one, a click or hover on the notch lands on the recorder's preferred screen.
+    func open(reason: NotchOpenReason = .unknown, requested: NotchContent? = nil) {
         openReason = reason
-        if status != .opened {
-            // Opening by hand while recording jumps straight to the live view.
-            if reason == .click || reason == .hover {
-                content = AppEnvironment.shared.recorder.preferredContent
-            }
-        }
+        content = Self.content(
+            toOpen: requested,
+            reason: reason,
+            wasOpened: status == .opened,
+            current: content,
+            preferred: AppEnvironment.shared.recorder.preferredContent
+        )
         status = .opened
+    }
+
+    /// Which screen an open shows. An explicit request always wins (qullaq://open/history used to
+    /// land on home because the click reason replaced it). Opening the closed notch by hand
+    /// (click, hover) jumps to the preferred screen, e.g. the live view while recording; anything
+    /// else keeps the current screen.
+    static func content(
+        toOpen requested: NotchContent?,
+        reason: NotchOpenReason,
+        wasOpened: Bool,
+        current: NotchContent,
+        preferred: @autoclosure () -> NotchContent
+    ) -> NotchContent {
+        if let requested { return requested }
+        if !wasOpened, reason == .click || reason == .hover { return preferred() }
+        return current
     }
 
     func close() {
