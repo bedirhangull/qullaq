@@ -589,6 +589,9 @@ enum QTokens {
 
         /// "Bitir" asks once: a second click within this window ends the recording.
         static let finishConfirmWindow: Double = 3
+        /// Clicks this soon after arming don't count: an accidental double click (0.29 s and
+        /// 0.59 s apart in the 2026-12-07 tests) must not end the recording.
+        static let finishConfirmMinGap: Double = 1
 
         /// Reduce Motion: everything becomes a short crossfade.
         static let reduced = Animation.easeOut(duration: 0.2)
