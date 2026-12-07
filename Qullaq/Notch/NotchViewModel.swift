@@ -28,6 +28,8 @@ enum NotchContent: Hashable {
     /// "Selam 👋" card when a meeting or the microphone is detected.
     case greeting
     case home
+    /// Setup checklist: Claude, Whisper, calendar, Linear, Notion.
+    case setup
     case live
     case processing
     case session(UUID)
@@ -75,15 +77,21 @@ final class NotchViewModel: ObservableObject {
     var screenRect: CGRect { geometry.screenRect }
 
     var openedSize: CGSize {
-        let maxWidth = screenRect.width - 40
+        let size = Self.panelSize(for: content)
+        return CGSize(width: min(screenRect.width - 40, size.width), height: size.height)
+    }
+
+    /// The spec's panel sizes: 520 pt wide (the welcome card 440), at most 740 pt tall.
+    static func panelSize(for content: NotchContent) -> CGSize {
         switch content {
-        case .greeting:   return CGSize(width: min(maxWidth, 460), height: 170)
-        case .home:       return CGSize(width: min(maxWidth, 560), height: 400)
-        case .live:       return CGSize(width: min(maxWidth, 600), height: 460)
-        case .processing: return CGSize(width: min(maxWidth, 520), height: 330)
-        case .session:    return CGSize(width: min(maxWidth, 660), height: 640)
-        case .history:    return CGSize(width: min(maxWidth, 560), height: 460)
-        case .settings:   return CGSize(width: min(maxWidth, 580), height: 640)
+        case .greeting:   return QTokens.Panel.welcome
+        case .home:       return QTokens.Panel.home
+        case .setup:      return QTokens.Panel.setup
+        case .live:       return QTokens.Panel.live
+        case .processing: return QTokens.Panel.processing
+        case .session:    return QTokens.Panel.detail
+        case .history:    return QTokens.Panel.history
+        case .settings:   return QTokens.Panel.settings
         }
     }
 

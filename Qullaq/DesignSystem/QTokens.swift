@@ -331,6 +331,11 @@ enum QTokens {
         static let buttonPaddingSmall: CGFloat = 10
         static let buttonPaddingMini: CGFloat = 8
         static let buttonIconGap: CGFloat = 7
+        /// "‹ Geçmiş": 4 pt before the chevron, 3 pt between chevron and label.
+        static let backButtonLeading: CGFloat = 4
+        static let backButtonGap: CGFloat = 3
+        /// Gap between the header's icon buttons.
+        static let headerIconGap: CGFloat = 2
         static let iconButton: CGFloat = 28
 
         static let segmentHeight: CGFloat = 26
@@ -438,6 +443,12 @@ enum QTokens {
         static let contentInset: CGFloat = 20
         static let headerLeading: CGFloat = 16
         static let headerTrailing: CGFloat = 8
+        /// Leading inset when the header starts with a back button.
+        static let headerLeadingBack: CGFloat = 8
+        /// Content below the header row: 8 pt gap; the welcome card sits 4 pt below it.
+        static let contentTop: CGFloat = 8
+        static let welcomeContentTop: CGFloat = 4
+        static let contentBottom: CGFloat = 12
         static let closedContentInset: CGFloat = 14
 
         /// Extra width per side of the closed notch for each closed state.
@@ -455,6 +466,9 @@ enum QTokens {
 
         /// Open sizes.
         static let welcome = CGSize(width: 440, height: 252)
+        /// Not in the spec (its idle click opens history): home (previous design, five setup rows) and setup.
+        static let home = CGSize(width: 520, height: 470)
+        static let setup = CGSize(width: 520, height: 410)
         static let live = CGSize(width: 520, height: 620)
         static let processing = CGSize(width: 520, height: 500)
         static let detail = CGSize(width: 520, height: 740)

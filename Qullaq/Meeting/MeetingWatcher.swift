@@ -19,8 +19,11 @@ struct MeetingPrompt: Equatable, Identifiable {
         case microphone(MeetingApps.Kind)
     }
 
-    /// How long the greeting stays before it closes itself.
+    /// How long the meeting stays "detected" (logo on the closed notch's right wing).
     static let duration: TimeInterval = 20
+    /// The welcome card closes itself after this (the spec's 8 s countdown); the detected state
+    /// stays until `duration`.
+    static let cardDuration: TimeInterval = QTokens.Motion.welcomeCountdown
 
     let id = UUID()
     let trigger: Trigger
@@ -34,6 +37,7 @@ struct MeetingPrompt: Equatable, Identifiable {
     }
 
     var expiresAt: Date { shownAt.addingTimeInterval(Self.duration) }
+    var cardClosesAt: Date { shownAt.addingTimeInterval(Self.cardDuration) }
 
     /// A calendar meeting or a known meeting app gets the warm greeting.
     var isWarm: Bool {
@@ -45,8 +49,34 @@ struct MeetingPrompt: Equatable, Identifiable {
         }
     }
 
+    /// The welcome card's title and line under it.
+    var title: String { isWarm ? "Selam 👋" : "Mikrofon açıldı" }
+    var subtitle: String { isWarm ? "Toplantıdaysan dinlemeye başlayabilirim." : "Toplantıysa dinleyebilirim." }
+
+    /// One line for compact places (home's prompt card), worded as before the welcome card split it.
     var headline: String {
         isWarm ? "Selam 👋 Toplantıdaysan dinlemeye başlayabilirim" : "Mikrofon açıldı, toplantıysa dinleyebilirim"
+    }
+
+    /// "14:00–14:45 · Google Meet": the event's time and where it happens.
+    static func eventLine(_ event: CalendarEventInfo, timeZone: TimeZone = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "tr_TR")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "HH:mm"
+        let time = "\(formatter.string(from: event.start))–\(formatter.string(from: event.end))"
+        guard let platform = platform(of: event.meetingURL) else { return time }
+        return "\(time) · \(platform)"
+    }
+
+    /// The call service behind a meeting link, if it is a known one.
+    static func platform(of link: String?) -> String? {
+        guard let link = link?.lowercased() else { return nil }
+        if link.contains("meet.google.com") { return "Google Meet" }
+        if link.contains("zoom.us") { return "Zoom" }
+        if link.contains("teams.microsoft.com") || link.contains("teams.live.com") { return "Microsoft Teams" }
+        if link.contains("webex.com") { return "Webex" }
+        return nil
     }
 
     /// "Sara ile Sprint planning" / "Zoom mikrofonu kullanıyor"
@@ -73,6 +103,7 @@ final class MeetingWatcher: ObservableObject {
     private var promptedEventIDs = Set<String>()
     private var lastMicPrompt: Date?
     private var dismissWork: DispatchWorkItem?
+    private var cardWork: DispatchWorkItem?
 
     init(environment: AppEnvironment) {
         self.environment = environment
@@ -95,6 +126,7 @@ final class MeetingWatcher: ObservableObject {
 
     func dismiss() {
         dismissWork?.cancel()
+        cardWork?.cancel()
         prompt = nil
     }
 
@@ -144,6 +176,15 @@ final class MeetingWatcher: ObservableObject {
         NotchRouter.shared.open(.greeting, reason: .notification)
         NotchRouter.shared.bounce()
 
+        // The card folds after its countdown; the notch keeps the detected logo until `duration`.
+        cardWork?.cancel()
+        let card = DispatchWorkItem { [weak self] in
+            guard let self, self.prompt?.id == newPrompt.id else { return }
+            NotchRouter.shared.close(ifShowing: .greeting)
+        }
+        cardWork = card
+        DispatchQueue.main.asyncAfter(deadline: .now() + MeetingPrompt.cardDuration, execute: card)
+
         dismissWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.prompt?.id == newPrompt.id else { return }
@@ -155,4 +196,17 @@ final class MeetingWatcher: ObservableObject {
         dismissWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + MeetingPrompt.duration, execute: work)
     }
+
+    #if DEBUG
+    /// DEBUG: shows a welcome card for the spec's sample meeting (qullaq://debug/greeting).
+    func debugShowSample(warm: Bool) {
+        let start = Calendar.current.date(bySettingHour: 14, minute: 0, second: 0, of: Date()) ?? Date()
+        let event = CalendarEventInfo(
+            id: "debug-sample", title: "Sprint planlama", start: start, end: start.addingTimeInterval(45 * 60),
+            attendees: [CalendarAttendee(name: "Sara Yılmaz", email: nil), CalendarAttendee(name: "Bedirhan Kaya", email: nil)],
+            meetingURL: "https://meet.google.com/abc-defg-hij"
+        )
+        show(MeetingPrompt(trigger: warm ? .calendar : .microphone(.other("Sesli Notlar")), event: warm ? event : nil))
+    }
+    #endif
 }

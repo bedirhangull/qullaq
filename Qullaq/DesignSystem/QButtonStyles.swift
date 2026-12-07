@@ -107,18 +107,39 @@ struct QTertiaryButtonStyle: ButtonStyle {
     }
 }
 
-/// A square icon button (Settings, Küçült). Press scales to 0.9.
+/// A square icon button (Settings, Küçült). Press scales to 0.9. `active` marks the screen
+/// the panel is on (header navigation): white glyph on the hover surface.
 struct QIconButtonStyle: ButtonStyle {
     var size: CGFloat = QTokens.Size.iconButton
+    var active = false
 
     func makeBody(configuration: Configuration) -> some View {
         QPressable(isPressed: configuration.isPressed, pressedScale: QTokens.Motion.pressScaleIcon) { hovering, pressed in
             configuration.label
-                .foregroundStyle(hovering || pressed ? QTokens.Text.primary : QTokens.Text.quiet)
+                .foregroundStyle(active || hovering || pressed ? QTokens.Text.primary : QTokens.Text.quiet)
                 .frame(width: size, height: size)
                 .background(
                     RoundedRectangle(cornerRadius: QTokens.Radius.m, style: .continuous)
-                        .fill(pressed ? QTokens.Fill.iconPressed : (hovering ? QTokens.Fill.iconHover : .clear))
+                        .fill(pressed ? QTokens.Fill.iconPressed : (active || hovering ? QTokens.Fill.iconHover : .clear))
+                )
+        }
+    }
+}
+
+/// The header's back link ("‹ Geçmiş"): 26 pt, chevron + 12 pt medium label in secondary
+/// white; hover adds a faint surface and brightens the label, press scales to .96.
+struct QBackButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        QPressable(isPressed: configuration.isPressed, pressedScale: QTokens.Motion.pressScaleSmall) { hovering, _ in
+            HStack(spacing: QTokens.Size.backButtonGap) { configuration.label }
+                .qText(QTokens.Typography.calloutMedium)
+                .foregroundStyle(hovering ? QTokens.Text.primary : QTokens.Text.secondary)
+                .padding(.leading, QTokens.Size.backButtonLeading)
+                .padding(.trailing, QTokens.Size.buttonPaddingMini)
+                .frame(height: QTokens.Size.buttonHeightSmall)
+                .background(
+                    RoundedRectangle(cornerRadius: QTokens.Radius.m, style: .continuous)
+                        .fill(hovering ? QTokens.Fill.secondary : .clear)
                 )
         }
     }
@@ -196,6 +217,10 @@ extension ButtonStyle where Self == QTertiaryButtonStyle {
 
 extension ButtonStyle where Self == QIconButtonStyle {
     static var qIcon: QIconButtonStyle { QIconButtonStyle() }
+}
+
+extension ButtonStyle where Self == QBackButtonStyle {
+    static var qBack: QBackButtonStyle { QBackButtonStyle() }
 }
 
 extension ButtonStyle where Self == QRowButtonStyle {

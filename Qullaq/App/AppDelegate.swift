@@ -85,7 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if url.pathComponents.dropFirst().first == "session", let id = UUID(uuidString: url.lastPathComponent) {
                     NotchRouter.shared.open(.session(id), reason: .click)
                 } else {
-                    let screens: [String: NotchContent] = ["home": .home, "history": .history, "settings": .settings]
+                    let screens: [String: NotchContent] = ["home": .home, "setup": .setup, "history": .history, "settings": .settings]
                     NotchRouter.shared.open(screens[url.lastPathComponent] ?? .home, reason: .click)
                 }
             #if DEBUG
@@ -94,6 +94,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // qullaq://debug/notch?state=<closed state> forces the closed notch (see ClosedNotchDebug).
                 if url.lastPathComponent == "notch" {
                     ClosedNotchDebug.shared.apply(url)
+                } else if url.lastPathComponent == "greeting" {
+                    // qullaq://debug/greeting[?soft=1]: the welcome card for a sample meeting.
+                    AppEnvironment.shared.meetingWatcher.debugShowSample(warm: !url.absoluteString.contains("soft=1"))
                 } else if url.lastPathComponent == "kit-snapshot" {
                     let dir = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                         .queryItems?.first(where: { $0.name == "dir" })?.value ?? NSTemporaryDirectory()

@@ -55,11 +55,15 @@ final class MeetingGreetingTests: XCTestCase {
     func testWarmAndSoftCopy() {
         let warm = MeetingPrompt(trigger: .microphone(.meeting("Zoom")), event: nil)
         XCTAssertTrue(warm.isWarm)
+        XCTAssertEqual(warm.title, "Selam 👋")
+        XCTAssertEqual(warm.subtitle, "Toplantıdaysan dinlemeye başlayabilirim.")
         XCTAssertEqual(warm.headline, "Selam 👋 Toplantıdaysan dinlemeye başlayabilirim")
         XCTAssertEqual(warm.detail, "Zoom mikrofonu kullanıyor")
 
         let soft = MeetingPrompt(trigger: .microphone(.other("Sesli Notlar")), event: nil)
         XCTAssertFalse(soft.isWarm)
+        XCTAssertEqual(soft.title, "Mikrofon açıldı")
+        XCTAssertEqual(soft.subtitle, "Toplantıysa dinleyebilirim.")
         XCTAssertEqual(soft.headline, "Mikrofon açıldı, toplantıysa dinleyebilirim")
         XCTAssertEqual(soft.detail, "Sesli Notlar mikrofonu kullanıyor")
 
@@ -70,11 +74,27 @@ final class MeetingGreetingTests: XCTestCase {
         XCTAssertEqual(calendar.detail, "Sara ile Sprint planning")
     }
 
-    func testGreetingClosesAfterTwentySeconds() {
+    func testCardFoldsAfterEightSecondsAndDetectedLastsTwenty() {
         let shown = Date(timeIntervalSince1970: 1_000)
         let prompt = MeetingPrompt(trigger: .calendar, event: nil, shownAt: shown)
+        XCTAssertEqual(MeetingPrompt.cardDuration, 8, "the spec's welcome countdown")
+        XCTAssertEqual(prompt.cardClosesAt, shown.addingTimeInterval(8))
         XCTAssertEqual(MeetingPrompt.duration, 20)
         XCTAssertEqual(prompt.expiresAt, shown.addingTimeInterval(20))
+    }
+
+    func testEventLineShowsTimeAndService() {
+        let utc = TimeZone(identifier: "UTC")!
+        let start = Date(timeIntervalSince1970: 14 * 3600)
+        var event = CalendarEventInfo(id: "e", title: "Sprint planlama", start: start, end: start.addingTimeInterval(45 * 60),
+                                      attendees: [], meetingURL: "https://meet.google.com/abc-defg-hij")
+        XCTAssertEqual(MeetingPrompt.eventLine(event, timeZone: utc), "14:00–14:45 · Google Meet")
+        event.meetingURL = "https://acme.zoom.us/j/123"
+        XCTAssertEqual(MeetingPrompt.eventLine(event, timeZone: utc), "14:00–14:45 · Zoom")
+        event.meetingURL = nil
+        XCTAssertEqual(MeetingPrompt.eventLine(event, timeZone: utc), "14:00–14:45")
+        XCTAssertEqual(MeetingPrompt.platform(of: "https://teams.microsoft.com/l/meetup-join/x"), "Microsoft Teams")
+        XCTAssertNil(MeetingPrompt.platform(of: "https://example.com"))
     }
 
     func testSystemSpeechServicesAreNotMeetingTriggers() {
