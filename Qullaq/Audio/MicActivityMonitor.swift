@@ -18,6 +18,8 @@ final class MicActivityMonitor: ObservableObject {
     @Published private(set) var isMicInUseByOtherApp = false
     /// Localized names of the apps using audio input right now, excluding Qullaq.
     @Published private(set) var activeInputAppNames: [String] = []
+    /// The same apps with bundle IDs, to tell meeting apps from others.
+    @Published private(set) var activeInputApps: [InputApp] = []
 
     private let listenerQueue = DispatchQueue.main
     private var listeners: [Listener] = []
@@ -102,7 +104,11 @@ final class MicActivityMonitor: ObservableObject {
     // MARK: - Scan
 
     private func refresh() {
-        let names = Self.appsUsingInput(excludingPID: ownPID, excludingBundleID: ownBundleID)
+        let apps = Self.inputApps(excludingPID: ownPID, excludingBundleID: ownBundleID)
+        let names = Array(Set(apps.map(\.name))).sorted()
+        if apps != activeInputApps {
+            activeInputApps = apps
+        }
         if names != activeInputAppNames {
             activeInputAppNames = names
         }
@@ -113,11 +119,11 @@ final class MicActivityMonitor: ObservableObject {
         }
     }
 
-    nonisolated static func appsUsingInput(excludingPID: pid_t, excludingBundleID: String) -> [String] {
+    nonisolated static func inputApps(excludingPID: pid_t, excludingBundleID: String) -> [InputApp] {
         guard let processes = try? AudioHW.readObjectIDs(AudioHW.systemObject, kAudioHardwarePropertyProcessObjectList) else {
             return []
         }
-        var names: [String] = []
+        var apps: [InputApp] = []
         for process in processes {
             let running = (try? AudioHW.read(process, kAudioProcessPropertyIsRunningInput, initial: UInt32(0))) ?? 0
             guard running != 0 else { continue }
@@ -125,12 +131,13 @@ final class MicActivityMonitor: ObservableObject {
             guard pid != excludingPID else { continue }
             let bundleID = (try? AudioHW.readString(process, kAudioProcessPropertyBundleID)) ?? ""
             if !bundleID.isEmpty, bundleID == excludingBundleID || bundleID.hasPrefix(excludingBundleID + ".") { continue }
-            let name = appName(pid: pid, bundleID: bundleID)
-            if !names.contains(name) {
-                names.append(name)
+            if MeetingApps.isSystemSpeechService(bundleID) { continue }
+            let app = InputApp(name: appName(pid: pid, bundleID: bundleID), bundleID: bundleID, pid: pid)
+            if !apps.contains(app) {
+                apps.append(app)
             }
         }
-        return names.sorted()
+        return apps.sorted { ($0.name, $0.pid) < ($1.name, $1.pid) }
     }
 
     /// Resolves helper processes ("com.google.Chrome.helper") to their app's name ("Google Chrome").

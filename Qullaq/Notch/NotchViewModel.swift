@@ -25,6 +25,8 @@ enum NotchOpenReason: Equatable {
 
 /// What the opened panel shows.
 enum NotchContent: Hashable {
+    /// "Selam 👋" card when a meeting or the microphone is detected.
+    case greeting
     case home
     case live
     case processing
@@ -41,6 +43,8 @@ final class NotchRouter {
     enum Request {
         case open(NotchContent, NotchOpenReason)
         case close
+        /// Close only if the panel still shows this screen (the user may have moved on).
+        case closeIfShowing(NotchContent)
         case bounce
     }
     let requests = PassthroughSubject<Request, Never>()
@@ -50,6 +54,7 @@ final class NotchRouter {
         requests.send(.open(content, reason))
     }
     func close() { requests.send(.close) }
+    func close(ifShowing content: NotchContent) { requests.send(.closeIfShowing(content)) }
     func bounce() { requests.send(.bounce) }
 }
 
@@ -72,6 +77,7 @@ final class NotchViewModel: ObservableObject {
     var openedSize: CGSize {
         let maxWidth = screenRect.width - 40
         switch content {
+        case .greeting:   return CGSize(width: min(maxWidth, 460), height: 170)
         case .home:       return CGSize(width: min(maxWidth, 560), height: 400)
         case .live:       return CGSize(width: min(maxWidth, 600), height: 460)
         case .processing: return CGSize(width: min(maxWidth, 520), height: 330)
@@ -95,7 +101,7 @@ final class NotchViewModel: ObservableObject {
 
         EventMonitors.shared.mouseDown
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.handleMouseDown() }
+            .sink { [weak self] event in self?.handleMouseDown(event) }
             .store(in: &cancellables)
 
         NotchRouter.shared.requests
@@ -108,6 +114,8 @@ final class NotchViewModel: ObservableObject {
                     self.open(reason: reason)
                 case .close:
                     self.close()
+                case .closeIfShowing(let content):
+                    if self.content == content { self.close() }
                 case .bounce:
                     self.bounceToken += 1
                 }
@@ -117,8 +125,14 @@ final class NotchViewModel: ObservableObject {
 
     // MARK: - Mouse
 
+    /// Without a hardware notch the closed panel is hidden (the menu bar item stands in), so it
+    /// takes no hover or clicks.
+    private func isPointInClosedNotch(_ location: CGPoint) -> Bool {
+        hasPhysicalNotch && geometry.isPointInNotch(location, extraWidth: closedExpansion)
+    }
+
     private func handleMouseMove(_ location: CGPoint) {
-        let inNotch = geometry.isPointInNotch(location, extraWidth: closedExpansion)
+        let inNotch = isPointInClosedNotch(location)
         let inOpened = status == .opened && geometry.isPointInOpenedPanel(location, size: openedSize)
         let hovering = inNotch || inOpened
         guard hovering != isHovering else { return }
@@ -136,7 +150,10 @@ final class NotchViewModel: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: work)
     }
 
-    private func handleMouseDown() {
+    private func handleMouseDown(_ event: NSEvent? = nil) {
+        // The menu bar item toggles the panel itself; treating its click as "outside" would
+        // close the panel and let the item's action reopen it.
+        if StatusItemController.owns(event) { return }
         let location = NSEvent.mouseLocation
         switch status {
         case .opened:
@@ -145,7 +162,7 @@ final class NotchViewModel: ObservableObject {
                 repostClick(at: location)
             }
         case .closed:
-            if geometry.isPointInNotch(location, extraWidth: closedExpansion) {
+            if isPointInClosedNotch(location) {
                 open(reason: .click)
             }
         }

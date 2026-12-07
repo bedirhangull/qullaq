@@ -8,36 +8,57 @@
 
 import Combine
 import Foundation
+import os.log
+
+private let logger = Logger(subsystem: "com.qullaq.app", category: "MeetingWatcher")
 
 struct MeetingPrompt: Equatable, Identifiable {
     enum Trigger: Equatable {
         case calendar
-        case microphone([String])
+        /// Another app opened the microphone; `kind` says whether it looks like a meeting.
+        case microphone(MeetingApps.Kind)
     }
+
+    /// How long the greeting stays before it closes itself.
+    static let duration: TimeInterval = 20
+
     let id = UUID()
     let trigger: Trigger
     let event: CalendarEventInfo?
+    let shownAt: Date
 
-    /// "Sara ile 'Sprint planning' başlıyor" / "Google Chrome mikrofonu kullanıyor"
-    var headline: String {
+    init(trigger: Trigger, event: CalendarEventInfo?, shownAt: Date = Date()) {
+        self.trigger = trigger
+        self.event = event
+        self.shownAt = shownAt
+    }
+
+    var expiresAt: Date { shownAt.addingTimeInterval(Self.duration) }
+
+    /// A calendar meeting or a known meeting app gets the warm greeting.
+    var isWarm: Bool {
         switch trigger {
-        case .calendar:
-            if let event {
-                let who = event.attendeeSummary
-                return who.isEmpty ? "\(event.title) başlıyor" : "\(who) ile \(event.title)"
-            }
-            return "Toplantı başlıyor"
-        case .microphone(let apps):
-            if let event { return "\(event.title) — toplantıya girdin mi?" }
-            if let app = apps.first { return "\(app) mikrofonu kullanıyor" }
-            return "Mikrofon kullanımda"
+        case .calendar: return true
+        case .microphone(let kind):
+            if case .meeting = kind { return true }
+            return false
         }
     }
 
+    var headline: String {
+        isWarm ? "Selam 👋 Toplantıdaysan dinlemeye başlayabilirim" : "Mikrofon açıldı, toplantıysa dinleyebilirim"
+    }
+
+    /// "Sara ile Sprint planning" / "Zoom mikrofonu kullanıyor"
     var detail: String {
+        if let event {
+            let who = event.attendeeSummary
+            return who.isEmpty ? event.title : "\(who) ile \(event.title)"
+        }
         switch trigger {
-        case .calendar: return "Dinlemeye başlayayım mı? Bitince Linear görevlerinle eşleştiririm."
-        case .microphone: return "Toplantıdaysan dinlemeye başlayayım mı?"
+        case .calendar: return "Takvimindeki toplantı başlıyor"
+        case .microphone(.meeting(let app)), .microphone(.other(let app)): return "\(app) mikrofonu kullanıyor"
+        case .microphone(.unknown): return "Bir uygulama mikrofonu kullanıyor"
         }
     }
 }
@@ -103,12 +124,24 @@ final class MeetingWatcher: ObservableObject {
         guard canPrompt else { return }
         if let last = lastMicPrompt, Date().timeIntervalSince(last) < 10 * 60 { return }
         lastMicPrompt = Date()
-        show(MeetingPrompt(trigger: .microphone(environment.micActivity.activeInputAppNames), event: environment.calendar.currentOrNextEvent))
+        let apps = environment.micActivity.activeInputApps
+        let event = environment.calendar.currentOrNextEvent
+        let kind = MeetingApps.classify(apps, meetOpenInBrowser: Self.meetEvidence(apps: apps, event: event))
+        show(MeetingPrompt(trigger: .microphone(kind), event: event))
+    }
+
+    /// A browser on the mic counts as a Google Meet call when the calendar meeting links to Meet
+    /// or a browser window is titled like a Meet tab (titles need Screen Recording permission).
+    private static func meetEvidence(apps: [InputApp], event: CalendarEventInfo?) -> Bool {
+        guard apps.contains(where: MeetingApps.isBrowser) else { return false }
+        if MeetingApps.isGoogleMeetLink(event?.meetingURL) { return true }
+        return MeetingApps.browserWindowTitles().contains(where: MeetingApps.looksLikeMeetTitle)
     }
 
     private func show(_ newPrompt: MeetingPrompt) {
+        logger.info("Greeting (\(newPrompt.isWarm ? "warm" : "soft", privacy: .public)): \(newPrompt.detail, privacy: .public)")
         prompt = newPrompt
-        NotchRouter.shared.open(.home, reason: .notification)
+        NotchRouter.shared.open(.greeting, reason: .notification)
         NotchRouter.shared.bounce()
 
         dismissWork?.cancel()
@@ -116,10 +149,10 @@ final class MeetingWatcher: ObservableObject {
             guard let self, self.prompt?.id == newPrompt.id else { return }
             self.prompt = nil
             if self.environment.recorder.phase == .idle {
-                NotchRouter.shared.close()
+                NotchRouter.shared.close(ifShowing: .greeting)
             }
         }
         dismissWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 45, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + MeetingPrompt.duration, execute: work)
     }
 }

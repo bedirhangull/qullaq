@@ -63,6 +63,7 @@ final class NotchWindowController: NSWindowController {
                 let size = vm.openedSize
                 return CGRect(x: (screenWidth - size.width) / 2, y: windowHeight - size.height, width: size.width, height: size.height)
             case .closed:
+                guard vm.hasPhysicalNotch else { return .zero }
                 let width = vm.deviceNotchRect.width + vm.closedExpansion
                 return CGRect(
                     x: (screenWidth - width) / 2 - 10,

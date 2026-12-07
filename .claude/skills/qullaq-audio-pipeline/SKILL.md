@@ -11,12 +11,15 @@ SystemAudioCapture (Core Audio process tap)      ─┤  source = .them ("Karş�
         │ AudioResampler → 16 kHz mono Float32    │
         ▼                                          │
 SpeechChunker (one per source, 10 ms energy frames)  cuts at ≥0.7 s silence after ≥2 s speech, or at ~28 s
+        │  clock = samples, re-aligned to the buffer host time (gaps > 0.25 s skipped)
         ▼
 LiveTranscriber — serial queue of AudioChunks → WhisperEngine (actor) → [WhisperPiece]
         ▼
 TranscriptSegment(source, start, end, text)  (times = seconds since session start)
         ▼
-MeetingRecorder → MeetingSession.segments → SessionStore
+stop: rawSegments = Whisper output; segments = TranscriptMerger.merge (echo dropped, time-ordered)
+        ▼
+TranscriptCleaner (Claude, edits only) → segments corrected → analysis
 ```
 
 Files: `Qullaq/Audio/*`, `Qullaq/Transcription/*`, orchestration in `Qullaq/Meeting/MeetingRecorder.swift`.
@@ -24,12 +27,24 @@ Files: `Qullaq/Audio/*`, `Qullaq/Transcription/*`, orchestration in `Qullaq/Meet
 ## Key facts
 
 - **Speaker labels come from the source**, not diarization: mic = me, system audio = them.
-  Laptop speakers leak "them" into the mic → duplicate lines. Options: headphones, or
-  `AppSettings.echoCancellation` (Apple voice processing on the input node; can duck other audio).
+  Laptop speakers leak "them" into the mic → duplicate lines. Two defenses:
+  1. `AppSettings.echoMode` (Otomatik / Açık / Kapalı, migrated from the old `echoCancellation` Bool:
+     true → Açık, false → Otomatik). Otomatik reads `OutputRoute.current()` — transport type, and for
+     built-in output the data source (`'ispk'` speaker / `'hdpn'` jack) — and `EchoPolicy` turns voice
+     processing on for speakers/HDMI/AirPlay/unknown, off for headphones, Bluetooth and USB headsets.
+     Only in `.meeting` mode. `OutputRouteMonitor` follows default-output and data-source changes and
+     `MicrophoneCapture.setEchoCancellation` rebuilds the engine. Voice processing flips post
+     `AVAudioEngineConfigurationChange`: the handler ignores it while the engine runs and backs off after
+     5 restarts in 10 s — keep both guards or it loops.
+  2. `TranscriptMerger.droppingEcho`: a `.me` segment of ≥3 words whose words are ≥60 % contained in
+     `.them` speech within ±1.5 s is dropped (Turkish-folded tokens, `ı`→`i`). Applied at stop, in the
+     chunker and in the live view (`visibleSegments`); `rawSegments` keeps everything.
 - **System audio** uses `CATapDescription(stereoGlobalTapButExcludeProcesses:)` (Qullaq's own process
   excluded) + a private aggregate device whose main sub-device is the default output; IO via
   `AudioDeviceCreateIOProcIDWithBlock`. Copy/convert samples inside the IO block — the buffer list is reused.
-  Default output change (AirPods connect) → capture restarts.
+  Default output change (AirPods connect) → capture restarts. Captures pass the buffer host time
+  (`AVAudioTime.hostTime` / `inInputTime.mHostTime`) so a restart gap or a late start does not shift
+  that source's timeline against the other (`SpeechChunker.append(_:at:)`, `SessionClock`).
 - Permission for the tap is prompted on first creation (`NSAudioCaptureUsageDescription`). **Denied =
   silence, no error.** If "them" never appears: check System Settings → Privacy → Screen & System
   Audio Recording, then `make reset-permissions`.
