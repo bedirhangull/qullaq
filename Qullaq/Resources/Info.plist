@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Qullaq</string>
+	<string>qullaq</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIconName</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Qullaq</string>
+	<string>qullaq</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -40,14 +40,14 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>Qullaq toplantıdaki diğer kişileri duyabilmek için sistem sesini dinler. Ses Mac'inden çıkmaz; Whisper yerelde çalışır.</string>
+	<string>qullaq toplantıdaki diğer kişileri duyabilmek için sistem sesini dinler. Ses Mac'inden çıkmaz; Whisper yerelde çalışır.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Qullaq toplantılarını takviminden tanır: başlık, saat ve katılımcılar.</string>
+	<string>qullaq toplantılarını takviminden tanır: başlık, saat ve katılımcılar.</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>Qullaq toplantılarını takviminden tanır: başlık, saat ve katılımcılar.</string>
+	<string>qullaq toplantılarını takviminden tanır: başlık, saat ve katılımcılar.</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>Qullaq</string>
+	<string>qullaq</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Qullaq toplantıda senin sesini yazıya dökmek için mikrofonu dinler. Ses Mac'inden çıkmaz; Whisper yerelde çalışır.</string>
+	<string>qullaq toplantıda senin sesini yazıya dökmek için mikrofonu dinler. Ses Mac'inden çıkmaz; Whisper yerelde çalışır.</string>
 </dict>
 </plist>

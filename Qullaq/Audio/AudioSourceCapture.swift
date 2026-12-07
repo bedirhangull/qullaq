@@ -29,7 +29,7 @@ enum AudioCaptureError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .microphonePermissionDenied:
-            return "Mikrofon izni yok. Sistem Ayarları › Gizlilik ve Güvenlik › Mikrofon'dan Qullaq'a izin ver."
+            return "Mikrofon izni yok. Sistem Ayarları › Gizlilik ve Güvenlik › Mikrofon'dan qullaq'a izin ver."
         case .noInputDevice:
             return "Kullanılabilir bir mikrofon bulunamadı."
         case .formatUnsupported:
@@ -37,7 +37,7 @@ enum AudioCaptureError: LocalizedError {
         case .engineFailed(let detail):
             return "Mikrofon başlatılamadı: \(detail)"
         case .tapCreationFailed(let status):
-            return "Sistem sesi dinlenemedi (kod \(status)). Sistem Ayarları › Gizlilik ve Güvenlik › Ses Kaydı'ndan Qullaq'a izin ver."
+            return "Sistem sesi dinlenemedi (kod \(status)). Sistem Ayarları › Gizlilik ve Güvenlik › Ses Kaydı'ndan qullaq'a izin ver."
         case .aggregateDeviceFailed(let status):
             return "Sistem sesi için sanal cihaz oluşturulamadı (kod \(status))."
         case .ioProcFailed(let status):

@@ -12,7 +12,7 @@
 import Foundation
 
 enum InterruptedSessionRecovery {
-    static let note = "Kayıt yarıda kesildi (Qullaq kapandı); yakalanan metin korundu."
+    static let note = "Kayıt yarıda kesildi (qullaq kapandı); yakalanan metin korundu."
     static let emptyNote = "Kayıt yarıda kesildi; hiç konuşma yakalanmadı."
 
     enum Outcome: Equatable {

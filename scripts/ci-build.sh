@@ -119,7 +119,7 @@ build_release() {
     mkdir -p "$stage"
     cp -R "$DIST/Qullaq.app" "$stage/"
     ln -s /Applications "$stage/Applications"
-    hdiutil create -volname "Qullaq" -srcfolder "$stage" -ov -format UDZO "$DIST/Qullaq.dmg" >/dev/null
+    hdiutil create -volname "qullaq" -srcfolder "$stage" -ov -format UDZO "$DIST/Qullaq.dmg" >/dev/null
     rm -rf "$stage"
     if [[ -n "${SIGN_IDENTITY:-}" ]]; then
         codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DIST/Qullaq.dmg"

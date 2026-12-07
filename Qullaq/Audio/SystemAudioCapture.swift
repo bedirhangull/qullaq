@@ -61,7 +61,7 @@ final class SystemAudioCapture: AudioSourceCapture {
         let excluded = AudioHW.processObject(for: getpid()).map { [$0] } ?? []
         let description = CATapDescription(stereoGlobalTapButExcludeProcesses: excluded)
         description.uuid = UUID()
-        description.name = "Qullaq System Audio"
+        description.name = "qullaq System Audio"
         description.isPrivate = true
         description.muteBehavior = .unmuted
 
@@ -83,7 +83,7 @@ final class SystemAudioCapture: AudioSourceCapture {
             let outputUID = try AudioHW.readString(outputDevice, kAudioDevicePropertyDeviceUID)
 
             let aggregateDescription: [String: Any] = [
-                kAudioAggregateDeviceNameKey: "Qullaq Tap",
+                kAudioAggregateDeviceNameKey: "qullaq Tap",
                 kAudioAggregateDeviceUIDKey: "com.qullaq.tap.\(UUID().uuidString)",
                 kAudioAggregateDeviceMainSubDeviceKey: outputUID,
                 kAudioAggregateDeviceIsPrivateKey: true,

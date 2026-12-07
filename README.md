@@ -1,12 +1,12 @@
 <div align="center">
-  <img src="docs/logo.png" width="128" height="128" alt="Qullaq pixel-art logo: a white pixel ear with sound waves on a purple gradient">
-  <h1>Qullaq</h1>
+  <img src="docs/logo.png" width="128" height="128" alt="qullaq pixel-art logo: a white pixel ear with sound waves on a purple gradient">
+  <h1>qullaq</h1>
   <p><b>An ear that lives in your MacBook's notch, listens to meetings locally and ties them to your Linear issues.</b></p>
 </div>
 
 ---
 
-Qullaq ("ear") is an AI meeting note taker that sits in the **MacBook notch** instead of a
+qullaq ("ear") is an AI meeting note taker that sits in the **MacBook notch** instead of a
 window. It notices when a meeting starts, transcribes it **on your Mac with Whisper**, and when the
 meeting ends it splits the transcript into chunks and pulls out the decisions, requirements, open
 questions and action items that **relate to your Linear issues**, so you stay on top of your tasks.
@@ -122,7 +122,7 @@ If permissions get mixed up: `make reset-permissions`.
 
 Two options (Settings → Claude):
 
-1. **Claude Code login (default).** Qullaq calls the official `claude` CLI and uses your existing Claude
+1. **Claude Code login (default).** qullaq calls the official `claude` CLI and uses your existing Claude
    login. If you're not logged in, the *Log in* button opens `claude auth login` in Terminal. Calls run
    with `--safe-mode`, no MCP servers and no tools, so requests stay small.
 2. **API key.** An Anthropic Console key is stored in the Keychain and requests go straight to
@@ -133,10 +133,10 @@ Two options (Settings → Claude):
 1. notion.so/profile/integrations → new **internal** integration in the team workspace, with the
    *Read content*, *Insert content* and *Update content* capabilities. Copy its token.
 2. Open the team's task database → ••• → **Connections** → add the integration.
-3. Qullaq → Settings → Notion: paste the token (stored in the Keychain, shown masked) and the database
+3. qullaq → Settings → Notion: paste the token (stored in the Keychain, shown masked) and the database
    link or ID, then *Kontrol et* (read-only).
 
-Qullaq writes these properties and adds any that are missing (it never changes one that exists with
+qullaq writes these properties and adds any that are missing (it never changes one that exists with
 another type; it stops with an error instead): the database's own title property (task title),
 **Kategori** (select), **Sahip** (text), **Durum** (select, *Yapılacak*), **Toplantı** (text),
 **Tarih** (date), **Alıntı** (text, ≤ 200 characters), **Linear** (URL), **Qullaq Key** (text, used
@@ -147,11 +147,11 @@ to never create the same task twice).
 - **OAuth (recommended):** Linear → Settings → API → *OAuth applications* → new application.
   - Callback URL: `http://localhost:53682/callback`
   - Scopes: `read`, `comments:create`, `issues:create`
-  - Paste the client ID into Qullaq → Settings → Linear (PKCE is used; a client secret, if needed, is
+  - Paste the client ID into qullaq → Settings → Linear (PKCE is used; a client secret, if needed, is
     stored in the Keychain).
 - **Personal API key:** Linear → Settings → API → *Personal API keys*. Good for a quick try.
 
-Qullaq also adds the active issues of Linear users whose emails match the meeting's attendees to the
+qullaq also adds the active issues of Linear users whose emails match the meeting's attendees to the
 candidate list (a meeting with a teammate → that teammate's issues). You can turn this off in Settings.
 
 ## The logo
@@ -168,7 +168,7 @@ the UI stays calm and black, with color only for status.
 - Only **text** goes to Claude (the transcript, the meeting title and attendees, issue titles and summaries).
 - When Notion is set up, each task is sent to your team's Notion database **automatically** after the
   analysis: task title, category, owner, a short quote (≤ 200 characters), the meeting title and date,
-  the related Linear issue link and a Qullaq key. Turn this off in Settings → Notion → *Görevleri
+  the related Linear issue link and a qullaq key. Turn this off in Settings → Notion → *Görevleri
   otomatik gönder*; you can still send a session's tasks by hand. Existing Notion pages are never
   edited or deleted.
 - Sessions are stored as JSON + Markdown under `~/Library/Application Support/Qullaq/Sessions`.

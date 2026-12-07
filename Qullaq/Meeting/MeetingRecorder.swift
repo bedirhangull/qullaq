@@ -292,7 +292,7 @@ final class MeetingRecorder: ObservableObject {
                 $0.segments = segments
                 $0.endedAt = Date()
                 $0.status = segments.isEmpty ? .failed : .done
-                $0.errorMessage = "Kayıt, Qullaq kapatıldığı için yarıda kaldı."
+                $0.errorMessage = "Kayıt, qullaq kapatıldığı için yarıda kaldı."
             }
         }
     }
@@ -588,7 +588,7 @@ enum RecorderError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .microphoneDenied:
-            return "Mikrofon izni yok. Sistem Ayarları › Gizlilik › Mikrofon'dan Qullaq'a izin ver."
+            return "Mikrofon izni yok. Sistem Ayarları › Gizlilik › Mikrofon'dan qullaq'a izin ver."
         }
     }
 }

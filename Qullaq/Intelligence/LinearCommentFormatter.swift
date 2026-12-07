@@ -10,14 +10,14 @@ import Foundation
 enum LinearCommentFormatter {
     static func comment(for context: TaskContext, session: MeetingSession) -> String {
         var out: [String] = []
-        out.append("### Qullaq toplantı notu: \(session.title)")
+        out.append("### qullaq toplantı notu: \(session.title)")
         out.append("_\(sourceLine(for: session))_")
         out.append("")
         out.append(context.summary)
         out.append(contentsOf: sections(for: context))
         out.append("")
         out.append("---")
-        out.append("_Toplantı transkriptinden Qullaq ile çıkarıldı._")
+        out.append("_Toplantı transkriptinden qullaq ile çıkarıldı._")
         return out.joined(separator: "\n")
     }
 
@@ -26,7 +26,7 @@ enum LinearCommentFormatter {
         \(suggestion.description)
 
         ---
-        _Kaynak: \(sourceLine(for: session)). Qullaq ile oluşturuldu._
+        _Kaynak: \(sourceLine(for: session)). qullaq ile oluşturuldu._
         """
     }
 

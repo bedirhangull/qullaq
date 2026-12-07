@@ -443,7 +443,7 @@ struct SettingsView: View {
             ToggleRow(title: "Açılışta modeli yükle", isOn: $settings.preloadWhisperOnLaunch)
             SettingsRow(
                 title: "Yankı engelleme",
-                hint: "Açık yalnızca Ortam modunda çalışır; Toplantı modunda kullanılamaz (sistem sesini susturur). Toplantıda karşı tarafın tekrarlarını Qullaq kendisi ayıklar."
+                hint: "Açık yalnızca Ortam modunda çalışır; Toplantı modunda kullanılamaz (sistem sesini susturur). Toplantıda karşı tarafın tekrarlarını qullaq kendisi ayıklar."
             ) {
                 Picker("Yankı engelleme", selection: $settings.echoMode) {
                     ForEach(EchoCancellationMode.allCases) { mode in
@@ -547,11 +547,11 @@ struct SettingsView: View {
 
     private var footer: some View {
         HStack {
-            Text("Qullaq v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")")
+            Text("qullaq v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")")
                 .font(Q.Font.caption)
                 .foregroundStyle(Q.textTertiary)
             Spacer()
-            Button("Qullaq'tan çık") { NSApplication.shared.terminate(nil) }
+            Button("qullaq'tan çık") { NSApplication.shared.terminate(nil) }
                 .buttonStyle(PlainTextButtonStyle(tint: Q.danger))
         }
         .padding(.horizontal, 4)
