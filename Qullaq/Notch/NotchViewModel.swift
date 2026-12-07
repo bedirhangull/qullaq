@@ -8,7 +8,10 @@
 
 import AppKit
 import Combine
+import OSLog
 import SwiftUI
+
+private let logger = Logger(subsystem: "com.qullaq.app", category: "Notch")
 
 enum NotchStatus: Equatable {
     case closed
@@ -113,6 +116,10 @@ final class NotchViewModel: ObservableObject {
 
     private var cancellables = Set<AnyCancellable>()
     private var hoverWork: DispatchWorkItem?
+    /// Pending fold-back of the live panel while recording (see `LiveCollapse`).
+    private var collapseWork: DispatchWorkItem?
+
+    private var isRecording: Bool { AppEnvironment.shared.recorder.blocksPanelKeyboard }
 
     init(deviceNotchRect: CGRect, screenRect: CGRect, windowHeight: CGFloat, hasPhysicalNotch: Bool) {
         geometry = NotchGeometry(deviceNotchRect: deviceNotchRect, screenRect: screenRect, windowHeight: windowHeight)
@@ -166,7 +173,12 @@ final class NotchViewModel: ObservableObject {
         hoverWork?.cancel()
         hoverWork = nil
 
-        guard hovering, status == .closed, AppSettings.shared.openOnHover else { return }
+        if status == .opened {
+            if hovering { cancelCollapse() } else { scheduleCollapse(.cursorLeft) }
+        }
+
+        guard hovering, status == .closed, AppSettings.shared.openOnHover,
+              LiveCollapse.allowsHoverOpen(isRecording: isRecording) else { return }
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.isHovering, self.status == .closed else { return }
             self.open(reason: .hover)
@@ -222,6 +234,7 @@ final class NotchViewModel: ObservableObject {
             preferred: AppEnvironment.shared.recorder.preferredContent
         )
         status = .opened
+        scheduleCollapse(.opened)
     }
 
     /// Which screen an open shows. An explicit request always wins (qullaq://open/history used to
@@ -241,11 +254,42 @@ final class NotchViewModel: ObservableObject {
     }
 
     func close() {
+        cancelCollapse()
         status = .closed
     }
 
     func show(_ content: NotchContent) {
         self.content = content
+        if status == .opened { scheduleCollapse(.opened) }
+    }
+
+    // MARK: - Live panel fold-back while recording
+
+    private var cursorInsideOpened: Bool {
+        status == .opened && geometry.isPointInOpenedPanel(NSEvent.mouseLocation, size: openedSize)
+    }
+
+    private func scheduleCollapse(_ trigger: LiveCollapse.Trigger) {
+        cancelCollapse()
+        guard let delay = LiveCollapse.delay(
+            for: trigger, isRecording: isRecording, content: content, cursorInside: cursorInsideOpened
+        ) else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            guard LiveCollapse.shouldCollapse(
+                isOpened: self.status == .opened, isRecording: self.isRecording,
+                content: self.content, cursorInside: self.cursorInsideOpened
+            ) else { return }
+            logger.info("Live panel collapsed while recording (\(trigger == .opened ? "after open" : "cursor left", privacy: .public))")
+            self.close()
+        }
+        collapseWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    private func cancelCollapse() {
+        collapseWork?.cancel()
+        collapseWork = nil
     }
 
     func performBootAnimation() {

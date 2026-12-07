@@ -557,6 +557,11 @@ enum QTokens {
         /// Waveform level smoothing per frame (0…1, higher = snappier).
         static let waveSmoothing: Double = 0.35
 
+        /// While recording, the open live panel folds back into the closed notch this long after
+        /// it opened without the cursor on it, and this long after the cursor leaves it.
+        static let liveCollapseAfterOpen: Double = 3
+        static let liveCollapseAfterExit: Double = 1
+
         /// Reduce Motion: everything becomes a short crossfade.
         static let reduced = Animation.easeOut(duration: 0.2)
     }
