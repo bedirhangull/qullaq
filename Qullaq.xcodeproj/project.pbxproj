@@ -43,6 +43,7 @@
 		38951CB5B709CC7F1C99CC7C /* NotchWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0374A716574F546FB4EE34E6 /* NotchWindowController.swift */; };
 		397BD14DF8D8D4F2807C4022 /* WindowManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB742C8EE76C415FC6E7E048 /* WindowManager.swift */; };
 		3F8F2A84F3402F7FB3E2D43E /* AnalysisCarryOverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF221E494D72A720FC71ABD7 /* AnalysisCarryOverTests.swift */; };
+		40645983AEE1028D6EDED632 /* TypewriterPaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F3629D22C87F2C6F05CDC40 /* TypewriterPaceTests.swift */; };
 		462789C5A15B7067D285EB8C /* TaskContextExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53F67D424F32BC468D3902DA /* TaskContextExtractor.swift */; };
 		46B46853AE6FCAFF2C257283 /* QButtonStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 404AC505B4662D420116EC25 /* QButtonStyles.swift */; };
 		47FE18ED3178B51E69EBB1CD /* PipelineProgressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ACA12FA35A957997AFCCCAE /* PipelineProgressTests.swift */; };
@@ -127,6 +128,7 @@
 		E62D69DCF149BB4278CCFF83 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9E4DB0A5CBE36534AB71625 /* Components.swift */; };
 		EAB778AA62FFF17D0D2B0E27 /* WhisperKit in Frameworks */ = {isa = PBXBuildFile; productRef = B9320DA23D793229A6268C19 /* WhisperKit */; };
 		EC72BEAEC86D2D47E2C83870 /* AudioResampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8E8BF636642EFBEA4286A8E /* AudioResampler.swift */; };
+		EE51EEC6FCE8B0C18E6E7258 /* Typewriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE55FBCD03CD74D7D14AB36F /* Typewriter.swift */; };
 		F006A8455861238A7DDB56FF /* LinearClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E8BCD3169DFD83D6BF68F55 /* LinearClient.swift */; };
 		F35956A092CF480B344D5514 /* FinishConfirmationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF1F2FA6025EE7BAE0E6959E /* FinishConfirmationTests.swift */; };
 		F796B88AE7CD4A99D5AF5F2B /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F06BE2C67B3D4A99548D1F71 /* AppSettings.swift */; };
@@ -198,6 +200,7 @@
 		66F7B250E3B4CCDCF1CD2769 /* NotchPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchPanel.swift; sourceTree = "<group>"; };
 		6A4A73D39735F78688C1CBCD /* DesignSystemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystemTests.swift; sourceTree = "<group>"; };
 		6AB1B24FE4B3379E411E4A35 /* InterruptedSessionRecovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterruptedSessionRecovery.swift; sourceTree = "<group>"; };
+		6F3629D22C87F2C6F05CDC40 /* TypewriterPaceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypewriterPaceTests.swift; sourceTree = "<group>"; };
 		6F4A3EABC9847C4A11009470 /* EchoPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EchoPolicyTests.swift; sourceTree = "<group>"; };
 		6F820533DC0DEC430279D163 /* SetupChecklistTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupChecklistTests.swift; sourceTree = "<group>"; };
 		71DEE4AA3FB8704BC95A9B31 /* LinearOAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinearOAuth.swift; sourceTree = "<group>"; };
@@ -243,6 +246,7 @@
 		C8E8BF636642EFBEA4286A8E /* AudioResampler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioResampler.swift; sourceTree = "<group>"; };
 		C927BA0B19950F7CDDA41849 /* LiveCollapseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveCollapseTests.swift; sourceTree = "<group>"; };
 		CBDC210D2A3123375B80F7B2 /* AudioLevelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioLevelTests.swift; sourceTree = "<group>"; };
+		CE55FBCD03CD74D7D14AB36F /* Typewriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typewriter.swift; sourceTree = "<group>"; };
 		CF5B9B3E817D770E42E98A28 /* SessionDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionDetailView.swift; sourceTree = "<group>"; };
 		CFAF5AA3EEC05A7F0DB88AF4 /* QullaqTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = QullaqTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D0F6B2D9E728DFC611269E24 /* ProcessingViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessingViewTests.swift; sourceTree = "<group>"; };
@@ -384,6 +388,7 @@
 				7D52E999B7B661BD51D23B67 /* TranscriptChunkerTests.swift */,
 				C1531786D270CCE35BD542AB /* TranscriptCleanerTests.swift */,
 				5F2C5251E4C5948D1CA52295 /* TranscriptMergerTests.swift */,
+				6F3629D22C87F2C6F05CDC40 /* TypewriterPaceTests.swift */,
 			);
 			path = QullaqTests;
 			sourceTree = "<group>";
@@ -392,6 +397,7 @@
 			isa = PBXGroup;
 			children = (
 				D9E4DB0A5CBE36534AB71625 /* Components.swift */,
+				CE55FBCD03CD74D7D14AB36F /* Typewriter.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -796,6 +802,7 @@
 				338FC8BE04C0FD9C1E57EBB2 /* TranscriptCleaner.swift in Sources */,
 				CE27E0B3DC70CEE40BB2F1B6 /* TranscriptFormatter.swift in Sources */,
 				1BA6FAD216219B6931CD93D6 /* TranscriptMerger.swift in Sources */,
+				EE51EEC6FCE8B0C18E6E7258 /* Typewriter.swift in Sources */,
 				B18C131042B86BB7FD313D75 /* WhisperEngine.swift in Sources */,
 				2783608002A240F4C19BC643 /* WhisperModelManager.swift in Sources */,
 				397BD14DF8D8D4F2807C4022 /* WindowManager.swift in Sources */,
@@ -842,6 +849,7 @@
 				0A9ED47BEA5F98F284F83B98 /* TranscriptChunkerTests.swift in Sources */,
 				CF77DD64D3BBCB0E1CD9EAA8 /* TranscriptCleanerTests.swift in Sources */,
 				C28CD02481FA4FC051C4D9CB /* TranscriptMergerTests.swift in Sources */,
+				40645983AEE1028D6EDED632 /* TypewriterPaceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

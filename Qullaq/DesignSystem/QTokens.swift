@@ -564,6 +564,17 @@ enum QTokens {
         /// it opened without the cursor on it, and this long after the cursor leaves it.
         static let liveCollapseAfterOpen: Double = 3
         static let liveCollapseAfterExit: Double = 1
+        /// Live transcript typewriter: natural pace in characters per second, the fastest it may
+        /// go, the share of a segment's own audio length it may take to finish (so it is done
+        /// before the next segment usually arrives), and how many segments may wait before the
+        /// oldest ones appear at once.
+        static let typeNatural: Double = 36
+        static let typeMax: Double = 420
+        static let typeBudgetShare: Double = 0.7
+        static let typeMaxQueued = 3
+        /// Frame interval of the typewriter clock (60 Hz).
+        static let typeFrame: Double = 1.0 / 60
+
         /// "Bitir" asks once: a second click within this window ends the recording.
         static let finishConfirmWindow: Double = 3
 

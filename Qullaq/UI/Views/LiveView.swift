@@ -134,6 +134,8 @@ private struct RecordingBody: View {
     @StateObject private var levels = LiveLevels()
     @State private var confirmCancel = false
     @State private var finish = FinishConfirmation()
+    @StateObject private var typewriter = TypewriterState()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let tick = Timer.publish(every: 1.0 / 16, on: .main, in: .common).autoconnect()
 
     private var isRoom: Bool { session?.mode == .room }
@@ -239,7 +241,8 @@ private struct RecordingBody: View {
                         LiveTranscriptLine(
                             segment: segment,
                             name: names.name(for: segment.source),
-                            writing: segment.id == transcriber.visibleSegments.last?.id && transcriber.pendingChunks > 0
+                            writing: segment.id == transcriber.visibleSegments.last?.id && transcriber.pendingChunks > 0,
+                            visibleCharacters: typewriter.visible[segment.id]
                         )
                         .id(segment.id)
                     }
@@ -258,6 +261,12 @@ private struct RecordingBody: View {
                 if let last = transcriber.visibleSegments.last {
                     withAnimation(QTokens.Motion.line) { proxy.scrollTo(last.id, anchor: .bottom) }
                 }
+            }
+            // Lines already on screen when the view appears (the panel reopening) show in full;
+            // new ones are typed. Reduce Motion: no typing.
+            .onAppear { typewriter.start(with: transcriber.visibleSegments) }
+            .onChange(of: transcriber.visibleSegments) { _, segments in
+                typewriter.update(segments, animate: !reduceMotion)
             }
         }
         .frame(maxHeight: .infinity)
@@ -345,11 +354,15 @@ private struct RecordingBody: View {
 }
 
 /// One transcript line: speaker and time in an 84 pt column, the text beside it. New lines rise
-/// 6 pt out of a 4 pt blur; the line still being written ends in a caret.
+/// 6 pt out of a 4 pt blur and are typed out (`visibleCharacters`); the hidden rest is laid out
+/// transparent, so the line takes its full height at once and the list keeps growing from the
+/// bottom without jumps. The line still being written ends in a caret once it is fully typed.
 private struct LiveTranscriptLine: View {
     let segment: TranscriptSegment
     let name: String
     let writing: Bool
+    /// Characters typed so far; nil shows the whole text.
+    var visibleCharacters: Int? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
@@ -367,12 +380,13 @@ private struct LiveTranscriptLine: View {
             }
             .frame(width: QTokens.Size.transcriptNameColumn, alignment: .leading)
             HStack(alignment: .lastTextBaseline, spacing: QTokens.Space.xs) {
-                Text(segment.text)
+                typedText
                     .qText(QTokens.Typography.transcript)
                     .foregroundStyle(QTokens.Text.transcript)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
-                if writing { QCaret() }
+                    .accessibilityLabel(segment.text)
+                if writing, visibleCharacters == nil { QCaret() }
             }
         }
         .padding(.vertical, QTokens.Space.m)
@@ -382,6 +396,12 @@ private struct LiveTranscriptLine: View {
         .onAppear {
             withAnimation(reduceMotion ? QTokens.Motion.reduced : QTokens.Motion.line) { shown = true }
         }
+    }
+
+    private var typedText: Text {
+        guard let count = visibleCharacters, count < segment.text.count else { return Text(segment.text) }
+        let split = segment.text.index(segment.text.startIndex, offsetBy: max(0, count))
+        return Text(segment.text[..<split]) + Text(segment.text[split...]).foregroundColor(.clear)
     }
 }
 
