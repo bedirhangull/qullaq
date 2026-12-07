@@ -6,7 +6,10 @@
 //
 
 import AppKit
+import os.log
 import SwiftUI
+
+private let appLogger = Logger(subsystem: "com.qullaq.app", category: "App")
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -64,6 +67,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             NotchRouter.shared.open(AppEnvironment.shared.recorder.preferredContent, reason: .click)
         }
+    }
+
+    // Activation changes, logged so focus tests can tell whether qullaq really stays active.
+    func applicationDidBecomeActive(_ notification: Notification) {
+        appLogger.info("App became active (recording keyboard block: \(AppEnvironment.shared.recorder.blocksPanelKeyboard))")
+    }
+
+    func applicationDidResignActive(_ notification: Notification) {
+        appLogger.info("App resigned active")
     }
 
     func applicationWillTerminate(_ notification: Notification) {

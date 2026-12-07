@@ -52,6 +52,27 @@ final class NotchPanel: NSPanel {
     }
 
     override var canBecomeKey: Bool { !keyboardBlocked() }
+
+    /// Whether a panel that just became key must hand the keyboard back at once. `canBecomeKey`
+    /// alone is not enough: AppKit can restore key status to the panel without asking it (seen
+    /// 2026-12-07 when a qullaq:// link activated the app while the panel was the last key window).
+    static func releasesKey(keyboardBlocked: Bool) -> Bool { keyboardBlocked }
+
+    override func becomeKey() {
+        super.becomeKey()
+        let blocked = keyboardBlocked()
+        logger.info("Panel became key (keyboard blocked: \(blocked), app active: \(NSApp.isActive))")
+        if Self.releasesKey(keyboardBlocked: blocked) {
+            resignKey()
+            if NSApp.isActive { NSApp.deactivate() }
+            logger.info("Panel key released: recording (key: \(self.isKeyWindow), app active: \(NSApp.isActive))")
+        }
+    }
+
+    override func resignKey() {
+        super.resignKey()
+        logger.info("Panel resigned key")
+    }
     override var canBecomeMain: Bool { false }
 
     override func sendEvent(_ event: NSEvent) {

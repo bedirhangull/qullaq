@@ -91,7 +91,7 @@ final class NotchWindowController: NSWindowController {
                         NSApp.activate(ignoringOtherApps: false)
                         panel?.makeKey()
                     }
-                    notchLogger.info("Panel opened (reason: \(String(describing: viewModel?.openReason), privacy: .public), by click: \(viewModel?.openedByClick == true), key: \(panel?.isKeyWindow == true))")
+                    notchLogger.info("Panel opened (reason: \(String(describing: viewModel?.openReason), privacy: .public), by click: \(viewModel?.openedByClick == true), keyboard blocked: \(panel?.keyboardBlocked() == true), key: \(panel?.isKeyWindow == true))")
                 case .closed:
                     panel?.ignoresMouseEvents = true
                 }

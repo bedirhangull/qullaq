@@ -34,4 +34,9 @@ final class NotchPanelKeyboardTests: XCTestCase {
         recording = false
         XCTAssertTrue(panel.canBecomeKey)
     }
+
+    func testPanelHandsKeyBackIfMadeKeyWhileRecording() {
+        XCTAssertTrue(NotchPanel.releasesKey(keyboardBlocked: true), "AppKit restoring key during a recording is undone")
+        XCTAssertFalse(NotchPanel.releasesKey(keyboardBlocked: false), "settings keep the keyboard when idle")
+    }
 }
