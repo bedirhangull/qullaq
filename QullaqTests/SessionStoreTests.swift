@@ -42,6 +42,32 @@ final class SessionStoreTests: XCTestCase {
         XCTAssertNotNil(reloaded.session(session.id)?.errorMessage)
     }
 
+    // MARK: - Backward compatibility
+
+    func testV010SessionFileStillLoads() throws {
+        try LegacySessionFixture.write(to: directory)
+        let store = SessionStore(directory: directory)
+        store.load()
+        let session = try XCTUnwrap(store.session(LegacySessionFixture.id), "an old file must not be dropped")
+        XCTAssertEqual(session.segments.count, 2)
+        XCTAssertNil(session.rawSegments)
+        XCTAssertEqual(session.analysis?.taskContexts.first?.postedCommentURL, "https://linear.app/x/issue/HRP-684#comment-1")
+    }
+
+    func testRawSegmentsRoundTrip() {
+        let store = SessionStore(directory: directory)
+        var session = MeetingSession(title: "Ham", startedAt: Date(), mode: .meeting, status: .done)
+        let raw = [TranscriptSegment(source: .me, start: 0, end: 2, text: "ham metin")]
+        session.rawSegments = raw
+        session.segments = [TranscriptSegment(source: .me, start: 0, end: 2, text: "Ham metin.")]
+        store.upsert(session)
+
+        let reloaded = SessionStore(directory: directory)
+        reloaded.load()
+        XCTAssertEqual(reloaded.session(session.id)?.rawSegments, raw)
+        XCTAssertEqual(reloaded.session(session.id)?.transcriptForDisplay(raw: true), raw)
+    }
+
     func testDeleteRemovesFile() {
         let store = SessionStore(directory: directory)
         let session = MeetingSession(title: "Sil", startedAt: Date(), mode: .room, status: .done)

@@ -137,14 +137,66 @@ struct TaskSuggestion: Codable, Hashable, Identifiable, Sendable {
     var createdIssueURL: String?
 }
 
+/// Kinds of work a meeting produces; raw values are what Claude returns.
+enum TaskCategory: String, Codable, Hashable, Sendable, CaseIterable {
+    case bug
+    case feature
+    case research
+    case followUp = "follow_up"
+    case meeting
+    case other
+
+    /// Turkish label, also the Notion select option.
+    var label: String {
+        switch self {
+        case .bug: return "Bug"
+        case .feature: return "Feature"
+        case .research: return "Araştırma"
+        case .followUp: return "Takip"
+        case .meeting: return "Toplantı"
+        case .other: return "Diğer"
+        }
+    }
+}
+
+/// One task that came out of the whole conversation (not only Linear-related work).
+struct MeetingTask: Codable, Hashable, Identifiable, Sendable {
+    var id: String { title }
+    var title: String
+    var category: TaskCategory
+    var owner: String?
+    var quote: Quote?
+    /// A candidate Linear issue this task belongs to, if any.
+    var linearIssueIdentifier: String?
+    var linearIssueURL: String?
+    /// Set once the task has a page in the team's Notion database.
+    var notionPageID: String?
+    var notionPageURL: String?
+    var notionSentAt: Date?
+}
+
 struct MeetingAnalysis: Codable, Hashable, Sendable {
     var summary: String
     var decisions: [String]
     var taskContexts: [TaskContext]
     var newTaskSuggestions: [TaskSuggestion]
+    /// Categorized tasks from the whole meeting; nil for analyses made before v0.2.
+    var tasks: [MeetingTask]?
     var generatedAt: Date
     /// "claude-code:claude-opus-5-5" or "api:claude-opus-5-5"
     var generatedBy: String
+}
+
+// MARK: - Cleanup
+
+/// What the post-session correction pass did.
+struct TranscriptCleanupInfo: Codable, Hashable, Sendable {
+    var model: String
+    var editedSegments: Int
+    var rejectedEdits: Int
+    var batches: Int
+    var failedBatches: Int
+    var finishedAt: Date
 }
 
 // MARK: - Session
@@ -164,13 +216,26 @@ struct MeetingSession: Codable, Identifiable, Hashable, Sendable {
     var endedAt: Date?
     var mode: CaptureMode
     var calendarEvent: CalendarEventInfo?
+    /// The transcript used everywhere: echo removed, time-ordered and (once cleaned) corrected.
     var segments: [TranscriptSegment] = []
+    /// What Whisper produced, untouched; nil for sessions recorded before v0.2 or interrupted ones.
+    /// Every field added after v0.1.0 is optional so older session files keep decoding.
+    var rawSegments: [TranscriptSegment]?
+    /// Set once the cleanup pass ran; nil means it has not (or every batch failed).
+    var cleanup: TranscriptCleanupInfo?
     var analysis: MeetingAnalysis?
+    /// Why the last Notion send failed; nil after a successful one.
+    var notionError: String?
     var status: SessionStatus = .recording
     var errorMessage: String?
 
     var duration: TimeInterval {
         (endedAt ?? Date()).timeIntervalSince(startedAt)
+    }
+
+    /// The raw Whisper transcript when asked for and available, else the working transcript.
+    func transcriptForDisplay(raw: Bool) -> [TranscriptSegment] {
+        raw ? (rawSegments ?? segments) : segments
     }
 
     var wordCount: Int {

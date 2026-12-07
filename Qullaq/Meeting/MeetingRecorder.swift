@@ -195,10 +195,12 @@ final class MeetingRecorder: ObservableObject {
         }
 
         Task {
-            let segments = await transcriber.finish()
+            let raw = await transcriber.finish()
+            let segments = TranscriptMerger.merge(raw)
             self.transcriber = nil
             transcriberCancellable = nil
             environment.store.update(id) {
+                $0.rawSegments = raw
                 $0.segments = segments
                 $0.status = .analyzing
             }
@@ -256,7 +258,7 @@ final class MeetingRecorder: ObservableObject {
     }
 
     private func analyze(_ id: UUID) async {
-        guard let session = environment.store.session(id) else { return }
+        guard environment.store.session(id) != nil else { return }
         currentSessionID = id
 
         phase = .analyzing("Claude bağlantısı kontrol ediliyor…")
@@ -273,7 +275,7 @@ final class MeetingRecorder: ObservableObject {
         var issues: [LinearIssue] = []
         if environment.linear.isConnected {
             phase = .analyzing("Linear görevlerin alınıyor…")
-            let emails = session.calendarEvent?.attendees.compactMap(\.email) ?? []
+            let emails = environment.store.session(id)?.calendarEvent?.attendees.compactMap(\.email) ?? []
             do {
                 issues = try await environment.linear.fetchCandidateIssues(attendeeEmails: emails)
             } catch {
@@ -283,17 +285,25 @@ final class MeetingRecorder: ObservableObject {
         }
         prefetchedIssues = nil
 
+        // Fix speech-to-text errors once, before chunking; reanalysis reuses the cleaned text.
+        if let pending = environment.store.session(id), pending.cleanup == nil, !pending.segments.isEmpty {
+            await cleanTranscript(id, issues: issues)
+        }
+        guard let session = environment.store.session(id) else { return }
+
         do {
             let extractor = TaskContextExtractor(claude: environment.claude)
             let analysis = try await extractor.analyze(
                 session: session,
                 issues: issues,
-                names: speakerNames(for: session)
+                names: speakerNames(for: session),
+                previousTaskTitles: session.analysis?.tasks?.map(\.title) ?? []
             ) { [weak self] message in
                 self?.phase = .analyzing(message)
             }
             environment.store.update(id) {
-                $0.analysis = analysis
+                // Reanalysis must not forget comments already posted or issues already created.
+                $0.analysis = AnalysisCarryOver.apply(old: $0.analysis, to: analysis)
                 $0.status = .done
                 $0.errorMessage = issues.isEmpty && !self.environment.linear.isConnected
                     ? "Linear bağlı olmadığı için görev eşleştirmesi yapılmadı."
@@ -306,8 +316,85 @@ final class MeetingRecorder: ObservableObject {
                 $0.errorMessage = "Analiz başarısız: \(error.localizedDescription)"
             }
         }
+        if environment.settings.notionAutoSend, environment.notion.isConfigured {
+            await syncToNotion(id)
+        }
         environment.store.exportMarkdown(id, names: speakerNames(for: environment.store.session(id)))
         finish(id)
+    }
+
+    // MARK: - Notion
+
+    /// "Notion'a gönder": an explicit send, also when automatic sending is off.
+    func sendToNotion(sessionID: UUID) {
+        let key = "notion:\(sessionID.uuidString)"
+        guard !busyActions.contains(key) else { return }
+        busyActions.insert(key)
+        Task {
+            defer { busyActions.remove(key) }
+            await syncToNotion(sessionID)
+        }
+    }
+
+    /// Sends the session's unsent tasks. Failures are recorded on the session, never thrown:
+    /// the analysis is done either way and the send can be repeated without duplicates.
+    private func syncToNotion(_ id: UUID) async {
+        guard let session = environment.store.session(id), let tasks = session.analysis?.tasks, !tasks.isEmpty else { return }
+        guard tasks.contains(where: { $0.notionPageID == nil }) else { return }
+        if case .analyzing = phase { phase = .analyzing("Notion'a gönderiliyor…") }
+        do {
+            let sync = NotionTaskSync(client: try environment.notion.makeClient(), databaseID: environment.settings.notionDatabaseID)
+            guard !environment.settings.notionDatabaseID.isEmpty else { throw NotionError.missingDatabase }
+            let created = try await sync.send(tasks, session: session) { [weak self] title, page in
+                self?.environment.store.update(id) { session in
+                    guard let index = session.analysis?.tasks?.firstIndex(where: { $0.title == title }) else { return }
+                    session.analysis?.tasks?[index].notionPageID = page.id
+                    session.analysis?.tasks?[index].notionPageURL = page.url
+                    session.analysis?.tasks?[index].notionSentAt = Date()
+                }
+            }
+            environment.store.update(id) { $0.notionError = nil }
+            logger.info("Notion: \(created) pages created")
+        } catch {
+            logger.error("Notion send failed: \(error.localizedDescription, privacy: .public)")
+            environment.store.update(id) { $0.notionError = "Notion'a gönderilemedi: \(error.localizedDescription)" }
+        }
+    }
+
+    /// The cleanup pass: Claude's corrections replace `segments`; the Whisper output stays in
+    /// `rawSegments`. Never fatal: on failure the analysis runs on the uncorrected text.
+    private func cleanTranscript(_ id: UUID, issues: [LinearIssue]) async {
+        guard let session = environment.store.session(id) else { return }
+        phase = .analyzing("Metin düzeltiliyor…")
+        let names = speakerNames(for: session)
+        let viewerName = environment.linear.viewer?.name
+        let people = [environment.settings.myName, viewerName ?? ""] + (session.calendarEvent?.attendees.map(\.name) ?? [])
+        let dictionary = CleanupDictionary(people: people, issues: issues, extraTerms: [session.title])
+        let model = environment.settings.cleanupModel.nilIfEmpty ?? AppSettings.defaultCleanupModel
+        let outcome = await TranscriptCleaner.run(
+            segments: session.segments,
+            dictionary: dictionary,
+            names: names,
+            claude: environment.claude,
+            model: model,
+            effort: environment.settings.cleanupEffort.nilIfEmpty ?? AppSettings.defaultCleanupEffort
+        ) { [weak self] message in
+            self?.phase = .analyzing(message)
+        }
+        logger.info("Cleanup: \(outcome.result.applied) edited, \(outcome.result.rejected) rejected, \(outcome.failedBatches)/\(outcome.batchCount) batches failed")
+        guard outcome.failedBatches < outcome.batchCount else { return }
+        environment.store.update(id) {
+            if $0.rawSegments == nil { $0.rawSegments = $0.segments }
+            $0.segments = outcome.result.segments
+            $0.cleanup = TranscriptCleanupInfo(
+                model: model,
+                editedSegments: outcome.result.applied,
+                rejectedEdits: outcome.result.rejected,
+                batches: outcome.batchCount,
+                failedBatches: outcome.failedBatches,
+                finishedAt: Date()
+            )
+        }
     }
 
     private func finish(_ id: UUID) {

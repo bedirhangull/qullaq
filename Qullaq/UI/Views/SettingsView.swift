@@ -14,6 +14,7 @@ struct SettingsView: View {
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var claude = AppEnvironment.shared.claude
     @ObservedObject private var linear = AppEnvironment.shared.linear
+    @ObservedObject private var notion = AppEnvironment.shared.notion
     @ObservedObject private var calendar = AppEnvironment.shared.calendar
     @ObservedObject private var whisper = AppEnvironment.shared.whisper
     @ObservedObject private var screens = ScreenSelector.shared
@@ -24,12 +25,16 @@ struct SettingsView: View {
     @State private var linearKey = ""
     @State private var linearSecret = ""
     @State private var showLinearAdvanced = false
+    @State private var notionToken = ""
+    @State private var notionDatabase = ""
+    @State private var notionDatabaseInvalid = false
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 18) {
                 claudeSection
                 linearSection
+                notionSection
                 calendarSection
                 whisperSection
                 generalSection
@@ -105,6 +110,11 @@ struct SettingsView: View {
                     }
                 }
                 .settingsMenu()
+            }
+            SettingsRow(title: "Metin düzeltme modeli", hint: "Toplantı bitince yazım hatalarını düzeltir; orta düzeyde düşünür.") {
+                TextField(AppSettings.defaultCleanupModel, text: $settings.cleanupModel)
+                    .settingsField()
+                    .frame(width: 180)
             }
 
             if case .failed(let message) = claude.status {
@@ -238,6 +248,99 @@ struct SettingsView: View {
             if case .failed(let message) = linear.authState {
                 InlineNotice(message: message)
             }
+        }
+    }
+
+    // MARK: Notion
+
+    private var notionSection: some View {
+        SettingsSection(title: "Notion", status: notionStatusText, tone: notionTone) {
+            if let masked = notion.maskedToken {
+                SettingsRow(title: "Integration token", hint: masked) {
+                    Button("Kaldır") { notion.setToken(nil) }
+                        .buttonStyle(PlainTextButtonStyle(tint: Q.danger))
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("notion.so/profile/integrations'ta bir internal integration oluştur, database'i ••• › Connections'tan ona paylaş.")
+                        .settingsHint()
+                        .textSelection(.enabled)
+                    HStack(spacing: 8) {
+                        SecureField("Internal integration token", text: $notionToken)
+                            .settingsField()
+                        Button("Kaydet") {
+                            notion.setToken(notionToken)
+                            notionToken = ""
+                        }
+                        .buttonStyle(SecondaryButtonStyle(compact: true))
+                        .disabled(notionToken.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
+                }
+                .settingsRowPadding()
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    TextField(settings.notionDatabaseID.isEmpty ? "Database bağlantısı ya da ID" : settings.notionDatabaseID, text: $notionDatabase)
+                        .settingsField()
+                        .onSubmit(saveNotionDatabase)
+                    Button("Kaydet", action: saveNotionDatabase)
+                        .buttonStyle(SecondaryButtonStyle(compact: true))
+                        .disabled(notionDatabase.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+                if notionDatabaseInvalid {
+                    Text("Bu bir Notion database bağlantısı ya da ID'si değil.").settingsHint()
+                }
+            }
+            .settingsRowPadding()
+
+            ToggleRow(
+                title: "Görevleri otomatik gönder",
+                hint: "Analiz bitince görevler database'e eklenir. Kapalıyken toplantı sayfasından elle gönderilir.",
+                isOn: $settings.notionAutoSend
+            )
+
+            if notion.isConfigured {
+                SettingsRow(title: "Bağlantı", hint: "Database'i okur; hiçbir şey yazmaz.") {
+                    Button {
+                        Task { await notion.checkConnection() }
+                    } label: {
+                        if notion.status == .checking { Spinner(size: 10) } else { Text("Kontrol et") }
+                    }
+                    .buttonStyle(SecondaryButtonStyle(compact: true))
+                    .disabled(notion.status == .checking)
+                }
+            }
+
+            if case .failed(let message) = notion.status {
+                InlineNotice(message: message)
+            }
+        }
+    }
+
+    private func saveNotionDatabase() {
+        let input = notionDatabase
+        notionDatabaseInvalid = !notion.setDatabase(input)
+        if !notionDatabaseInvalid { notionDatabase = "" }
+    }
+
+    private var notionTone: StatusTone {
+        switch notion.status {
+        case .ready: return .ok
+        case .checking: return .busy
+        case .notConfigured: return .idle
+        case .failed: return .warn
+        }
+    }
+
+    private var notionStatusText: String {
+        switch notion.status {
+        case .notConfigured: return "Bağlı değil"
+        case .checking: return "Kontrol ediliyor…"
+        case .ready(let title, let missing):
+            if title.isEmpty { return "Bağlı" }
+            return missing > 0 ? "\(title) · \(missing) alan eklenecek" : title
+        case .failed: return "Sorun var"
         }
     }
 
