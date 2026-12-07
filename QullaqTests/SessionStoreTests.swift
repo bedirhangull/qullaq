@@ -34,12 +34,27 @@ final class SessionStoreTests: XCTestCase {
         let store = SessionStore(directory: directory)
         var session = MeetingSession(title: "Yarım", startedAt: Date(), mode: .meeting, status: .recording)
         session.segments = [TranscriptSegment(source: .me, start: 0, end: 3, text: "Merhaba")]
+        var empty = MeetingSession(title: "Boş", startedAt: Date(timeIntervalSince1970: 5_000), mode: .room, status: .recording)
+        empty.segments = []
         store.upsert(session)
+        store.upsert(empty)
 
         let reloaded = SessionStore(directory: directory)
         reloaded.load()
-        XCTAssertEqual(reloaded.session(session.id)?.status, .done)
-        XCTAssertNotNil(reloaded.session(session.id)?.errorMessage)
+        XCTAssertEqual(reloaded.session(session.id)?.status, .analyzing, "waits for the pipeline")
+        XCTAssertEqual(reloaded.session(session.id)?.errorMessage, InterruptedSessionRecovery.note)
+        XCTAssertEqual(reloaded.session(empty.id)?.status, .failed)
+        XCTAssertEqual(reloaded.session(empty.id)?.endedAt, empty.startedAt, "duration no longer grows with the clock")
+
+        // Queued once: a second take is empty, so nothing is analyzed twice.
+        XCTAssertEqual(reloaded.takeRecoveredForAnalysis(), [session.id])
+        XCTAssertEqual(reloaded.takeRecoveredForAnalysis(), [])
+
+        // The recovery is written back: the file no longer says "recording".
+        let third = SessionStore(directory: directory)
+        third.load()
+        XCTAssertEqual(third.session(empty.id)?.status, .failed)
+        XCTAssertNotNil(third.session(session.id)?.interruptedAt)
     }
 
     // MARK: - Backward compatibility
@@ -51,6 +66,7 @@ final class SessionStoreTests: XCTestCase {
         let session = try XCTUnwrap(store.session(LegacySessionFixture.id), "an old file must not be dropped")
         XCTAssertEqual(session.segments.count, 2)
         XCTAssertNil(session.rawSegments)
+        XCTAssertNil(session.interruptedAt, "a finished v0.1.0 session is not treated as interrupted")
         XCTAssertEqual(session.analysis?.taskContexts.first?.postedCommentURL, "https://linear.app/x/issue/HRP-684#comment-1")
     }
 

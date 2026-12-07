@@ -6,6 +6,7 @@
 //  app (Zoom, Meet in Chrome, Teams…) starts using the microphone.
 //
 
+import AppKit
 import Combine
 import Foundation
 import os.log
@@ -93,9 +94,19 @@ struct MeetingPrompt: Equatable, Identifiable {
     }
 }
 
+/// A calendar meeting about to be recorded on its own ("5 sn içinde dinlemeye başlıyorum").
+struct AutoStartCountdown: Equatable, Identifiable {
+    let id = UUID()
+    let event: CalendarEventInfo
+    let mode: CaptureMode
+    let startsAt: Date
+}
+
 @MainActor
 final class MeetingWatcher: ObservableObject {
     @Published private(set) var prompt: MeetingPrompt?
+    /// The auto-record countdown on screen, if any.
+    @Published private(set) var autoStart: AutoStartCountdown?
 
     private unowned let environment: AppEnvironment
     private var timer: Timer?
@@ -104,6 +115,16 @@ final class MeetingWatcher: ObservableObject {
     private var lastMicPrompt: Date?
     private var dismissWork: DispatchWorkItem?
     private var cardWork: DispatchWorkItem?
+    // Auto-record: events already counted down for (started or cancelled), the countdown's timer,
+    // and the recording it started, followed until the call leaves the mic.
+    private var autoHandledEventIDs = Set<String>()
+    private var autoStartWork: DispatchWorkItem?
+    private var autoSession: AutoRecordPolicy.Session?
+    private var autoTimer: Timer?
+    #if DEBUG
+    /// Events added with qullaq://debug/autorecord, checked like calendar events.
+    private var debugEvents: [CalendarEventInfo] = []
+    #endif
 
     init(environment: AppEnvironment) {
         self.environment = environment
@@ -122,6 +143,18 @@ final class MeetingWatcher: ObservableObject {
             Task { @MainActor in self?.tick() }
         }
         tick()
+
+        autoTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.autoTick() }
+        }
+        // Waking in the middle of a meeting should offer it right away, not on the next tick.
+        NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.environment.calendar.reload()
+                self?.autoTick()
+            }
+            .store(in: &cancellables)
     }
 
     func dismiss() {
@@ -138,12 +171,13 @@ final class MeetingWatcher: ObservableObject {
     }
 
     private var canPrompt: Bool {
-        environment.settings.autoPromptOnMeeting && environment.recorder.phase == .idle && prompt == nil
+        environment.settings.autoPromptOnMeeting && environment.recorder.phase == .idle && prompt == nil && autoStart == nil
     }
 
     private func tick() {
         environment.calendar.reload()
-        guard canPrompt else { return }
+        // With auto-record on, a starting calendar meeting gets the countdown instead of the greeting.
+        guard canPrompt, !environment.settings.autoRecordCalendarMeetings else { return }
         let now = Date()
         guard let event = environment.calendar.upcoming.first(where: {
             !promptedEventIDs.contains($0.id) && abs($0.start.timeIntervalSince(now)) <= 90
@@ -197,6 +231,88 @@ final class MeetingWatcher: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + MeetingPrompt.duration, execute: work)
     }
 
+    // MARK: - Auto-record
+
+    /// Every 5 s: follow an auto-started recording to its end, or start a countdown for a
+    /// calendar meeting that is running.
+    private func autoTick(now: Date = Date()) {
+        let recorder = environment.recorder
+        if let session = autoSession {
+            switch recorder.phase {
+            case .preparing:
+                return
+            case .recording:
+                let updated = session.observing(micInUse: environment.micActivity.isMicInUseByOtherApp, at: now)
+                autoSession = updated
+                let decision = AutoRecordPolicy.endDecision(updated, now: now)
+                guard decision != .keepRecording else { return }
+                logger.info("Auto-record: ending (\(String(describing: decision), privacy: .public))")
+                autoSession = nil
+                recorder.stop()
+            default:
+                // Stopped by hand ("Bitir") or failed.
+                autoSession = nil
+            }
+            return
+        }
+        guard autoStart == nil else { return }
+        var events = environment.calendar.upcoming
+        #if DEBUG
+        events += debugEvents
+        #endif
+        guard let event = AutoRecordPolicy.eventToStart(
+            events,
+            now: now,
+            handled: autoHandledEventIDs,
+            enabled: environment.settings.autoRecordCalendarMeetings,
+            recorderIdle: !recorder.isBusy
+        ) else { return }
+        beginCountdown(for: event, now: now)
+    }
+
+    private func beginCountdown(for event: CalendarEventInfo, now: Date) {
+        autoHandledEventIDs.insert(event.id)
+        // The calendar wins over a microphone greeting that happens to be up.
+        if prompt != nil {
+            dismiss()
+            NotchRouter.shared.close(ifShowing: .greeting)
+        }
+        let countdown = AutoStartCountdown(event: event, mode: AutoRecordPolicy.mode(for: event),
+                                           startsAt: now.addingTimeInterval(AutoRecordPolicy.countdown))
+        logger.info("Auto-record: countdown for \(event.title, privacy: .public) (\(countdown.mode.rawValue, privacy: .public))")
+        autoStart = countdown
+        NotchRouter.shared.open(.autoStart, reason: .notification)
+        NotchRouter.shared.bounce()
+
+        autoStartWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.autoStart?.id == countdown.id else { return }
+            self.startAutoRecording()
+        }
+        autoStartWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + AutoRecordPolicy.countdown, execute: work)
+    }
+
+    /// "Şimdi başla", or the countdown ran out.
+    func startAutoRecording() {
+        autoStartWork?.cancel()
+        guard let countdown = autoStart else { return }
+        autoStart = nil
+        guard !environment.recorder.isBusy else { return }
+        logger.info("Auto-record: recording \(countdown.event.title, privacy: .public)")
+        environment.recorder.start(mode: countdown.mode, event: countdown.event)
+        autoSession = AutoRecordPolicy.Session(eventID: countdown.event.id, mode: countdown.mode, eventEnd: countdown.event.end)
+    }
+
+    /// "İptal": this event is not offered again.
+    func cancelAutoRecording() {
+        autoStartWork?.cancel()
+        guard let countdown = autoStart else { return }
+        logger.info("Auto-record: cancelled for \(countdown.event.title, privacy: .public)")
+        autoStart = nil
+        NotchRouter.shared.close(ifShowing: .autoStart)
+    }
+
     #if DEBUG
     /// DEBUG: shows a welcome card for the spec's sample meeting (qullaq://debug/greeting).
     func debugShowSample(warm: Bool) {
@@ -207,6 +323,20 @@ final class MeetingWatcher: ObservableObject {
             meetingURL: "https://meet.google.com/abc-defg-hij"
         )
         show(MeetingPrompt(trigger: warm ? .calendar : .microphone(.other("Sesli Notlar")), event: warm ? event : nil))
+    }
+
+    /// DEBUG: a calendar event with a call link starting in `seconds` (qullaq://debug/autorecord).
+    func debugAddEvent(startingIn seconds: TimeInterval, minutes: Double, withLink: Bool) {
+        let start = Date().addingTimeInterval(seconds)
+        let event = CalendarEventInfo(
+            id: "debug-auto-\(UUID().uuidString)", title: "Test toplantısı", start: start,
+            end: start.addingTimeInterval(minutes * 60),
+            // A linkless test event needs someone besides the user to count as a meeting.
+            attendees: withLink ? [] : [CalendarAttendee(name: "Sara Yılmaz", email: nil)],
+            meetingURL: withLink ? "https://meet.google.com/abc-defg-hij" : nil
+        )
+        debugEvents.append(event)
+        logger.info("Auto-record (DEBUG): event in \(Int(seconds)) s for \(Int(minutes)) min, link: \(withLink)")
     }
     #endif
 }

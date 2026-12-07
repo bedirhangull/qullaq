@@ -395,6 +395,7 @@ struct SettingsView: View {
                 }
             }
             ToggleRow(title: "Toplantı başlayınca ya da mikrofon açılınca sor", isOn: $settings.autoPromptOnMeeting)
+            ToggleRow(title: "Takvim toplantılarını otomatik kaydet", isOn: $settings.autoRecordCalendarMeetings)
         }
     }
 

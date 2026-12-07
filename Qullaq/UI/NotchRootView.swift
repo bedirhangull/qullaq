@@ -29,7 +29,7 @@ struct NotchRootView: View {
         #if DEBUG
         if let forced = debug.forced { return forced }
         #endif
-        return ClosedNotchState.resolve(phase: recorder.phase, hasPrompt: watcher.prompt != nil, done: doneSummary)
+        return ClosedNotchState.resolve(phase: recorder.phase, pipelineStep: recorder.pipeline?.step, hasPrompt: watcher.prompt != nil || watcher.autoStart != nil, done: doneSummary)
     }
 
     private var doneSummary: ClosedNotchState.DoneSummary? {
@@ -235,7 +235,7 @@ struct NotchRootView: View {
     private var openedLayout: some View {
         let size = viewModel.openedSize
         let header = hardwareSize.height
-        let top = viewModel.content == .greeting ? QTokens.Panel.welcomeContentTop : QTokens.Panel.contentTop
+        let top = viewModel.content == .greeting || viewModel.content == .autoStart ? QTokens.Panel.welcomeContentTop : QTokens.Panel.contentTop
         let bottom = QTokens.Panel.contentBottom
         let inset = QTokens.Panel.contentInset
         return VStack(alignment: .leading, spacing: 0) {
@@ -258,6 +258,7 @@ struct NotchRootView: View {
     private var contentView: some View {
         switch viewModel.content {
         case .greeting: GreetingView(viewModel: viewModel)
+        case .autoStart: AutoStartView(viewModel: viewModel)
         case .home: HomeView(viewModel: viewModel)
         case .setup: SetupView(viewModel: viewModel)
         case .live: LiveView(viewModel: viewModel)

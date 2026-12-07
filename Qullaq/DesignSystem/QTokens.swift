@@ -466,6 +466,8 @@ enum QTokens {
 
         /// Open sizes.
         static let welcome = CGSize(width: 440, height: 252)
+        /// Not in the spec: the auto-record countdown card (temporary, redone with the welcome card).
+        static let autoStart = CGSize(width: 440, height: 176)
         /// Not in the spec (its idle click opens history): home (previous design, five setup rows) and setup.
         static let home = CGSize(width: 520, height: 470)
         static let setup = CGSize(width: 520, height: 410)

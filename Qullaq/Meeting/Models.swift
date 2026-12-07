@@ -228,6 +228,8 @@ struct MeetingSession: Codable, Identifiable, Hashable, Sendable {
     var notionError: String?
     var status: SessionStatus = .recording
     var errorMessage: String?
+    /// Set when the session was found unfinished at launch (Qullaq quit or crashed mid-meeting).
+    var interruptedAt: Date?
 
     var duration: TimeInterval {
         (endedAt ?? Date()).timeIntervalSince(startedAt)

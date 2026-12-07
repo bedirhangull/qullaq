@@ -27,6 +27,8 @@ final class MeetingRecorder: ObservableObject {
     }
 
     @Published private(set) var phase: Phase = .idle
+    /// The post-meeting pipeline's step and counters while finishing / analyzing; nil otherwise.
+    @Published private(set) var pipeline: PipelineProgress?
     @Published private(set) var currentSessionID: UUID?
     @Published private(set) var transcriber: LiveTranscriber?
     /// Finished session the user has not opened yet (drives the ✓ in the closed notch).
@@ -183,12 +185,31 @@ final class MeetingRecorder: ObservableObject {
         environment.store.update(id) { $0.segments = transcriber.segments }
     }
 
+    // MARK: - Recovery
+
+    /// At launch: sessions a quit or crash left unfinished, with speech saved, go through the normal
+    /// pipeline one after another (cleanup → analysis → Notion; Notion skips what it already has).
+    func recoverInterruptedSessions() {
+        let ids = environment.store.takeRecoveredForAnalysis()
+        guard !ids.isEmpty else { return }
+        logger.info("Recovering \(ids.count) interrupted session(s)")
+        Task {
+            for id in ids {
+                // A recording the user started meanwhile wins; the session stays "analyzing" and is
+                // picked up again at the next launch.
+                guard phase == .idle else { break }
+                await analyze(id)
+            }
+        }
+    }
+
     // MARK: - Stop
 
     func stop() {
         guard phase == .recording, let transcriber, let id = currentSessionID else { return }
         autosaveTimer?.invalidate()
         phase = .finishing("Kalan ses yazıya dökülüyor…")
+        pipeline = PipelineProgress(startedAt: Date())
         NotchRouter.shared.open(.processing, reason: .click)
         environment.store.update(id) {
             $0.endedAt = Date()
@@ -227,6 +248,7 @@ final class MeetingRecorder: ObservableObject {
         }
         currentSessionID = nil
         phase = .idle
+        pipeline = nil
         NotchRouter.shared.open(.home, reason: .click)
     }
 
@@ -261,6 +283,7 @@ final class MeetingRecorder: ObservableObject {
     private func analyze(_ id: UUID) async {
         guard environment.store.session(id) != nil else { return }
         currentSessionID = id
+        if pipeline == nil { pipeline = PipelineProgress(startedAt: Date()) }
 
         phase = .analyzing("Claude bağlantısı kontrol ediliyor…")
         await environment.claude.refreshStatus()
@@ -290,6 +313,7 @@ final class MeetingRecorder: ObservableObject {
         if let pending = environment.store.session(id), pending.cleanup == nil, !pending.segments.isEmpty {
             await cleanTranscript(id, issues: issues)
         }
+        pipeline?.finishTranscript(at: Date())
         guard let session = environment.store.session(id) else { return }
 
         do {
@@ -306,9 +330,12 @@ final class MeetingRecorder: ObservableObject {
                 // Reanalysis must not forget comments already posted or issues already created.
                 $0.analysis = AnalysisCarryOver.apply(old: $0.analysis, to: analysis)
                 $0.status = .done
-                $0.errorMessage = issues.isEmpty && !self.environment.linear.isConnected
-                    ? "Linear bağlı olmadığı için görev eşleştirmesi yapılmadı."
-                    : nil
+                $0.errorMessage = InterruptedSessionRecovery.message(
+                    interrupted: $0.interruptedAt != nil,
+                    analysisNote: issues.isEmpty && !self.environment.linear.isConnected
+                        ? "Linear bağlı olmadığı için görev eşleştirmesi yapılmadı."
+                        : nil
+                )
             }
         } catch {
             logger.error("Analysis failed: \(error.localizedDescription, privacy: .public)")
@@ -317,6 +344,10 @@ final class MeetingRecorder: ObservableObject {
                 $0.errorMessage = "Analiz başarısız: \(error.localizedDescription)"
             }
         }
+        let tasks = environment.store.session(id)?.analysis?.tasks ?? []
+        let unsent = tasks.filter { $0.notionPageID == nil }.count
+        let willSend = environment.settings.notionAutoSend && environment.notion.isConfigured && unsent > 0
+        pipeline?.finishTasks(count: tasks.count, notionTotal: willSend ? unsent : nil)
         if environment.settings.notionAutoSend, environment.notion.isConfigured {
             await syncToNotion(id)
         }
@@ -343,10 +374,15 @@ final class MeetingRecorder: ObservableObject {
         guard let session = environment.store.session(id), let tasks = session.analysis?.tasks, !tasks.isEmpty else { return }
         guard tasks.contains(where: { $0.notionPageID == nil }) else { return }
         if case .analyzing = phase { phase = .analyzing("Notion'a gönderiliyor…") }
+        // The processing screen names the database; read it (read-only) if no check has yet.
+        if environment.notion.databaseTitle == nil {
+            Task { await environment.notion.checkConnection() }
+        }
         do {
             let sync = NotionTaskSync(client: try environment.notion.makeClient(), databaseID: environment.settings.notionDatabaseID)
             guard !environment.settings.notionDatabaseID.isEmpty else { throw NotionError.missingDatabase }
             let created = try await sync.send(tasks, session: session) { [weak self] title, page in
+                self?.pipeline?.notionPageCreated()
                 self?.environment.store.update(id) { session in
                     guard let index = session.analysis?.tasks?.firstIndex(where: { $0.title == title }) else { return }
                     session.analysis?.tasks?[index].notionPageID = page.id
@@ -355,6 +391,7 @@ final class MeetingRecorder: ObservableObject {
                 }
             }
             environment.store.update(id) { $0.notionError = nil }
+            pipeline?.finishNotion()
             logger.info("Notion: \(created) pages created")
         } catch {
             logger.error("Notion send failed: \(error.localizedDescription, privacy: .public)")
@@ -400,6 +437,7 @@ final class MeetingRecorder: ObservableObject {
 
     private func finish(_ id: UUID) {
         phase = .idle
+        pipeline = nil
         currentSessionID = nil
         unseenSessionID = id
         NotchRouter.shared.open(.session(id), reason: .notification)
@@ -454,6 +492,27 @@ final class MeetingRecorder: ObservableObject {
             }
         }
     }
+    #if DEBUG
+    /// DEBUG: shows the pipeline at `step` without a meeting (qullaq://debug/processing?step=2);
+    /// step 0 hands back to idle.
+    func debugShowPipeline(step: Int) {
+        guard step > 0 else {
+            pipeline = nil
+            phase = .idle
+            return
+        }
+        var progress = PipelineProgress(startedAt: Date().addingTimeInterval(-1.2))
+        if step >= 2 { progress.finishTranscript(at: Date()) }
+        if step >= 3 {
+            progress.finishTasks(count: 6, notionTotal: 6)
+            for _ in 0..<4 { progress.notionPageCreated() }
+        }
+        pipeline = progress
+        phase = .analyzing(step == 2 ? "Claude parça 2/3'ü okuyor…" : step == 3 ? "Notion'a gönderiliyor…" : "Metin düzeltiliyor (1/2)…")
+        NotchRouter.shared.open(.processing, reason: .click)
+    }
+    #endif
+
 }
 
 enum RecorderError: LocalizedError {

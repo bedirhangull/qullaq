@@ -70,6 +70,14 @@ enum MeetingApps {
         systemSpeechServices.contains { bundleID.hasPrefix($0) }
     }
 
+    /// macOS daemons without a bundle ID that keep audio input open on their own, such as
+    /// /usr/libexec/historicalaudiod. They are never someone's call, and counting them made the
+    /// mic look busy all the time (repeated greetings, auto-record never seeing the call end).
+    static func isSystemDaemon(bundleID: String, executablePath: String?) -> Bool {
+        guard bundleID.isEmpty, let path = executablePath else { return false }
+        return path.hasPrefix("/usr/libexec/") || path.hasPrefix("/usr/sbin/") || path.hasPrefix("/System/Library/")
+    }
+
     static func match(_ bundleID: String, in table: [(prefix: String, name: String)]) -> String? {
         // Plain prefix: "com.microsoft.teams" covers teams2, "com.cisco.webex" covers webexmeetingsapp.
         table.first { bundleID.hasPrefix($0.prefix) }?.name
