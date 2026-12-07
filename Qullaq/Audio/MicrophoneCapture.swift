@@ -151,7 +151,9 @@ final class MicrophoneCapture: AudioSourceCapture {
         logger.info("Mic: permission \(Self.permissionName, privacy: .public), device \(Self.inputDeviceName, privacy: .public), hardware \(Self.describe(input.inputFormat(forBus: 0)), privacy: .public), tap \(Self.describe(format), privacy: .public)")
         probe = LevelProbe()
         guard format.sampleRate > 0, format.channelCount > 0 else { throw AudioCaptureError.noInputDevice }
-        guard let resampler = AudioResampler(inputFormat: format) else { throw AudioCaptureError.formatUnsupported }
+        // Voice processing puts the echo-cancelled voice on channel 0 of a multichannel input.
+        let firstChannelOnly = input.isVoiceProcessingEnabled && format.channelCount > 1
+        guard let resampler = AudioResampler(inputFormat: format, firstChannelOnly: firstChannelOnly) else { throw AudioCaptureError.formatUnsupported }
 
         input.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, when in
             // The tap runs on one audio thread, so the resampler is only touched here.
