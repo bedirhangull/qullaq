@@ -30,6 +30,61 @@ enum LinearCommentFormatter {
         """
     }
 
+    /// A comment on the issue a meeting task matched: meeting, date, task and quote.
+    static func taskComment(for task: MeetingTask, session: MeetingSession) -> String {
+        var out: [String] = []
+        out.append("### qullaq toplantı notu: \(session.title)")
+        out.append("_\(sourceLine(for: session))_")
+        out.append("")
+        out.append("**Görev:** \(task.title)")
+        var details = ["Kategori: \(task.category.label)"]
+        if let owner = task.owner?.trimmingCharacters(in: .whitespacesAndNewlines), !owner.isEmpty {
+            details.append("Sorumlu: \(owner)")
+        }
+        out.append(details.joined(separator: " · "))
+        if let quote = quoteLine(task.quote, limit: nil) {
+            out.append("")
+            out.append(quote)
+        }
+        out.append("")
+        out.append("---")
+        out.append("_qullaq ile oluşturuldu._")
+        return out.joined(separator: "\n")
+    }
+
+    /// The description of a new issue made from a meeting task: meeting, date, a short quote
+    /// (≤ 200 characters), the Notion page if the task went there too, and the footer.
+    static func taskIssueDescription(for task: MeetingTask, session: MeetingSession) -> String {
+        var out: [String] = []
+        out.append("**Toplantı:** \(session.title)")
+        out.append("**Tarih:** \(TranscriptFormatter.dateFormatter.string(from: session.startedAt))")
+        if let quote = quoteLine(task.quote, limit: quoteLimit) {
+            out.append("")
+            out.append(quote)
+        }
+        if let notion = task.notionPageURL, !notion.isEmpty {
+            out.append("")
+            out.append("[Notion sayfası](\(notion))")
+        }
+        out.append("")
+        out.append("---")
+        out.append("_qullaq ile oluşturuldu._")
+        return out.joined(separator: "\n")
+    }
+
+    static let quoteLimit = 200
+
+    static func quoteLine(_ quote: Quote?, limit: Int?) -> String? {
+        guard let quote else { return nil }
+        var text = quote.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        if let limit, text.count > limit {
+            text = String(text.prefix(limit - 1)).trimmingCharacters(in: .whitespaces) + "…"
+        }
+        let speaker = quote.speaker.trimmingCharacters(in: .whitespaces)
+        return speaker.isEmpty ? "> \"\(text)\"" : "> \"\(text)\" — \(speaker)"
+    }
+
     /// Decision / requirement / question / action / quote sections; empty ones are left out.
     static func sections(for context: TaskContext) -> [String] {
         var out: [String] = []

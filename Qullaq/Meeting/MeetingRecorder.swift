@@ -36,6 +36,9 @@ final class MeetingRecorder: ObservableObject {
     /// Per-context action in flight, keyed by issue identifier or suggestion id.
     @Published private(set) var busyActions = Set<String>()
     @Published var actionError: String?
+    /// Linear send state of tasks being sent or that failed, by `linearTaskKey`. Sent tasks are
+    /// stored on the task itself (`MeetingTask.isSentToLinear`).
+    @Published private(set) var linearTaskStates: [String: LinearTaskSendState] = [:]
 
     private unowned let environment: AppEnvironment
     private var autosaveTimer: Timer?
@@ -543,6 +546,61 @@ final class MeetingRecorder: ObservableObject {
             }
         }
     }
+    // MARK: - Linear task send (one explicit click)
+
+    nonisolated static func linearTaskKey(_ sessionID: UUID, _ title: String) -> String {
+        "linear-task:\(sessionID.uuidString):\(title)"
+    }
+
+    /// "Linear'a gönder" for the ticked tasks: comments on matched issues, new issues in `teamID`
+    /// for the rest. Already sent or in-flight tasks are skipped.
+    func sendTasksToLinear(sessionID: UUID, titles: Set<String>, teamID: String?) {
+        guard let session = environment.store.session(sessionID) else { return }
+        #if DEBUG
+        if TestRecording.blocksIntegrations(session) { return }
+        #endif
+        let tasks = LinearTaskSender.pending(session.analysis?.tasks ?? [], titles: titles).filter {
+            linearTaskStates[Self.linearTaskKey(sessionID, $0.title)] != .sending
+        }
+        guard !tasks.isEmpty else { return }
+        if LinearTaskSender.needsTeam(tasks), teamID == nil {
+            actionError = "Önce bir Linear takımı seç."
+            return
+        }
+        for task in tasks { linearTaskStates[Self.linearTaskKey(sessionID, task.title)] = .sending }
+        Task {
+            let client: LinearGraphQLClient
+            do {
+                client = try await environment.linear.authorizedClient()
+            } catch {
+                for task in tasks {
+                    linearTaskStates[Self.linearTaskKey(sessionID, task.title)] = .failed(error.localizedDescription)
+                }
+                return
+            }
+            let sender = LinearTaskSender(
+                client: client,
+                teamID: teamID,
+                viewerID: environment.linear.viewer?.id,
+                myNames: [environment.settings.myName]
+            )
+            var sent = 0
+            await sender.send(tasks, session: session) { _ in
+            } onSent: { title, outcome in
+                sent += 1
+                linearTaskStates[Self.linearTaskKey(sessionID, title)] = nil
+                environment.store.update(sessionID) { session in
+                    guard let index = session.analysis?.tasks?.firstIndex(where: { $0.title == title }) else { return }
+                    session.analysis?.tasks?[index].apply(outcome)
+                }
+            } onFailed: { title, error in
+                logger.error("Linear task send failed: \(error.localizedDescription, privacy: .public)")
+                linearTaskStates[Self.linearTaskKey(sessionID, title)] = .failed(error.localizedDescription)
+            }
+            logger.info("Linear: \(sent)/\(tasks.count) tasks sent")
+        }
+    }
+
     #if DEBUG
     /// DEBUG: qullaq://debug/record?mode=meeting|room&echo=on|off|auto starts a test recording
     /// (see TestRecording: it never reaches Claude, Linear or Notion); qullaq://debug/stop ends it.

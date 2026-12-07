@@ -62,3 +62,35 @@ final class AnalysisCarryOverTests: XCTestCase {
         XCTAssertEqual(merged.taskContexts.first?.postedCommentURL, "https://linear.app/x/issue/HRP-684#comment-1")
     }
 }
+
+final class AnalysisCarryOverLinearTaskTests: XCTestCase {
+    private func analysis(_ tasks: [MeetingTask]) -> MeetingAnalysis {
+        MeetingAnalysis(summary: "", decisions: [], taskContexts: [], newTaskSuggestions: [], tasks: tasks, generatedAt: Date(), generatedBy: "test")
+    }
+
+    func testLinearSendSurvivesReanalyze() {
+        var issue = MeetingTask(title: "Ödeme hatası", category: .bug, owner: nil, quote: nil)
+        issue.apply(.issue(LinearCreatedIssue(id: "i1", identifier: "ENG-1", url: "https://l/ENG-1")))
+        issue.notionPageID = "p1"
+        var comment = MeetingTask(title: "Rapor", category: .followUp, owner: nil, quote: nil)
+        comment.linearIssueIdentifier = "HRP-5"
+        comment.apply(.comment(issueID: "x", LinearCreatedComment(id: "c1", url: "https://l/c1")))
+        var gone = MeetingTask(title: "Artık yok", category: .other, owner: nil, quote: nil)
+        gone.apply(.issue(LinearCreatedIssue(id: "i2", identifier: "ENG-2", url: "https://l/ENG-2")))
+        let old = analysis([issue, comment, gone, MeetingTask(title: "Gönderilmedi", category: .other, owner: nil, quote: nil)])
+
+        let new = analysis([
+            MeetingTask(title: "ödeme  hatası!", category: .bug, owner: "Sara", quote: nil),
+            MeetingTask(title: "Rapor", category: .followUp, owner: nil, quote: nil),
+            MeetingTask(title: "Yeni görev", category: .feature, owner: nil, quote: nil),
+        ])
+        let merged = AnalysisCarryOver.apply(old: old, to: new).tasks ?? []
+        XCTAssertEqual(merged.map(\.title), ["ödeme  hatası!", "Rapor", "Yeni görev", "Artık yok"])
+        XCTAssertEqual(merged[0].linearCreatedIssueIdentifier, "ENG-1")
+        XCTAssertEqual(merged[0].notionPageID, "p1")
+        XCTAssertEqual(merged[1].linearCommentID, "c1")
+        XCTAssertEqual(merged[1].linearIssueIdentifier, "HRP-5")
+        XCTAssertFalse(merged[2].isSentToLinear)
+        XCTAssertTrue(merged[3].isSentToLinear, "a sent task the new analysis lost is kept")
+    }
+}

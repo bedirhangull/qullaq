@@ -38,22 +38,39 @@ enum AnalysisCarryOver {
         }
         result.newTaskSuggestions += unmatched
 
-        // Notion pages: same task title → same page. Tasks already sent but no longer found stay
-        // in the list; their pages are neither updated nor deleted.
+        // Notion pages and Linear sends: same task title → same page, issue or comment. Tasks
+        // already sent but no longer found stay in the list; nothing written is updated or
+        // deleted, and nothing is sent twice.
         if let oldTasks = old.tasks {
+            func wasSent(_ task: MeetingTask) -> Bool { task.notionPageID != nil || task.isSentToLinear }
             var sentByTitle: [String: MeetingTask] = [:]
-            for task in oldTasks where task.notionPageID != nil {
+            for task in oldTasks where wasSent(task) {
                 sentByTitle[normalizedTitle(task.title)] = task
             }
             var tasks = result.tasks ?? []
-            for index in tasks.indices where tasks[index].notionPageID == nil {
+            for index in tasks.indices {
                 guard let sent = sentByTitle.removeValue(forKey: normalizedTitle(tasks[index].title)) else { continue }
-                tasks[index].notionPageID = sent.notionPageID
-                tasks[index].notionPageURL = sent.notionPageURL
-                tasks[index].notionSentAt = sent.notionSentAt
+                if tasks[index].notionPageID == nil, sent.notionPageID != nil {
+                    tasks[index].notionPageID = sent.notionPageID
+                    tasks[index].notionPageURL = sent.notionPageURL
+                    tasks[index].notionSentAt = sent.notionSentAt
+                }
+                if !tasks[index].isSentToLinear, sent.isSentToLinear {
+                    tasks[index].linearIssueID = sent.linearIssueID
+                    tasks[index].linearCreatedIssueIdentifier = sent.linearCreatedIssueIdentifier
+                    tasks[index].linearCreatedIssueURL = sent.linearCreatedIssueURL
+                    tasks[index].linearCommentID = sent.linearCommentID
+                    tasks[index].linearCommentURL = sent.linearCommentURL
+                    tasks[index].linearSentAt = sent.linearSentAt
+                    // A comment belongs to the issue it was posted on; keep that link.
+                    if sent.linearCommentID != nil {
+                        tasks[index].linearIssueIdentifier = sent.linearIssueIdentifier
+                        tasks[index].linearIssueURL = sent.linearIssueURL
+                    }
+                }
             }
             let leftovers = oldTasks.filter { task in
-                task.notionPageID != nil && sentByTitle[normalizedTitle(task.title)] != nil
+                wasSent(task) && sentByTitle[normalizedTitle(task.title)] != nil
             }
             tasks += leftovers
             if result.tasks != nil || !tasks.isEmpty { result.tasks = tasks }

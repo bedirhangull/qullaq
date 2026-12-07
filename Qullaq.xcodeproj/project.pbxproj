@@ -10,6 +10,7 @@
 		02481CE01E9A91887BC45D07 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA408D9B83FBB3BF44A7A138 /* Models.swift */; };
 		02B676A1532220F606A92F9C /* LinearService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4E238B19EA82590E909FD55 /* LinearService.swift */; };
 		07EAFFC0C0D046C7853716BA /* InterruptedSessionRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F48A519C82F81B6E9D9C3533 /* InterruptedSessionRecoveryTests.swift */; };
+		08A5F378CCE3981F481DB8E4 /* LinearTaskSenderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9851AF3B173A936F57AFCE59 /* LinearTaskSenderTests.swift */; };
 		096CD700532C270AD414BE50 /* ProcessingViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F6B2D9E728DFC611269E24 /* ProcessingViewTests.swift */; };
 		0A8651B7E114823B7EBBA53F /* NotchRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 939F69F4B9E005635005323D /* NotchRootView.swift */; };
 		0A9ED47BEA5F98F284F83B98 /* TranscriptChunkerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D52E999B7B661BD51D23B67 /* TranscriptChunkerTests.swift */; };
@@ -40,6 +41,7 @@
 		31047516CEEEF23108428DDF /* WaveMathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 884C9337724D7C71BC2A87D8 /* WaveMathTests.swift */; };
 		32F4389D7433333D42B08D56 /* ClosedNotchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2689440A4643F07C445C829E /* ClosedNotchView.swift */; };
 		338FC8BE04C0FD9C1E57EBB2 /* TranscriptCleaner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 807EE8E83E8DCB5DA8FAC687 /* TranscriptCleaner.swift */; };
+		365B79F8660EBC6841473765 /* LinearTaskSender.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB84CCD8F7C71D59BE563574 /* LinearTaskSender.swift */; };
 		36945127E6182B79ED444531 /* AutoRecordPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16AAF6E851CCA5C7FC9D6C63 /* AutoRecordPolicyTests.swift */; };
 		38020F8B2A573B774816CC3C /* MicrophoneCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2641B2FAA730406954887FB7 /* MicrophoneCapture.swift */; };
 		38951CB5B709CC7F1C99CC7C /* NotchWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0374A716574F546FB4EE34E6 /* NotchWindowController.swift */; };
@@ -232,6 +234,7 @@
 		939F69F4B9E005635005323D /* NotchRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchRootView.swift; sourceTree = "<group>"; };
 		97F5FF6D3AA160BEA5F93D19 /* NotchGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchGeometry.swift; sourceTree = "<group>"; };
 		984AC4B40911081F6FC9F8DB /* AnalysisSchemas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisSchemas.swift; sourceTree = "<group>"; };
+		9851AF3B173A936F57AFCE59 /* LinearTaskSenderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinearTaskSenderTests.swift; sourceTree = "<group>"; };
 		9B96DD26F24AE3469E4BA2D4 /* FinishConfirmation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinishConfirmation.swift; sourceTree = "<group>"; };
 		9DEDC3F7D7497AE4EE57C62D /* DesignComponentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignComponentTests.swift; sourceTree = "<group>"; };
 		9EBC8AE6443C108963AB6D03 /* AnthropicAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnthropicAPIClient.swift; sourceTree = "<group>"; };
@@ -289,6 +292,7 @@
 		F48A519C82F81B6E9D9C3533 /* InterruptedSessionRecoveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterruptedSessionRecoveryTests.swift; sourceTree = "<group>"; };
 		F7539777DA4D6224D39DB369 /* NotchPanelKeyboardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchPanelKeyboardTests.swift; sourceTree = "<group>"; };
 		F9E449D8E563EDEE1DD50908 /* StatusItemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusItemTests.swift; sourceTree = "<group>"; };
+		FB84CCD8F7C71D59BE563574 /* LinearTaskSender.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinearTaskSender.swift; sourceTree = "<group>"; };
 		FEDB06B66D9E90E72B35ADB6 /* StopTrigger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StopTrigger.swift; sourceTree = "<group>"; };
 		FF221E494D72A720FC71ABD7 /* AnalysisCarryOverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisCarryOverTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -379,6 +383,7 @@
 				B4AD4E8D179A06F156116394 /* LinearClientTests.swift */,
 				75EF9D0EF8371C06FE410CDA /* LinearCommentFormatterTests.swift */,
 				5FFF81D3D664B7740C4441C7 /* LinearStub.swift */,
+				9851AF3B173A936F57AFCE59 /* LinearTaskSenderTests.swift */,
 				C927BA0B19950F7CDDA41849 /* LiveCollapseTests.swift */,
 				E954B3DFB81067E55159827D /* MeetingGreetingTests.swift */,
 				E648349459A385528D90B7A5 /* NotchOpenContentTests.swift */,
@@ -613,6 +618,7 @@
 				71DEE4AA3FB8704BC95A9B31 /* LinearOAuth.swift */,
 				E4E238B19EA82590E909FD55 /* LinearService.swift */,
 				6A8E72FA132729F9BD00B1FE /* LinearTaskMatching.swift */,
+				FB84CCD8F7C71D59BE563574 /* LinearTaskSender.swift */,
 			);
 			path = Linear;
 			sourceTree = "<group>";
@@ -765,6 +771,7 @@
 				D58601EEBC2C3F24FC050AD9 /* LinearOAuth.swift in Sources */,
 				02B676A1532220F606A92F9C /* LinearService.swift in Sources */,
 				659600B087490D9721496FD3 /* LinearTaskMatching.swift in Sources */,
+				365B79F8660EBC6841473765 /* LinearTaskSender.swift in Sources */,
 				88BA84842308BE43B36C1CC9 /* LiveCollapse.swift in Sources */,
 				2AC1360E549FDBB9BD104BCB /* LiveTranscriber.swift in Sources */,
 				5556FBDD7AECF150CF4F3901 /* LiveView.swift in Sources */,
@@ -847,6 +854,7 @@
 				CFE4D1E2010B73A9837F906F /* LinearClientTests.swift in Sources */,
 				1270449E8009248EB452508B /* LinearCommentFormatterTests.swift in Sources */,
 				49DEBFFAF039728E4213784A /* LinearStub.swift in Sources */,
+				08A5F378CCE3981F481DB8E4 /* LinearTaskSenderTests.swift in Sources */,
 				A29145D093528FA7F5312075 /* LiveCollapseTests.swift in Sources */,
 				0B6B64AF871C66006B1AFB65 /* MeetingGreetingTests.swift in Sources */,
 				1444606772F95815327FAB35 /* NotchOpenContentTests.swift in Sources */,
