@@ -230,7 +230,8 @@ final class MeetingRecorder: ObservableObject {
 
     // MARK: - Stop
 
-    func stop() {
+    func stop(trigger: StopTrigger) {
+        logger.info("Stop requested: \(trigger.logMessage, privacy: .public) (phase: \(String(describing: self.phase), privacy: .public))")
         guard phase == .recording, let transcriber, let id = currentSessionID else { return }
         autosaveTimer?.invalidate()
         phase = .finishing("Kalan ses yazıya dökülüyor…")
@@ -263,7 +264,8 @@ final class MeetingRecorder: ObservableObject {
         }
     }
 
-    func cancel() {
+    func cancel(trigger: StopTrigger) {
+        logger.info("Cancel requested: \(trigger.logMessage, privacy: .public) (phase: \(String(describing: self.phase), privacy: .public))")
         autosaveTimer?.invalidate()
         transcriber?.cancel()
         transcriber = nil
@@ -279,6 +281,9 @@ final class MeetingRecorder: ObservableObject {
 
     /// App is quitting: keep whatever was transcribed so far.
     func emergencyStop() {
+        if currentSessionID != nil {
+            logger.info("Stop requested: \(StopTrigger.terminate.logMessage, privacy: .public)")
+        }
         autosaveTimer?.invalidate()
         if let id = currentSessionID, let transcriber {
             let segments = transcriber.segments

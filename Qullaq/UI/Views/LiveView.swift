@@ -68,7 +68,7 @@ struct LiveView: View {
                 }
             }
             .transition(.opacity.animation(QTokens.Motion.fade))
-            Button("Vazgeç") { recorder.cancel() }
+            Button("Vazgeç") { recorder.cancel(trigger: .currentEvent(control: "Vazgeç")) }
                 .buttonStyle(.qSecondarySmall)
                 .padding(.top, QTokens.Space.xs)
             Spacer()
@@ -271,7 +271,7 @@ private struct RecordingBody: View {
                 Text("Kayıt silinsin mi?")
                     .qText(QTokens.Typography.caption)
                     .foregroundStyle(QTokens.Text.muted)
-                Button("Sil") { recorder.cancel() }
+                Button("Sil") { recorder.cancel(trigger: .currentEvent(control: "Sil")) }
                     .buttonStyle(.qDanger)
                     .focusable(false)
                 Button("Vazgeç") { confirmCancel = false }
@@ -282,7 +282,7 @@ private struct RecordingBody: View {
                     .buttonStyle(.qTertiary)
                     .focusable(false)
                 Button {
-                    recorder.stop()
+                    recorder.stop(trigger: .currentEvent(control: "Bitir"))
                 } label: {
                     QIcon.stop.image(size: QTokens.Size.icon)
                     Text("Bitir")

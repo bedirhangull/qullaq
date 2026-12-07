@@ -248,7 +248,7 @@ final class MeetingWatcher: ObservableObject {
                 guard decision != .keepRecording else { return }
                 logger.info("Auto-record: ending (\(String(describing: decision), privacy: .public))")
                 autoSession = nil
-                recorder.stop()
+                recorder.stop(trigger: .autoRecord(String(describing: decision)))
             default:
                 // Stopped by hand ("Bitir") or failed.
                 autoSession = nil
