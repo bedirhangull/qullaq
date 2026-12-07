@@ -33,8 +33,9 @@ final class LiveCollapseTests: XCTestCase {
         XCTAssertTrue(LiveCollapse.shouldCollapse(isOpened: true, isRecording: true, content: .live, cursorInside: false))
     }
 
-    func testHoverOpensTheNotchOnlyWithoutARecording() {
-        XCTAssertTrue(LiveCollapse.allowsHoverOpen(isRecording: false))
-        XCTAssertFalse(LiveCollapse.allowsHoverOpen(isRecording: true))
+    func testHoverOpensAfterALongerRestWhileRecording() {
+        XCTAssertEqual(LiveCollapse.hoverOpenDelay(isRecording: false), 0.7)
+        XCTAssertEqual(LiveCollapse.hoverOpenDelay(isRecording: true), 1.2)
+        XCTAssertGreaterThan(LiveCollapse.hoverOpenDelay(isRecording: true), LiveCollapse.hoverOpenDelay(isRecording: false))
     }
 }

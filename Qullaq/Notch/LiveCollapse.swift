@@ -4,8 +4,8 @@
 //
 //  While recording, the live panel does not stay open over the user's work: it folds back into
 //  the closed notch (which keeps the recording indicator) a few seconds after it opened, or
-//  shortly after the cursor leaves it. Only a click on the notch opens it again; hovering does
-//  not. A test recording ended by itself on 2026-12-07 while the 520 × 620 pt panel sat open over
+//  shortly after the cursor leaves it. A click on the notch opens it again at once; hovering
+//  opens it after a longer rest than usual (1.2 s instead of 0.7 s). A test recording ended by itself on 2026-12-07 while the 520 × 620 pt panel sat open over
 //  the screen and the user clicked around under it.
 //
 
@@ -42,9 +42,14 @@ enum LiveCollapse {
         isOpened && isRecording && content == .live && !cursorInside
     }
 
-    /// Hovering the closed notch opens it only when no recording runs: during a recording the
-    /// live screen opens on a click.
-    static func allowsHoverOpen(isRecording: Bool) -> Bool {
-        !isRecording
+    /// How long the cursor must rest on the closed notch before it opens. While recording the
+    /// wait is longer, so crossing the notch doesn't open the live panel; it folds back 1 s after
+    /// the cursor leaves either way.
+    static func hoverOpenDelay(
+        isRecording: Bool,
+        normal: Double = QTokens.Motion.hoverOpenDelay,
+        recording: Double = QTokens.Motion.hoverOpenDelayRecording
+    ) -> Double {
+        isRecording ? recording : normal
     }
 }

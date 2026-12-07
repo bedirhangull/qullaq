@@ -566,6 +566,10 @@ enum QTokens {
         /// it opened without the cursor on it, and this long after the cursor leaves it.
         static let liveCollapseAfterOpen: Double = 3
         static let liveCollapseAfterExit: Double = 1
+        /// Hovering the closed notch opens it after this long; longer while recording, so
+        /// passing over the notch on the way to the menu bar doesn't open the live panel.
+        static let hoverOpenDelay: Double = 0.7
+        static let hoverOpenDelayRecording: Double = 1.2
         /// Live waveform: frame interval (60 fps), level smoothing time constants (fast attack,
         /// slow release), how much time one bar holds, the gain on the dB-scaled level (-50…0
         /// dBFS → 0…1, `AudioLevel.normalized`) and the left-edge fade width in bars.

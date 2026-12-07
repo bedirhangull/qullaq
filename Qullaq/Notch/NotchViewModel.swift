@@ -177,14 +177,13 @@ final class NotchViewModel: ObservableObject {
             if hovering { cancelCollapse() } else { scheduleCollapse(.cursorLeft) }
         }
 
-        guard hovering, status == .closed, AppSettings.shared.openOnHover,
-              LiveCollapse.allowsHoverOpen(isRecording: isRecording) else { return }
+        guard hovering, status == .closed, AppSettings.shared.openOnHover else { return }
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.isHovering, self.status == .closed else { return }
             self.open(reason: .hover)
         }
         hoverWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + LiveCollapse.hoverOpenDelay(isRecording: isRecording), execute: work)
     }
 
     private func handleMouseDown(_ event: NSEvent? = nil) {
