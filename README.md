@@ -26,6 +26,9 @@ questions and action items that **relate to your Linear issues**, so you stay on
   ordered by time. Apple voice processing is never used in meeting mode (it silences the system audio
   tap); Settings → Whisper → Yankı engelleme "Açık" turns it on for room recordings only.
 - **Local Whisper.** WhisperKit on Core ML, `large-v3 turbo` by default. Audio never leaves your Mac.
+  The transcription language is fixed (Settings → Whisper → Dil: Türkçe by default) instead of
+  detected per chunk, which made Whisper invent English sentences on noise. Tamamen İngilizce
+  toplantılarda English seçin (for meetings held entirely in English, choose English).
 - **Cleaned-up transcript.** When the session ends, Claude fixes speech-to-text mistakes (names, issue
   identifiers, jargon, punctuation) without changing what was said; the raw Whisper text is kept too.
 - **Context from Claude.** The transcript is chunked (map), each chunk is matched against your Linear

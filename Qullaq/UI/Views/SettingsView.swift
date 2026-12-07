@@ -413,7 +413,7 @@ struct SettingsView: View {
                 .onChange(of: settings.whisperModel) { _, _ in whisper.refreshInstalledState() }
             }
 
-            SettingsRow(title: "Dil") {
+            SettingsRow(title: "Dil", hint: "Tamamen İngilizce toplantılarda English seçin.") {
                 Picker("Dil", selection: $settings.transcriptionLanguage) {
                     Text("Türkçe").tag("tr")
                     Text("English").tag("en")
