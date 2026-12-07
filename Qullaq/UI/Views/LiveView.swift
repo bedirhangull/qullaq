@@ -113,30 +113,17 @@ struct LiveView: View {
 
 // MARK: - Recording
 
-/// Smoothed level histories for the two waveform lanes, sampled at 16 Hz.
-@MainActor
-private final class LiveLevels: ObservableObject {
-    let me = QLevelHistory(count: QTokens.Size.liveWaveBars)
-    let them = QLevelHistory(count: QTokens.Size.liveWaveBars)
-
-    func sample(_ levels: [TranscriptSource: Float]) {
-        me.push(levels[.me] ?? 0)
-        them.push(levels[.them] ?? 0)
-    }
-}
-
 private struct RecordingBody: View {
     @ObservedObject var transcriber: LiveTranscriber
     let session: MeetingSession?
     let names: SpeakerNames
 
     @ObservedObject private var recorder = AppEnvironment.shared.recorder
-    @StateObject private var levels = LiveLevels()
+    @StateObject private var wave = LiveWaveModel()
     @State private var confirmCancel = false
     @State private var finish = FinishConfirmation()
     @StateObject private var typewriter = TypewriterState()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let tick = Timer.publish(every: 1.0 / 16, on: .main, in: .common).autoconnect()
 
     private var isRoom: Bool { session?.mode == .room }
 
@@ -151,7 +138,6 @@ private struct RecordingBody: View {
                 .padding(.top, QTokens.Space.ml)
             bottomBar
         }
-        .onReceive(tick) { _ in levels.sample(transcriber.levels) }
     }
 
     // MARK: Header
@@ -188,7 +174,7 @@ private struct RecordingBody: View {
     // MARK: Waveform
 
     private var waveCard: some View {
-        QDualWaveform(me: levels.me, them: levels.them)
+        QLiveWave(model: wave, levels: { [transcriber] in transcriber.levels })
             .frame(maxWidth: .infinity)
             .frame(height: QTokens.Size.liveWaveCard)
             .background(QCardBackground())

@@ -266,6 +266,7 @@ private final class ChunkingState: @unchecked Sendable {
     var logsLevels = false
     private var levelPeak: [TranscriptSource: Float] = [:]
     private var levelFloor: [TranscriptSource: Float] = [:]
+    private var levelCallbacks: [TranscriptSource: Int] = [:]
     private var levelLogged = CFAbsoluteTimeGetCurrent()
 
     /// Test recordings: every 2 s, each source's meter peak (0...1) plus its raw RMS peak and
@@ -274,17 +275,21 @@ private final class ChunkingState: @unchecked Sendable {
         guard logsLevels else { return }
         levelPeak[source] = max(levelPeak[source] ?? 0, rms)
         levelFloor[source] = min(levelFloor[source] ?? .greatestFiniteMagnitude, rms)
+        levelCallbacks[source, default: 0] += 1
         let now = CFAbsoluteTimeGetCurrent()
         guard now - levelLogged >= 2 else { return }
         levelLogged = now
         logger.info("Test levels (2 s peak): me=\(self.levelText(.me), privacy: .public) them=\(self.levelText(.them), privacy: .public)")
         levelPeak = [:]
         levelFloor = [:]
+        levelCallbacks = [:]
     }
 
     private func levelText(_ source: TranscriptSource) -> String {
         guard let peak = levelPeak[source], let floor = levelFloor[source] else { return "-1 (none)" }
-        return String(format: "%.4f (peak %.1f / floor %.1f dBFS)", AudioLevel.normalized(rms: peak), AudioLevel.dBFS(peak), AudioLevel.dBFS(floor))
+        // Callbacks per second: how often this source's meter can change at all.
+        let rate = Double(levelCallbacks[source] ?? 0) / 2
+        return String(format: "%.4f (peak %.1f / floor %.1f dBFS, %.0f Hz)", AudioLevel.normalized(rms: peak), AudioLevel.dBFS(peak), AudioLevel.dBFS(floor), rate)
     }
     #endif
 

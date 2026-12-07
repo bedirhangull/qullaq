@@ -34,8 +34,10 @@
 		24F51B8B32C67823829EBB0D /* AudioResamplerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 144AC1D417E577CDB4453D7A /* AudioResamplerTests.swift */; };
 		2783608002A240F4C19BC643 /* WhisperModelManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 047FA48509A8890CC5027AB2 /* WhisperModelManager.swift */; };
 		29E9F4E1ADFD79A6666E3AC3 /* ProcessingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0CC66613A1B42B4227DAE3 /* ProcessingView.swift */; };
+		2AA26C2950C15AFB2B98DC56 /* QLiveWave.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B32346D1F8C75C9D1C71E30 /* QLiveWave.swift */; };
 		2AC1360E549FDBB9BD104BCB /* LiveTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04F3DBAE3287C5714548102A /* LiveTranscriber.swift */; };
 		308017DB9F1F6B3308A6BA0D /* HallucinationFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E094D9966A80400D7461F323 /* HallucinationFilterTests.swift */; };
+		31047516CEEEF23108428DDF /* WaveMathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 884C9337724D7C71BC2A87D8 /* WaveMathTests.swift */; };
 		32F4389D7433333D42B08D56 /* ClosedNotchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2689440A4643F07C445C829E /* ClosedNotchView.swift */; };
 		338FC8BE04C0FD9C1E57EBB2 /* TranscriptCleaner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 807EE8E83E8DCB5DA8FAC687 /* TranscriptCleaner.swift */; };
 		36945127E6182B79ED444531 /* AutoRecordPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16AAF6E851CCA5C7FC9D6C63 /* AutoRecordPolicyTests.swift */; };
@@ -164,6 +166,7 @@
 		16AAF6E851CCA5C7FC9D6C63 /* AutoRecordPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoRecordPolicyTests.swift; sourceTree = "<group>"; };
 		180FDC3701DDC90EDDEA09B8 /* GreetingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GreetingView.swift; sourceTree = "<group>"; };
 		1A0CC66613A1B42B4227DAE3 /* ProcessingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessingView.swift; sourceTree = "<group>"; };
+		1B32346D1F8C75C9D1C71E30 /* QLiveWave.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QLiveWave.swift; sourceTree = "<group>"; };
 		1F7F00AF986F18556829D501 /* NotionTaskSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotionTaskSync.swift; sourceTree = "<group>"; };
 		21E21E1F12608802BBFF40AB /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		2641B2FAA730406954887FB7 /* MicrophoneCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicrophoneCapture.swift; sourceTree = "<group>"; };
@@ -215,6 +218,7 @@
 		81A65AE01D7BD423A43C6BDA /* QNotchShape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QNotchShape.swift; sourceTree = "<group>"; };
 		8527235512B6BFAE37C077F5 /* QPixelLogo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QPixelLogo.swift; sourceTree = "<group>"; };
 		884C2B7C1D4DC16074E66CE9 /* NotionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotionService.swift; sourceTree = "<group>"; };
+		884C9337724D7C71BC2A87D8 /* WaveMathTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveMathTests.swift; sourceTree = "<group>"; };
 		8A528CFB4DFA8822A8A99446 /* QAppIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QAppIcon.swift; sourceTree = "<group>"; };
 		8E2E43F0B0EA47AF0D97E820 /* ScreenSelector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenSelector.swift; sourceTree = "<group>"; };
 		90C820A2222562FB0698FC91 /* QTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QTokens.swift; sourceTree = "<group>"; };
@@ -389,6 +393,7 @@
 				C1531786D270CCE35BD542AB /* TranscriptCleanerTests.swift */,
 				5F2C5251E4C5948D1CA52295 /* TranscriptMergerTests.swift */,
 				6F3629D22C87F2C6F05CDC40 /* TypewriterPaceTests.swift */,
+				884C9337724D7C71BC2A87D8 /* WaveMathTests.swift */,
 			);
 			path = QullaqTests;
 			sourceTree = "<group>";
@@ -585,6 +590,7 @@
 				404AC505B4662D420116EC25 /* QButtonStyles.swift */,
 				DC717A5D33A1356F21855241 /* QComponents.swift */,
 				5D969B94FACA0C014CC10E1F /* QIcon.swift */,
+				1B32346D1F8C75C9D1C71E30 /* QLiveWave.swift */,
 				81A65AE01D7BD423A43C6BDA /* QNotchShape.swift */,
 				8527235512B6BFAE37C077F5 /* QPixelLogo.swift */,
 				90C820A2222562FB0698FC91 /* QTokens.swift */,
@@ -779,6 +785,7 @@
 				46B46853AE6FCAFF2C257283 /* QButtonStyles.swift in Sources */,
 				DEA0A502236AD05F0C0369C1 /* QComponents.swift in Sources */,
 				C83E9F49401BEB07C102A6E4 /* QIcon.swift in Sources */,
+				2AA26C2950C15AFB2B98DC56 /* QLiveWave.swift in Sources */,
 				B29C47B8124ABFE2E1FC1B9A /* QNotchShape.swift in Sources */,
 				71BF88B14501F6D373D4AFA3 /* QPixelLogo.swift in Sources */,
 				C040FF1BFFCFF0A7349AD85B /* QTokens.swift in Sources */,
@@ -850,6 +857,7 @@
 				CF77DD64D3BBCB0E1CD9EAA8 /* TranscriptCleanerTests.swift in Sources */,
 				C28CD02481FA4FC051C4D9CB /* TranscriptMergerTests.swift in Sources */,
 				40645983AEE1028D6EDED632 /* TypewriterPaceTests.swift in Sources */,
+				31047516CEEEF23108428DDF /* WaveMathTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

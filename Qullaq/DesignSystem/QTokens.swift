@@ -429,6 +429,8 @@ enum QTokens {
         static let liveWaveGap: CGFloat = 3
         static let liveWaveLaneGap: CGFloat = 1
         static let waveMinBar: CGFloat = 2
+        /// The live waveform's silent baseline.
+        static let liveWaveBaseline: CGFloat = 1.5
         static let waveFloor: CGFloat = 0.18
         static let waveRestScale: CGFloat = 0.22
         static let waveRestOpacity: CGFloat = 0.35
@@ -564,6 +566,16 @@ enum QTokens {
         /// it opened without the cursor on it, and this long after the cursor leaves it.
         static let liveCollapseAfterOpen: Double = 3
         static let liveCollapseAfterExit: Double = 1
+        /// Live waveform: frame interval (60 fps), level smoothing time constants (fast attack,
+        /// slow release), how much time one bar holds, the gain on the dB-scaled level (-50…0
+        /// dBFS → 0…1, `AudioLevel.normalized`) and the left-edge fade width in bars.
+        static let waveFrame: Double = 1.0 / 60
+        static let waveAttack: Double = 0.03
+        static let waveRelease: Double = 0.2
+        static let waveColumn: Double = 0.05
+        static let waveLiveGain: Double = 1.35
+        static let waveFadeBars: Double = 10
+
         /// Live transcript typewriter: natural pace in characters per second, the fastest it may
         /// go, the share of a segment's own audio length it may take to finish (so it is done
         /// before the next segment usually arrives), and how many segments may wait before the
