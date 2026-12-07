@@ -88,6 +88,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     let screens: [String: NotchContent] = ["home": .home, "history": .history, "settings": .settings]
                     NotchRouter.shared.open(screens[url.lastPathComponent] ?? .home, reason: .click)
                 }
+            #if DEBUG
+            case "debug":
+                // qullaq://debug/kit opens the design kit; qullaq://debug/kit-snapshot?dir=<path> writes PNGs.
+                if url.lastPathComponent == "kit-snapshot" {
+                    let dir = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                        .queryItems?.first(where: { $0.name == "dir" })?.value ?? NSTemporaryDirectory()
+                    DesignKitWindow.shared.snapshot(to: URL(fileURLWithPath: dir, isDirectory: true))
+                } else {
+                    DesignKitWindow.shared.show()
+                }
+            #endif
             default:
                 break
             }
