@@ -415,7 +415,6 @@ struct SettingsView: View {
 
             SettingsRow(title: "Dil") {
                 Picker("Dil", selection: $settings.transcriptionLanguage) {
-                    Text("Otomatik").tag("auto")
                     Text("Türkçe").tag("tr")
                     Text("English").tag("en")
                 }
