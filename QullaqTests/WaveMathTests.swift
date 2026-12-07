@@ -23,8 +23,12 @@ final class WaveMathTests: XCTestCase {
     func testSilenceIsABaselineAndLoudSpeechFillsTheLane() {
         XCTAssertEqual(WaveMath.barHeight(level: 0, height: 21.5, baseline: 1.5, gain: 1.35), 1.5)
         XCTAssertEqual(WaveMath.barHeight(level: 1, height: 21.5, baseline: 1.5, gain: 1.35), 21.5)
-        // Normal speech at -30 dBFS → 0.4 on the -50…0 scale → 54% of the lane.
-        XCTAssertEqual(WaveMath.barHeight(level: Double(AudioLevel.normalized(rms: pow(10, -30.0 / 20))), height: 20, baseline: 1.5, gain: 1.35), 10.8, accuracy: 0.05)
+        // Normal speech at -30 dBFS → 0.4 on the -50…0 scale → 40% of the lane.
+        let gain = QTokens.Motion.waveLiveGain
+        XCTAssertEqual(WaveMath.barHeight(level: Double(AudioLevel.normalized(rms: pow(10, -30.0 / 20))), height: 20, baseline: 1.5, gain: gain), 8, accuracy: 0.05)
+        // Loud system audio (`say` at -12 dBFS, 2026-12-07) no longer pins the lane at full height.
+        let loud = WaveMath.barHeight(level: Double(AudioLevel.normalized(rms: pow(10, -12.0 / 20))), height: 20, baseline: 1.5, gain: gain)
+        XCTAssertLessThan(loud, 20 * 0.8)
     }
 
     func testHistoryFlowsRightToLeftOneBarPerColumn() {

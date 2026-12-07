@@ -577,7 +577,7 @@ enum QTokens {
         static let waveAttack: Double = 0.03
         static let waveRelease: Double = 0.2
         static let waveColumn: Double = 0.05
-        static let waveLiveGain: Double = 1.35
+        static let waveLiveGain: Double = 1.0
         static let waveFadeBars: Double = 10
 
         /// Live transcript typewriter: natural pace in characters per second, the fastest it may
