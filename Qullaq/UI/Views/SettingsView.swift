@@ -330,11 +330,17 @@ struct SettingsView: View {
             .animation(Q.enter, value: whisper.state)
 
             ToggleRow(title: "Açılışta modeli yükle", isOn: $settings.preloadWhisperOnLaunch)
-            ToggleRow(
-                title: "Yankı engelleme",
-                hint: "Hoparlörle görüşüyorsan aç.",
-                isOn: $settings.echoCancellation
-            )
+            SettingsRow(title: "Yankı engelleme", hint: "Otomatik: hoparlörde açık, kulaklıkta kapalı.") {
+                Picker("Yankı engelleme", selection: $settings.echoMode) {
+                    ForEach(EchoCancellationMode.allCases) { mode in
+                        Text(mode.label).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .controlSize(.small)
+                .labelsHidden()
+                .fixedSize()
+            }
 
             if case .failed(let message) = whisper.state {
                 InlineNotice(message: message)

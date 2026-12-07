@@ -104,7 +104,7 @@ final class MeetingRecorder: ObservableObject {
                         mode: captureMode,
                         language: self.environment.settings.whisperLanguage,
                         vocabularyPrompt: self.vocabularyPrompt(event: event, issues: self.prefetchedIssues ?? []),
-                        echoCancellation: self.environment.settings.echoCancellation
+                        echoMode: self.environment.settings.echoMode
                     )
                 }
                 var transcriber = makeTranscriber(mode)
