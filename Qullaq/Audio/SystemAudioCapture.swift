@@ -113,7 +113,7 @@ final class SystemAudioCapture: AudioSourceCapture {
                 guard let buffer = AVAudioPCMBuffer(pcmFormat: format, bufferListNoCopy: inputData, deallocator: nil) else { return }
                 let samples = resampler.convert(buffer)
                 guard !samples.isEmpty, let self else { return }
-                let level = AudioLevel.normalized(samples)
+                let level = AudioLevel.rms(samples)
                 let stamp = inputTime.pointee
                 let hostTime: UInt64? = stamp.mFlags.contains(.hostTimeValid) && stamp.mHostTime != 0 ? stamp.mHostTime : nil
                 self.deliveryQueue.async {

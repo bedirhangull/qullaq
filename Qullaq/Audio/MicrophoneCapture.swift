@@ -22,6 +22,8 @@ final class MicrophoneCapture: AudioSourceCapture {
     /// Desired voice processing state; guarded by `lock`.
     private var echoCancellation: Bool
     /// Recent restarts caused by configuration changes, to stop a notification feedback loop.
+    /// The first 2 s after each engine start, raw (before meter scaling); touched only on the tap thread.
+    private var probe = LevelProbe()
     private var recentRestarts: [Date] = []
 
     init(echoCancellation: Bool) {
@@ -64,6 +66,27 @@ final class MicrophoneCapture: AudioSourceCapture {
         case .notDetermined: return await AVCaptureDevice.requestAccess(for: .audio)
         default: return false
         }
+    }
+
+    static var permissionName: String {
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized: return "authorized"
+        case .notDetermined: return "notDetermined"
+        case .denied: return "denied"
+        case .restricted: return "restricted"
+        @unknown default: return "unknown"
+        }
+    }
+
+    /// The default input device's name (what AVAudioEngine records from).
+    static var inputDeviceName: String {
+        guard let device = try? AudioHW.defaultInputDevice(),
+              let name = try? AudioHW.readString(device, kAudioObjectPropertyName) else { return "?" }
+        return name
+    }
+
+    static func describe(_ format: AVAudioFormat) -> String {
+        "\(Int(format.sampleRate)) Hz × \(format.channelCount) ch"
     }
 
     static var isPermissionDenied: Bool {
@@ -125,14 +148,26 @@ final class MicrophoneCapture: AudioSourceCapture {
         #if DEBUG
         logger.info("Mic engine start: voice processing \(input.isVoiceProcessingEnabled ? "on" : "off", privacy: .public), \(format.sampleRate, format: .fixed(precision: 0)) Hz × \(format.channelCount) ch")
         #endif
+        logger.info("Mic: permission \(Self.permissionName, privacy: .public), device \(Self.inputDeviceName, privacy: .public), hardware \(Self.describe(input.inputFormat(forBus: 0)), privacy: .public), tap \(Self.describe(format), privacy: .public)")
+        probe = LevelProbe()
         guard format.sampleRate > 0, format.channelCount > 0 else { throw AudioCaptureError.noInputDevice }
         guard let resampler = AudioResampler(inputFormat: format) else { throw AudioCaptureError.formatUnsupported }
 
         input.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, when in
             // The tap runs on one audio thread, so the resampler is only touched here.
+            guard let self else { return }
+            if !self.probe.isDone, let channel = buffer.floatChannelData?[0] {
+                // Raw device samples, before resampling and meter scaling.
+                let count = Int(buffer.frameLength)
+                var peak: Float = 0
+                for index in 0..<count { peak = max(peak, abs(channel[index])) }
+                if let summary = self.probe.add(rms: AudioLevel.rms(channel, count: count), peak: peak, frames: count, sampleRate: buffer.format.sampleRate) {
+                    logger.info("Mic first 2 s: \(summary, privacy: .public)")
+                }
+            }
             let samples = resampler.convert(buffer)
-            guard !samples.isEmpty, let self else { return }
-            let level = AudioLevel.normalized(samples)
+            guard !samples.isEmpty else { return }
+            let level = AudioLevel.rms(samples)
             let hostTime: UInt64? = when.isHostTimeValid ? when.hostTime : nil
             self.deliveryQueue.async {
                 self.onLevel?(level)
