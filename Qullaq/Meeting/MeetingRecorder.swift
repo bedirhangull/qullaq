@@ -48,6 +48,22 @@ final class MeetingRecorder: ObservableObject {
 
     var isRecording: Bool { phase == .recording }
 
+    #if DEBUG
+    /// Set by `debugRecord`; the next session created is a test recording.
+    private var nextRecordingIsTest = false
+    private var startsTestRecording: Bool { nextRecordingIsTest }
+    #else
+    private var startsTestRecording: Bool { false }
+    #endif
+
+    /// While a recording starts or runs, the notch panel takes no keyboard focus or keys.
+    var blocksPanelKeyboard: Bool {
+        switch phase {
+        case .preparing, .recording: return true
+        default: return false
+        }
+    }
+
     var isBusy: Bool {
         switch phase {
         case .idle, .failed: return false
@@ -86,18 +102,23 @@ final class MeetingRecorder: ObservableObject {
         environment.meetingWatcher.dismiss()
         phase = .preparing("Mikrofon izni kontrol ediliyor…")
         NotchRouter.shared.open(.live, reason: .click)
+        NotchRouter.shared.releaseFocus()
 
         Task {
             do {
                 try await ensureMicrophonePermission()
 
                 phase = .preparing("Whisper hazırlanıyor…")
-                async let issues = prefetchIssues(for: event)
+                async let issues = prefetchIssues(for: event, test: startsTestRecording)
                 let engine = try await environment.whisper.prepare()
                 prefetchedIssues = await issues
 
                 let title = event?.title ?? (mode == .room ? "Ortam kaydı" : "Toplantı")
-                let session = MeetingSession(title: title, startedAt: Date(), mode: mode, calendarEvent: event)
+                var session = MeetingSession(title: title, startedAt: Date(), mode: mode, calendarEvent: event)
+                #if DEBUG
+                session.isTest = startsTestRecording ? true : nil
+                nextRecordingIsTest = false
+                #endif
                 environment.store.upsert(session)
                 currentSessionID = session.id
 
@@ -111,6 +132,10 @@ final class MeetingRecorder: ObservableObject {
                     )
                 }
                 var transcriber = makeTranscriber(mode)
+                #if DEBUG
+                transcriber.logsLevels = transcriberLogsLevels
+                transcriberLogsLevels = false
+                #endif
                 do {
                     try transcriber.start()
                 } catch let error as AudioCaptureError where mode == .meeting && error.isSystemAudioFailure {
@@ -155,8 +180,8 @@ final class MeetingRecorder: ObservableObject {
         }
     }
 
-    private func prefetchIssues(for event: CalendarEventInfo?) async -> [LinearIssue]? {
-        guard environment.linear.isConnected else { return nil }
+    private func prefetchIssues(for event: CalendarEventInfo?, test: Bool) async -> [LinearIssue]? {
+        guard environment.linear.isConnected, !test else { return nil }
         let emails = event?.attendees.compactMap(\.email) ?? []
         return try? await environment.linear.fetchCandidateIssues(attendeeEmails: emails)
     }
@@ -282,6 +307,18 @@ final class MeetingRecorder: ObservableObject {
 
     private func analyze(_ id: UUID) async {
         guard environment.store.session(id) != nil else { return }
+        #if DEBUG
+        // Test recordings stop here, whatever ended them: no cleanup, analysis, Linear or Notion.
+        if let session = environment.store.session(id), TestRecording.blocksIntegrations(session) {
+            environment.store.update(id) { $0 = TestRecording.closed($0) }
+            logger.info("Test recording closed without Claude, Linear or Notion")
+            phase = .idle
+            pipeline = nil
+            currentSessionID = nil
+            NotchRouter.shared.open(.session(id), reason: .notification)
+            return
+        }
+        #endif
         currentSessionID = id
         if pipeline == nil { pipeline = PipelineProgress(startedAt: Date()) }
 
@@ -372,6 +409,9 @@ final class MeetingRecorder: ObservableObject {
     /// the analysis is done either way and the send can be repeated without duplicates.
     private func syncToNotion(_ id: UUID) async {
         guard let session = environment.store.session(id), let tasks = session.analysis?.tasks, !tasks.isEmpty else { return }
+        #if DEBUG
+        if TestRecording.blocksIntegrations(session) { return }
+        #endif
         guard tasks.contains(where: { $0.notionPageID == nil }) else { return }
         if case .analyzing = phase { phase = .analyzing("Notion'a gönderiliyor…") }
         // The processing screen names the database; read it (read-only) if no check has yet.
@@ -448,6 +488,9 @@ final class MeetingRecorder: ObservableObject {
     // MARK: - Linear actions (explicit user clicks only)
 
     func postToLinear(sessionID: UUID, issueIdentifier: String) {
+        #if DEBUG
+        if TestRecording.blocksIntegrations(environment.store.session(sessionID)) { return }
+        #endif
         guard let session = environment.store.session(sessionID),
               let context = session.analysis?.taskContexts.first(where: { $0.issueIdentifier == issueIdentifier }),
               !busyActions.contains(issueIdentifier) else { return }
@@ -468,6 +511,9 @@ final class MeetingRecorder: ObservableObject {
     }
 
     func createIssue(sessionID: UUID, suggestionID: UUID) {
+        #if DEBUG
+        if TestRecording.blocksIntegrations(environment.store.session(sessionID)) { return }
+        #endif
         guard let session = environment.store.session(sessionID),
               let suggestion = session.analysis?.newTaskSuggestions.first(where: { $0.id == suggestionID }) else { return }
         let key = suggestionID.uuidString
@@ -492,6 +538,22 @@ final class MeetingRecorder: ObservableObject {
             }
         }
     }
+    #if DEBUG
+    /// DEBUG: qullaq://debug/record?mode=meeting|room&echo=on|off|auto starts a test recording
+    /// (see TestRecording: it never reaches Claude, Linear or Notion); qullaq://debug/stop ends it.
+    func debugRecord(mode: CaptureMode, echo: EchoCancellationMode?) {
+        guard !isBusy else { return }
+        if let echo { environment.settings.echoMode = echo }
+        nextRecordingIsTest = true
+        transcriberLogsLevels = true
+        logger.info("Test recording: mode=\(mode.rawValue, privacy: .public) echo=\(self.environment.settings.echoMode.rawValue, privacy: .public)")
+        start(mode: mode, event: nil)
+    }
+
+    /// Test recordings log each source's 2 s peak level (for the echo / AEC checks).
+    private var transcriberLogsLevels = false
+    #endif
+
     #if DEBUG
     /// DEBUG: shows the pipeline at `step` without a meeting (qullaq://debug/processing?step=2);
     /// step 0 hands back to idle.

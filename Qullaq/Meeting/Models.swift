@@ -230,6 +230,10 @@ struct MeetingSession: Codable, Identifiable, Hashable, Sendable {
     var errorMessage: String?
     /// Set when the session was found unfinished at launch (Qullaq quit or crashed mid-meeting).
     var interruptedAt: Date?
+    #if DEBUG
+    /// DEBUG test recording (qullaq://debug/record): never sent to Claude, Linear or Notion.
+    var isTest: Bool?
+    #endif
 
     var duration: TimeInterval {
         (endedAt ?? Date()).timeIntervalSince(startedAt)

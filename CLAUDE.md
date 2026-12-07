@@ -30,7 +30,7 @@ make reset-permissions  # tccutil reset Microphone / AudioCapture / Calendar
 | `Qullaq/App` | `QullaqApp`, `AppDelegate`, `AppEnvironment` (owns every long-lived service), `WindowManager`, `ScreenObserver`, `StatusItemController` (menu bar ear on displays without a notch) |
 | `Qullaq/Notch` | `NotchPanel`, `NotchWindowController`, `NotchViewModel` (+ `NotchContent`, `NotchRouter`), `NotchGeometry`, `NotchShape`, `ScreenSelector`, `EventMonitors` |
 | `Qullaq/Theme` | `Q` design tokens: surfaces, text opacities, one soft accent (`Q.accent`), `Q.recording`, `Q.statusIcon` (#9418ED menu bar ear), `Q.Font`, motion (`Q.open`/`close`/`enter`/`exit`/`press`) |
-| `Qullaq/Audio` | `MicrophoneCapture` (switchable voice processing), `SystemAudioCapture` (Core Audio process tap), `AudioResampler` (→16 kHz mono), `MicActivityMonitor`, `OutputRoute` + `EchoPolicy` (speakers vs headphones → echo cancellation), `OutputRouteMonitor` |
+| `Qullaq/Audio` | `MicrophoneCapture` (switchable voice processing), `SystemAudioCapture` (Core Audio process tap), `AudioResampler` (→16 kHz mono), `MicActivityMonitor`, `OutputRoute` + `EchoPolicy` + `OutputRouteMonitor` (route detection; voice processing is never on in meeting mode, see `LiveTranscriber.wantsEchoCancellation`) |
 | `Qullaq/Transcription` | `SpeechChunker` (energy VAD, host-time aligned clock), `WhisperEngine` (actor), `WhisperModelManager`, `LiveTranscriber`, `TranscriptMerger` (echo drop + time order) |
 | `Qullaq/Meeting` | `Models.swift` (all Codable value types), `MeetingRecorder` (state machine: stop → merge → cleanup → analyze → Notion), `MeetingWatcher` (calendar + mic triggers, greeting), `MeetingApps` (which app has the mic) |
 | `Qullaq/Calendar` | `CalendarService` (EventKit) |

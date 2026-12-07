@@ -7,6 +7,7 @@
 
 import AppKit
 import Combine
+import os.log
 import SwiftUI
 
 /// Hosting view that only takes clicks inside the visible notch/panel.
@@ -18,6 +19,8 @@ final class PassThroughHostingView<Content: View>: NSHostingView<Content> {
         return super.hitTest(point)
     }
 }
+
+private let notchLogger = Logger(subsystem: "com.qullaq.app", category: "Notch")
 
 @MainActor
 final class NotchWindowController: NSWindowController {
@@ -52,6 +55,7 @@ final class NotchWindowController: NSWindowController {
         )
 
         let panel = NotchPanel(contentRect: windowFrame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.keyboardBlocked = { AppEnvironment.shared.recorder.blocksPanelKeyboard }
         super.init(window: panel)
 
         let hostingView = PassThroughHostingView(rootView: NotchRootView(viewModel: viewModel))
@@ -82,13 +86,27 @@ final class NotchWindowController: NSWindowController {
                 switch status {
                 case .opened:
                     panel?.ignoresMouseEvents = false
-                    if viewModel?.openReason != .notification {
+                    // Only the user's click on the notch takes keyboard focus (and activates the app).
+                    if viewModel?.openedByClick == true {
                         NSApp.activate(ignoringOtherApps: false)
                         panel?.makeKey()
                     }
+                    notchLogger.info("Panel opened (reason: \(String(describing: viewModel?.openReason), privacy: .public), by click: \(viewModel?.openedByClick == true), keyboard blocked: \(panel?.keyboardBlocked() == true), key: \(panel?.isKeyWindow == true))")
                 case .closed:
                     panel?.ignoresMouseEvents = true
                 }
+            }
+            .store(in: &cancellables)
+
+        // A recording started: the panel must not keep the keyboard (a stray Space would press
+        // the focused "Bitir"); hand it back to the app the user was in.
+        viewModel.$focusReleaseToken
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak panel] _ in
+                panel?.resignKey()
+                if NSApp.isActive { NSApp.deactivate() }
+                notchLogger.info("Recording started: keyboard released (key: \(panel?.isKeyWindow == true), app active: \(NSApp.isActive))")
             }
             .store(in: &cancellables)
 

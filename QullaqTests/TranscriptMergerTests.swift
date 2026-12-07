@@ -38,6 +38,64 @@ final class TranscriptMergerTests: XCTestCase {
         XCTAssertEqual(TranscriptMerger.merge(segments).map(\.source), [.them, .them])
     }
 
+    // MARK: Fuzzy echo (say sentences only; Whisper writes the speaker's sound differently on the mic)
+
+    private let sayThem = "3DS hatasını iOS'ta tekrar ürettebildim, sadece Safari'de oluyor."
+
+    /// 2026-12-03: a mic echo of this `say` sentence was kept because Whisper wrote it differently
+    /// on the two lanes; word containment fell below 0.6. Trigram containment catches it.
+    func testEchoWrittenDifferentlyByWhisperIsDropped() {
+        let variants = [
+            "Üç de es hatasını ayosta tekrar üretebildim sadece Safaride",   // words 0.44, trigrams 0.80
+            "Üç DS hatasını iOS'da tekrar üretebildim",                      // words 0.43, trigrams 0.81
+        ]
+        for mic in variants {
+            let words = TranscriptMerger.tokens(mic)
+            XCTAssertLessThan(TranscriptMerger.containment(of: words, in: TranscriptMerger.tokens(sayThem)), TranscriptMerger.echoContainment,
+                              "the old word rule alone misses it: \(mic)")
+            let merged = TranscriptMerger.merge([seg(.them, 3.0, 6.3, sayThem), seg(.me, 2.6, 6.8, mic)])
+            XCTAssertEqual(merged.map(\.source), [.them], mic)
+        }
+        // Both lanes off the original text.
+        let both = TranscriptMerger.merge([
+            seg(.them, 9.4, 14.1, "Üç de es hatasını iOS ta tekrar ürettim, sadece Safaride oluyo."),
+            seg(.me, 9.0, 14.5, "3 DS hatasını İOS'ta tekrar üretebildim. Sadece Safari'de oluyor."),
+        ])
+        XCTAssertEqual(both.map(\.source), [.them])
+    }
+
+    /// Real speech must survive: short replies, the same topic in other words, a reply that
+    /// shares a word, all at the same moment as the other side.
+    func testFuzzyMatchKeepsRealSpeech() {
+        let replies = [
+            "evet",
+            "tamam anladım",
+            "Safari'deki ödeme hatasını bu hafta kapatalım",       // same topic: trigrams 0.32
+            "iOS tarafını ben test ederim, Safari'yi de denerim",   // same topic: trigrams 0.28
+            "Perşembe olmaz, Cuma'ya yetişir mi",
+        ]
+        for reply in replies {
+            let merged = TranscriptMerger.merge([seg(.them, 3.0, 6.3, sayThem), seg(.me, 3.2, 6.0, reply)])
+            XCTAssertEqual(merged.count, 2, "kept: \(reply)")
+        }
+        let s2 = "Onboarding'deki takvim iznini ben alırım, Perşembe'ye yetişir."
+        let merged = TranscriptMerger.merge([seg(.them, 0, 4, s2), seg(.me, 0.5, 4.2, "Perşembe olmaz, Cuma ya yetişir mi")])
+        XCTAssertEqual(merged.count, 2)
+    }
+
+    func testFuzzyEchoNeedsTheSameMoment() {
+        // The same written-differently sentence long after is a person repeating it, not echo.
+        let merged = TranscriptMerger.merge([seg(.them, 3.0, 6.3, sayThem), seg(.me, 20, 24, "Üç DS hatasını iOS'da tekrar üretebildim")])
+        XCTAssertEqual(merged.count, 2)
+    }
+
+    func testTrigramContainment() {
+        let words = TranscriptMerger.tokens("Safari'de")
+        XCTAssertEqual(TranscriptMerger.trigramContainment(of: words, in: TranscriptMerger.tokens("Safaride")), 1, "suffix split or attached")
+        XCTAssertEqual(TranscriptMerger.trigramContainment(of: [], in: words), 0)
+        XCTAssertEqual(TranscriptMerger.trigrams("abcd"), ["abc", "bcd"])
+    }
+
     func testOwnSpeechAtTheSameTimeIsKept() {
         let segments = [
             seg(.them, 10, 14, "Davet maili yarın sabah çıkacak."),

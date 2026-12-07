@@ -24,6 +24,10 @@ enum InterruptedSessionRecovery {
         case needsAnalysis
         /// The analysis was already stored before the stop: just marked done, never analyzed again.
         case alreadyAnalyzed
+        #if DEBUG
+        /// A DEBUG test recording: closed with its note, never queued for the pipeline.
+        case test
+        #endif
     }
 
     static func isInterrupted(_ session: MeetingSession) -> Bool {
@@ -35,6 +39,14 @@ enum InterruptedSessionRecovery {
 
     static func recover(_ session: MeetingSession, now: Date) -> (session: MeetingSession, outcome: Outcome) {
         guard isInterrupted(session) else { return (session, .untouched) }
+        #if DEBUG
+        if TestRecording.blocksIntegrations(session) {
+            var closed = TestRecording.closed(session)
+            closed.interruptedAt = closed.interruptedAt ?? now
+            closed.endedAt = closed.endedAt ?? closed.segments.map(\.end).max().map { closed.startedAt.addingTimeInterval($0) } ?? closed.startedAt
+            return (closed, .test)
+        }
+        #endif
         var recovered = session
         recovered.interruptedAt = recovered.interruptedAt ?? now
 

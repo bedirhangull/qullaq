@@ -442,7 +442,10 @@ struct SettingsView: View {
             .animation(Q.enter, value: whisper.state)
 
             ToggleRow(title: "Açılışta modeli yükle", isOn: $settings.preloadWhisperOnLaunch)
-            SettingsRow(title: "Yankı engelleme", hint: "Otomatik: hoparlörde açık, kulaklıkta kapalı.") {
+            SettingsRow(
+                title: "Yankı engelleme",
+                hint: "Açık yalnızca Ortam modunda çalışır; Toplantı modunda kullanılamaz (sistem sesini susturur). Toplantıda karşı tarafın tekrarlarını Qullaq kendisi ayıklar."
+            ) {
                 Picker("Yankı engelleme", selection: $settings.echoMode) {
                     ForEach(EchoCancellationMode.allCases) { mode in
                         Text(mode.label).tag(mode)

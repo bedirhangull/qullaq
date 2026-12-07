@@ -40,6 +40,21 @@ final class SpeechChunkerTests: XCTestCase {
         XCTAssertEqual(chunk.duration, 3.6, accuracy: 0.05)
     }
 
+    func testChunksCarryTheirCutLatency() {
+        var chunker = SpeechChunker(source: .me)
+        var chunks = chunker.append(speech(3))
+        chunks += chunker.append(silence(1))
+        XCTAssertEqual(chunks.count, 1)
+        XCTAssertFalse(chunks[0].cutByLength)
+        XCTAssertEqual(chunks[0].speechEndToCut, 0.7, accuracy: 0.02, "cut after the pause threshold")
+
+        var long = SpeechChunker(source: .me)
+        let byLength = long.append(speech(30))
+        XCTAssertEqual(byLength.count, 1)
+        XCTAssertTrue(byLength[0].cutByLength, "cut mid-speech by the length limit")
+        XCTAssertEqual(byLength[0].speechEndToCut, 0, accuracy: 0.001)
+    }
+
     func testShortPauseDoesNotCut() {
         var chunker = SpeechChunker(source: .me)
         var chunks = chunker.append(speech(2.5))

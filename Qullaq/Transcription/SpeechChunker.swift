@@ -14,6 +14,11 @@ struct AudioChunk: Sendable {
     /// Seconds since the session started (this source's sample clock).
     var start: TimeInterval
     var samples: [Float]
+    /// Latency measurement: how long after the last voiced frame the chunk was cut (0 when the
+    /// length limit cut it mid-speech), whether the limit cut it, and when it was handed to Whisper.
+    var speechEndToCut: TimeInterval = 0
+    var cutByLength = false
+    var cutAt: CFAbsoluteTime = 0
 
     var duration: TimeInterval { Double(samples.count) / 16_000 }
 }
@@ -170,7 +175,9 @@ struct SpeechChunker {
         return AudioChunk(
             source: source,
             start: Double(pendingStart) / Double(sampleRate),
-            samples: samples
+            samples: samples,
+            speechEndToCut: Double(trailingSilence) / Double(sampleRate),
+            cutByLength: force && trailingSilence < silenceToCut
         )
     }
 }
