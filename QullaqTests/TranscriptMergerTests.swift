@@ -29,6 +29,36 @@ final class TranscriptMergerTests: XCTestCase {
         XCTAssertEqual(TranscriptMerger.merge(segments).count, 1)
     }
 
+    /// 2026-12-07 Toplantı test: the user talked while `say` played. With 28 s chunks one 15.6 s
+    /// mic segment held the user's words and the echo of the last sentence, and was kept whole.
+    /// Chunks of at most 8 s keep the two apart, so the echo half is dropped and the user's half
+    /// stays.
+    func testShortChunksSeparateTheUsersWordsFromTheEcho() {
+        let mixed = [
+            seg(.them, 34.2, 37.4, "Tamam, teşekkürler, görüşmek üzere."),
+            seg(.me, 22.0, 37.3, "Evet harika harika beyler harika tamam teşekkürler görüşmek üzere"),
+        ]
+        XCTAssertEqual(TranscriptMerger.merge(mixed).count, 2, "one long mixed segment is not mostly echo")
+
+        let split = [
+            seg(.them, 34.2, 37.4, "Tamam, teşekkürler, görüşmek üzere."),
+            seg(.me, 22.0, 29.5, "Evet harika harika beyler harika"),
+            seg(.me, 34.4, 37.3, "tamam teşekkürler görüşmek üzere"),
+        ]
+        let merged = TranscriptMerger.merge(split)
+        XCTAssertEqual(merged.map(\.source), [.me, .them])
+        XCTAssertEqual(merged.first?.text, "Evet harika harika beyler harika")
+    }
+
+    func testEchoSplitByTheLengthLimitIsDroppedOnBothSides() {
+        let segments = [
+            seg(.them, 24.7, 28.9, "Bu hafta ödeme ekranının tasarımını bitirmemiz gerekiyor."),
+            seg(.me, 24.9, 26.8, "bu hafta ödeme ekranının"),
+            seg(.me, 26.8, 29.1, "tasarımını bitirmemiz gerekiyor"),
+        ]
+        XCTAssertEqual(TranscriptMerger.merge(segments).map(\.source), [.them])
+    }
+
     func testEchoAcrossTwoOtherSegmentsIsDropped() {
         let segments = [
             seg(.them, 0, 3, "Sprint planlamasını"),

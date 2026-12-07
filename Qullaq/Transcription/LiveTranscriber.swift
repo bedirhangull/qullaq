@@ -209,7 +209,7 @@ final class LiveTranscriber: ObservableObject {
                     let done = CFAbsoluteTimeGetCurrent()
                     let waiting = await MainActor.run { self?.pendingChunks ?? 0 }
                     // Live latency, per chunk: speech end → cut, queue wait, Whisper, cut → text.
-                    logger.info("Chunk latency: src=\(chunk.source.rawValue, privacy: .public) dur=\(chunk.duration, format: .fixed(precision: 2))s byLength=\(chunk.cutByLength) speechEnd→cut=\(chunk.speechEndToCut, format: .fixed(precision: 2))s queue=\(whisperStart - chunk.cutAt, format: .fixed(precision: 2))s whisper=\(done - whisperStart, format: .fixed(precision: 2))s cut→text=\(done - chunk.cutAt, format: .fixed(precision: 2))s pending=\(waiting)")
+                    logger.info("Chunk latency: src=\(chunk.source.rawValue, privacy: .public) dur=\(chunk.duration, format: .fixed(precision: 2))s cut=\(chunk.cutReason.rawValue, privacy: .public) speechEnd→cut=\(chunk.speechEndToCut, format: .fixed(precision: 2))s queue=\(whisperStart - chunk.cutAt, format: .fixed(precision: 2))s whisper=\(done - whisperStart, format: .fixed(precision: 2))s cut→text=\(done - chunk.cutAt, format: .fixed(precision: 2))s speechEnd→text=\(chunk.speechEndToCut + done - chunk.cutAt, format: .fixed(precision: 2))s pending=\(waiting)")
                 } catch {
                     logger.error("Whisper failed on a \(chunk.duration, format: .fixed(precision: 1))s chunk: \(error.localizedDescription, privacy: .public)")
                     pieces = []

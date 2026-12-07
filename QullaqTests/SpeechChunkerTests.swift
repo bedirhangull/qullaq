@@ -46,11 +46,12 @@ final class SpeechChunkerTests: XCTestCase {
         chunks += chunker.append(silence(1))
         XCTAssertEqual(chunks.count, 1)
         XCTAssertFalse(chunks[0].cutByLength)
-        XCTAssertEqual(chunks[0].speechEndToCut, 0.7, accuracy: 0.02, "cut after the pause threshold")
+        XCTAssertEqual(chunks[0].speechEndToCut, 0.5, accuracy: 0.02, "cut after the pause threshold")
+        XCTAssertEqual(chunks[0].cutReason, .pause)
 
         var long = SpeechChunker(source: .me)
         let byLength = long.append(speech(30))
-        XCTAssertEqual(byLength.count, 1)
+        XCTAssertEqual(byLength.count, 3)
         XCTAssertTrue(byLength[0].cutByLength, "cut mid-speech by the length limit")
         XCTAssertEqual(byLength[0].speechEndToCut, 0, accuracy: 0.001)
     }
@@ -65,13 +66,77 @@ final class SpeechChunkerTests: XCTestCase {
 
     func testLongSpeechIsCutAtMaximum() {
         var chunker = SpeechChunker(source: .me)
-        let chunks = chunker.append(speech(60))
-        XCTAssertEqual(chunks.count, 2)
-        XCTAssertEqual(chunks[0].duration, 28, accuracy: 0.05)
-        XCTAssertEqual(chunks[1].start, 28, accuracy: 0.05)
+        var chunks = chunker.append(speech(60))
+        // The tone's frame RMS ripples with phase, so each split lands in the last second before 8 s.
+        XCTAssertEqual(chunks.count, 7)
+        for chunk in chunks {
+            XCTAssertEqual(chunk.cutReason, .length)
+            XCTAssertLessThanOrEqual(chunk.duration, 8.0)
+            XCTAssertGreaterThanOrEqual(chunk.duration, 7.0)
+        }
+        XCTAssertEqual(chunks[0].start, 0)
         let rest = chunker.flush()
         XCTAssertNotNil(rest)
-        XCTAssertEqual(rest?.duration ?? 0, 4, accuracy: 0.05)
+        chunks += [rest].compactMap { $0 }
+        XCTAssertEqual(chunks.map(\.duration).reduce(0, +), 60, accuracy: 0.02, "nothing lost or duplicated")
+        for (previous, next) in zip(chunks, chunks.dropFirst()) {
+            XCTAssertEqual(next.start, previous.start + previous.duration, accuracy: 0.001)
+        }
+    }
+
+    // MARK: - Short chunks for live latency
+
+    func testContinuousSpeechNeverExceedsEightSeconds() {
+        var chunker = SpeechChunker(source: .me)
+        // 40 s of speech with only 0.12 s gaps (shorter than any pause threshold).
+        var audio: [Float] = []
+        for _ in 0..<16 { audio += speech(2.38) + silence(0.12) }
+        var chunks = chunker.append(audio)
+        if let rest = chunker.flush() { chunks.append(rest) }
+        XCTAssertGreaterThanOrEqual(chunks.count, 5)
+        for chunk in chunks { XCTAssertLessThanOrEqual(chunk.duration, 8.01) }
+        // Chunks tile the stream: each starts where the previous one ended.
+        for (previous, next) in zip(chunks, chunks.dropFirst()) {
+            XCTAssertEqual(next.start, previous.start + previous.duration, accuracy: 0.011)
+        }
+    }
+
+    func testLengthSplitLandsInTheQuietestFrameOfTheLastSecond() {
+        var chunker = SpeechChunker(source: .me)
+        // A word gap (0.15 s, too short to cut) at 7.3 s; the limit is reached at 8 s.
+        var chunks = chunker.append(speech(7.3) + silence(0.15) + speech(3))
+        XCTAssertEqual(chunks.count, 1)
+        XCTAssertEqual(chunks[0].cutReason, .length)
+        XCTAssertEqual(chunks[0].duration, 7.45, accuracy: 0.02, "split at the end of the gap, not mid-word at 8 s")
+        chunks += chunker.append(silence(1))
+        XCTAssertEqual(chunks.count, 2)
+        XCTAssertEqual(chunks[1].start, 7.45, accuracy: 0.02)
+        XCTAssertEqual(chunks[1].cutReason, .pause)
+    }
+
+    func testAfterFiveSecondsAShortBreathCuts() {
+        var chunker = SpeechChunker(source: .me)
+        var chunks = chunker.append(speech(3) + silence(0.25) + speech(1))
+        XCTAssertTrue(chunks.isEmpty, "0.25 s is not a pause before 5 s")
+        chunks += chunker.append(speech(1.5) + silence(0.25))
+        XCTAssertEqual(chunks.count, 1, "after 5 s a 0.2 s breath ends the chunk")
+        XCTAssertEqual(chunks[0].cutReason, .pause)
+        XCTAssertEqual(chunks[0].duration, 5.95, accuracy: 0.05)
+    }
+
+    func testRecordingEndIsNotReportedAsALengthCut() {
+        var chunker = SpeechChunker(source: .me)
+        _ = chunker.append(speech(3))
+        let last = chunker.flush()
+        XCTAssertEqual(last?.cutReason, .end)
+        XCTAssertEqual(last?.cutByLength, false)
+    }
+
+    func testGapCutIsLabelled() {
+        var chunker = SpeechChunker(source: .me)
+        _ = chunker.append(speech(3), at: 0)
+        let chunks = chunker.append(speech(1), at: 5)
+        XCTAssertEqual(chunks.first?.cutReason, .gap)
     }
 
     func testTinyBlipIsDropped() {
