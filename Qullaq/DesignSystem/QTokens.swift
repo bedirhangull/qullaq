@@ -131,6 +131,9 @@ enum QTokens {
         static let errorButton = Palette.error.opacity(0.12)
         static let errorButtonHover = Palette.error.opacity(0.20)
         static let errorButtonStroke = Palette.error.opacity(0.22)
+        /// "Emin misin? Bitir": the armed finish button, a solid red the eye can't miss.
+        static let confirmButton = Palette.error.opacity(0.88)
+        static let confirmButtonHover = Palette.error
 
         /// Settings group monogram tile ("C", "L", "N").
         static let monogram = Color(qHex: 0x21182C)
@@ -426,6 +429,8 @@ enum QTokens {
         static let liveWaveGap: CGFloat = 3
         static let liveWaveLaneGap: CGFloat = 1
         static let waveMinBar: CGFloat = 2
+        /// The live waveform's silent baseline.
+        static let liveWaveBaseline: CGFloat = 1.5
         static let waveFloor: CGFloat = 0.18
         static let waveRestScale: CGFloat = 0.22
         static let waveRestOpacity: CGFloat = 0.35
@@ -556,6 +561,41 @@ enum QTokens {
         static let doneHold: Double = 2.6
         /// Waveform level smoothing per frame (0…1, higher = snappier).
         static let waveSmoothing: Double = 0.35
+
+        /// While recording, the open live panel folds back into the closed notch this long after
+        /// it opened without the cursor on it, and this long after the cursor leaves it.
+        static let liveCollapseAfterOpen: Double = 3
+        static let liveCollapseAfterExit: Double = 1
+        /// Hovering the closed notch opens it after this long; longer while recording, so
+        /// passing over the notch on the way to the menu bar doesn't open the live panel.
+        static let hoverOpenDelay: Double = 0.7
+        static let hoverOpenDelayRecording: Double = 1.2
+        /// Live waveform: frame interval (60 fps), level smoothing time constants (fast attack,
+        /// slow release), how much time one bar holds, the gain on the dB-scaled level (-50…0
+        /// dBFS → 0…1, `AudioLevel.normalized`) and the left-edge fade width in bars.
+        static let waveFrame: Double = 1.0 / 60
+        static let waveAttack: Double = 0.03
+        static let waveRelease: Double = 0.2
+        static let waveColumn: Double = 0.05
+        static let waveLiveGain: Double = 1.0
+        static let waveFadeBars: Double = 10
+
+        /// Live transcript typewriter: natural pace in characters per second, the fastest it may
+        /// go, the share of a segment's own audio length it may take to finish (so it is done
+        /// before the next segment usually arrives), and how many segments may wait before the
+        /// oldest ones appear at once.
+        static let typeNatural: Double = 36
+        static let typeMax: Double = 420
+        static let typeBudgetShare: Double = 0.7
+        static let typeMaxQueued = 3
+        /// Frame interval of the typewriter clock (60 Hz).
+        static let typeFrame: Double = 1.0 / 60
+
+        /// "Bitir" asks once: a second click within this window ends the recording.
+        static let finishConfirmWindow: Double = 3
+        /// Clicks this soon after arming don't count: an accidental double click (0.29 s and
+        /// 0.59 s apart in the 2026-12-07 tests) must not end the recording.
+        static let finishConfirmMinGap: Double = 1
 
         /// Reduce Motion: everything becomes a short crossfade.
         static let reduced = Animation.easeOut(duration: 0.2)

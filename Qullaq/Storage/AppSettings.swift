@@ -31,7 +31,7 @@ final class AppSettings: ObservableObject {
 
     /// WhisperKit model variant, e.g. "large-v3-v20240930_turbo".
     @Published var whisperModel: String { didSet { defaults.set(whisperModel, forKey: "whisperModel") } }
-    /// "auto", "tr" or "en".
+    /// "tr" or "en". "auto" (the old default) reads as "tr", see `whisperLanguage`.
     @Published var transcriptionLanguage: String { didSet { defaults.set(transcriptionLanguage, forKey: "transcriptionLanguage") } }
     @Published var claudeMode: ClaudeMode { didSet { defaults.set(claudeMode.rawValue, forKey: "claudeMode") } }
     @Published var claudeModel: String { didSet { defaults.set(claudeModel, forKey: "claudeModel") } }
@@ -62,6 +62,11 @@ final class AppSettings: ObservableObject {
     @Published var preloadWhisperOnLaunch: Bool { didSet { defaults.set(preloadWhisperOnLaunch, forKey: "preloadWhisperOnLaunch") } }
     /// Display name used for the microphone speaker in transcripts.
     @Published var myName: String { didSet { defaults.set(myName, forKey: "myName") } }
+    #if DEBUG
+    /// DEBUG only, Ayarlar → Gelişmiş: "Linear'a gönder" shows what would be written instead of
+    /// writing it. On by default; Release builds don't have it.
+    @Published var linearDryRun: Bool { didSet { defaults.set(linearDryRun, forKey: "linearDryRun") } }
+    #endif
 
     static let defaultWhisperModel = "large-v3-v20240930_turbo"
     static let defaultClaudeModel = "claude-opus-5-5"
@@ -71,7 +76,7 @@ final class AppSettings: ObservableObject {
     private init() {
         defaults.register(defaults: [
             "whisperModel": Self.defaultWhisperModel,
-            "transcriptionLanguage": "auto",
+            "transcriptionLanguage": "tr",
             "claudeMode": ClaudeMode.claudeCode.rawValue,
             "claudeModel": Self.defaultClaudeModel,
             "claudeEffort": "high",
@@ -88,7 +93,7 @@ final class AppSettings: ObservableObject {
             "myName": "Ben",
         ])
         whisperModel = defaults.string(forKey: "whisperModel") ?? Self.defaultWhisperModel
-        transcriptionLanguage = defaults.string(forKey: "transcriptionLanguage") ?? "auto"
+        transcriptionLanguage = Self.lockedLanguage(defaults.string(forKey: "transcriptionLanguage"))
         claudeMode = ClaudeMode(rawValue: defaults.string(forKey: "claudeMode") ?? "") ?? .claudeCode
         claudeModel = defaults.string(forKey: "claudeModel") ?? Self.defaultClaudeModel
         claudeEffort = defaults.string(forKey: "claudeEffort") ?? "high"
@@ -105,6 +110,10 @@ final class AppSettings: ObservableObject {
         echoMode = Self.migratedEchoMode(defaults)
         preloadWhisperOnLaunch = defaults.bool(forKey: "preloadWhisperOnLaunch")
         myName = defaults.string(forKey: "myName") ?? "Ben"
+        #if DEBUG
+        defaults.register(defaults: ["linearDryRun": true])
+        linearDryRun = defaults.bool(forKey: "linearDryRun")
+        #endif
     }
 
     /// Reads `echoMode`; the first time, maps the old `echoCancellation` toggle onto it
@@ -120,9 +129,15 @@ final class AppSettings: ObservableObject {
         return mode
     }
 
-    /// Whisper language code, or nil for auto-detect.
+    /// Whisper language code. Never nil: detecting the language per chunk made Whisper write
+    /// English sentences on noise in Turkish meetings (2026-12-07).
     var whisperLanguage: String? {
-        transcriptionLanguage == "auto" ? nil : transcriptionLanguage
+        Self.lockedLanguage(transcriptionLanguage)
+    }
+
+    /// "tr" or "en"; the retired "auto" and anything unknown become Turkish, the UI's language.
+    nonisolated static func lockedLanguage(_ stored: String?) -> String {
+        stored == "en" ? "en" : "tr"
     }
 
     /// Application Support/Qullaq, created on first use.

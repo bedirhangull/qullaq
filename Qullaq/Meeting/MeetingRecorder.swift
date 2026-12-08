@@ -36,6 +36,9 @@ final class MeetingRecorder: ObservableObject {
     /// Per-context action in flight, keyed by issue identifier or suggestion id.
     @Published private(set) var busyActions = Set<String>()
     @Published var actionError: String?
+    /// Linear send state of tasks being sent or that failed, by `linearTaskKey`. Sent tasks are
+    /// stored on the task itself (`MeetingTask.isSentToLinear`).
+    @Published private(set) var linearTaskStates: [String: LinearTaskSendState] = [:]
 
     private unowned let environment: AppEnvironment
     private var autosaveTimer: Timer?
@@ -230,7 +233,8 @@ final class MeetingRecorder: ObservableObject {
 
     // MARK: - Stop
 
-    func stop() {
+    func stop(trigger: StopTrigger) {
+        logger.info("Stop requested: \(trigger.logMessage, privacy: .public) (phase: \(String(describing: self.phase), privacy: .public))")
         guard phase == .recording, let transcriber, let id = currentSessionID else { return }
         autosaveTimer?.invalidate()
         phase = .finishing("Kalan ses yazıya dökülüyor…")
@@ -263,7 +267,8 @@ final class MeetingRecorder: ObservableObject {
         }
     }
 
-    func cancel() {
+    func cancel(trigger: StopTrigger) {
+        logger.info("Cancel requested: \(trigger.logMessage, privacy: .public) (phase: \(String(describing: self.phase), privacy: .public))")
         autosaveTimer?.invalidate()
         transcriber?.cancel()
         transcriber = nil
@@ -279,6 +284,9 @@ final class MeetingRecorder: ObservableObject {
 
     /// App is quitting: keep whatever was transcribed so far.
     func emergencyStop() {
+        if currentSessionID != nil {
+            logger.info("Stop requested: \(StopTrigger.terminate.logMessage, privacy: .public)")
+        }
         autosaveTimer?.invalidate()
         if let id = currentSessionID, let transcriber {
             let segments = transcriber.segments
@@ -287,7 +295,7 @@ final class MeetingRecorder: ObservableObject {
                 $0.segments = segments
                 $0.endedAt = Date()
                 $0.status = segments.isEmpty ? .failed : .done
-                $0.errorMessage = "Kayıt, Qullaq kapatıldığı için yarıda kaldı."
+                $0.errorMessage = "Kayıt, qullaq kapatıldığı için yarıda kaldı."
             }
         }
     }
@@ -538,6 +546,105 @@ final class MeetingRecorder: ObservableObject {
             }
         }
     }
+    // MARK: - Linear task send (one explicit click)
+
+    nonisolated static func linearTaskKey(_ sessionID: UUID, _ title: String) -> String {
+        "linear-task:\(sessionID.uuidString):\(title)"
+    }
+
+    /// "Linear'a gönder" for the ticked tasks: comments on matched issues, new issues in `teamID`
+    /// for the rest. Already sent or in-flight tasks are skipped.
+    func sendTasksToLinear(sessionID: UUID, titles: Set<String>, teamID: String?) {
+        guard let session = environment.store.session(sessionID) else { return }
+        #if DEBUG
+        if TestRecording.blocksIntegrations(session) { return }
+        #endif
+        let tasks = LinearTaskSender.pending(session.analysis?.tasks ?? [], titles: titles).filter {
+            linearTaskStates[Self.linearTaskKey(sessionID, $0.title)] != .sending
+        }
+        guard !tasks.isEmpty else { return }
+        if LinearTaskSender.needsTeam(tasks), teamID == nil {
+            actionError = "Önce bir Linear takımı seç."
+            return
+        }
+        #if DEBUG
+        if environment.settings.linearDryRun {
+            dryRunTasksToLinear(session: session, tasks: tasks, teamID: teamID)
+            return
+        }
+        #endif
+        for task in tasks { linearTaskStates[Self.linearTaskKey(sessionID, task.title)] = .sending }
+        Task {
+            let client: LinearGraphQLClient
+            do {
+                client = try await environment.linear.authorizedClient()
+            } catch {
+                for task in tasks {
+                    linearTaskStates[Self.linearTaskKey(sessionID, task.title)] = .failed(error.localizedDescription)
+                }
+                return
+            }
+            let sender = LinearTaskSender(
+                client: client,
+                teamID: teamID,
+                viewerID: environment.linear.viewer?.id,
+                myNames: [environment.settings.myName]
+            )
+            var sent = 0
+            await sender.send(tasks, session: session) { _ in
+            } onSent: { title, outcome in
+                sent += 1
+                linearTaskStates[Self.linearTaskKey(sessionID, title)] = nil
+                environment.store.update(sessionID) { session in
+                    guard let index = session.analysis?.tasks?.firstIndex(where: { $0.title == title }) else { return }
+                    session.analysis?.tasks?[index].apply(outcome)
+                }
+            } onFailed: { title, error in
+                logger.error("Linear task send failed: \(error.localizedDescription, privacy: .public)")
+                linearTaskStates[Self.linearTaskKey(sessionID, title)] = .failed(error.localizedDescription)
+            }
+            logger.info("Linear: \(sent)/\(tasks.count) tasks sent")
+        }
+    }
+
+    #if DEBUG
+    /// The last "Linear kuru deneme" result, shown over the session detail until closed.
+    @Published var linearDryRun: LinearDryRunReport?
+    @Published private(set) var linearDryRunRunning = false
+
+    /// DEBUG "Linear kuru deneme": works out what would be written (read queries only) and shows
+    /// it. Nothing is sent and nothing is stored on the tasks.
+    private func dryRunTasksToLinear(session: MeetingSession, tasks: [MeetingTask], teamID: String?) {
+        guard !linearDryRunRunning else { return }
+        linearDryRunRunning = true
+        Task {
+            defer { linearDryRunRunning = false }
+            let client: LinearGraphQLClient
+            do {
+                client = try await environment.linear.authorizedClient()
+            } catch {
+                actionError = "Kuru deneme: \(error.localizedDescription)"
+                return
+            }
+            let sender = LinearTaskSender(
+                client: client,
+                teamID: teamID,
+                viewerID: environment.linear.viewer?.id,
+                myNames: [environment.settings.myName]
+            )
+            let teams = environment.linear.teams
+            let report = await sender.dryRun(tasks, session: session) { id in
+                teams.first { $0.id == id }.map { "\($0.name) (\($0.key))" } ?? id
+            }
+            logger.info("Linear dry run: \(report.items.count) task(s), nothing sent")
+            for line in report.logLines {
+                logger.info("\(line, privacy: .public)")
+            }
+            linearDryRun = report
+        }
+    }
+    #endif
+
     #if DEBUG
     /// DEBUG: qullaq://debug/record?mode=meeting|room&echo=on|off|auto starts a test recording
     /// (see TestRecording: it never reaches Claude, Linear or Notion); qullaq://debug/stop ends it.
@@ -583,7 +690,7 @@ enum RecorderError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .microphoneDenied:
-            return "Mikrofon izni yok. Sistem Ayarları › Gizlilik › Mikrofon'dan Qullaq'a izin ver."
+            return "Mikrofon izni yok. Sistem Ayarları › Gizlilik › Mikrofon'dan qullaq'a izin ver."
         }
     }
 }

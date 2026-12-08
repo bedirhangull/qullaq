@@ -245,10 +245,10 @@ final class OAuthLoopbackServer: @unchecked Sendable {
     }
 
     static func page(success: Bool) -> String {
-        let title = success ? "Qullaq bağlandı" : "Bağlantı tamamlanmadı"
+        let title = success ? "qullaq bağlandı" : "Bağlantı tamamlanmadı"
         let message = success
-            ? "Linear hesabın Qullaq'a bağlandı. Bu sekmeyi kapatabilirsin."
-            : "Linear izni verilmedi ya da bir hata oluştu. Qullaq'a dönüp tekrar deneyebilirsin."
+            ? "Linear hesabın qullaq'a bağlandı. Bu sekmeyi kapatabilirsin."
+            : "Linear izni verilmedi ya da bir hata oluştu. qullaq'a dönüp tekrar deneyebilirsin."
         return """
         <!doctype html>
         <html lang="tr"><head><meta charset="utf-8"><title>\(title)</title>

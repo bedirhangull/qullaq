@@ -131,7 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     )
                 } else if url.lastPathComponent == "stop" {
                     // qullaq://debug/stop: "Bitir" for scripts.
-                    AppEnvironment.shared.recorder.stop()
+                    AppEnvironment.shared.recorder.stop(trigger: .deepLink("qullaq://debug/stop"))
                 } else if url.lastPathComponent == "processing" {
                     // qullaq://debug/processing?step=1…3 (0 = back to idle): the processing screen.
                     let step = URLComponents(url: url, resolvingAgainstBaseURL: false)?

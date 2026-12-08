@@ -43,7 +43,7 @@ final class LinearCommentFormatterTests: XCTestCase {
 
     func testCommentContainsFilledSectionsOnly() {
         let body = LinearCommentFormatter.comment(for: context(), session: session())
-        XCTAssertTrue(body.hasPrefix("### Qullaq toplantı notu: Sprint planlama"))
+        XCTAssertTrue(body.hasPrefix("### qullaq toplantı notu: Sprint planlama"))
         XCTAssertTrue(body.contains("Davet maili cuma günü düzeltilecek."))
         XCTAssertTrue(body.contains("**Kararlar**\n- Şablon sadeleşecek"))
         XCTAssertFalse(body.contains("**Gereksinimler**"), "empty section must be left out")
@@ -65,7 +65,7 @@ final class LinearCommentFormatterTests: XCTestCase {
         let body = LinearCommentFormatter.issueDescription(for: suggestion, session: session())
         XCTAssertTrue(body.hasPrefix("Yeni müşteriler için 2 dakikalık video."))
         XCTAssertTrue(body.contains("Kaynak:"))
-        XCTAssertTrue(body.contains("Qullaq"))
+        XCTAssertTrue(body.contains("qullaq"))
     }
 
     func testMarkdownExportIncludesAnalysisAndTranscript() {

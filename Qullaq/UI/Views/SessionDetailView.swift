@@ -21,10 +21,27 @@ struct SessionDetailView: View {
     @State private var showRawTranscript = false
     @State private var confirmDelete = false
     @State private var copied = false
+    /// Tasks ticked for "Linear'a gönder" (by title). Nothing is ticked by default.
+    @State private var linearSelection = Set<String>()
+    /// Team for new issues; starts at the default team from settings.
+    @State private var linearTeamID: String?
 
     private var session: MeetingSession? { store.session(sessionID) }
 
     var body: some View {
+        #if DEBUG
+        if let report = recorder.linearDryRun, report.sessionID == sessionID {
+            LinearDryRunView(report: report) { recorder.linearDryRun = nil }
+        } else {
+            detail
+        }
+        #else
+        detail
+        #endif
+    }
+
+    @ViewBuilder
+    private var detail: some View {
         if let session {
             VStack(alignment: .leading, spacing: 0) {
                 header(session)
@@ -185,16 +202,115 @@ struct SessionDetailView: View {
                         if index > 0 {
                             Rectangle().fill(Q.hairline).frame(height: 1)
                         }
-                        MeetingTaskRow(task: task)
+                        MeetingTaskRow(
+                            task: task,
+                            linear: linearRowState(task),
+                            isSelected: linearSelection.contains(task.title),
+                            toggle: { toggleLinearSelection(task.title) },
+                            retry: { sendToLinear([task.title]) }
+                        )
                     }
                 }
                 .background(RoundedRectangle(cornerRadius: Q.radius, style: .continuous).fill(Q.surface))
+                linearSendBar(tasks)
+            }
+            .onAppear {
+                if linearTeamID == nil, let id = AppEnvironment.shared.settings.linearDefaultTeamID,
+                   linear.teams.isEmpty || linear.teams.contains(where: { $0.id == id }) {
+                    linearTeamID = id
+                }
             }
         }
 
         Text("\(analysis.generatedBy) · \(Fmt.dayTime.string(from: analysis.generatedAt))")
             .font(Q.Font.micro.monospacedDigit())
             .foregroundStyle(Q.textTertiary)
+    }
+
+    // MARK: - Linear task send
+
+    private func linearRowState(_ task: MeetingTask) -> MeetingTaskRow.LinearState {
+        if task.isSentToLinear { return .sent }
+        guard linear.isConnected else { return .hidden }
+        switch recorder.linearTaskStates[MeetingRecorder.linearTaskKey(sessionID, task.title)] {
+        case .sending: return .sending
+        case .failed(let message): return .failed(message)
+        case nil: return .selectable
+        }
+    }
+
+    private func toggleLinearSelection(_ title: String) {
+        if linearSelection.contains(title) { linearSelection.remove(title) } else { linearSelection.insert(title) }
+    }
+
+    private func sendToLinear(_ titles: Set<String>) {
+        recorder.sendTasksToLinear(sessionID: sessionID, titles: titles, teamID: linearTeamID)
+        linearSelection.subtract(titles)
+    }
+
+    @ViewBuilder
+    private func linearSendBar(_ tasks: [MeetingTask]) -> some View {
+        let unsent = tasks.filter { !$0.isSentToLinear }
+        if !linear.isConnected {
+            if !unsent.isEmpty {
+                HStack(spacing: 8) {
+                    Text("Görevleri Linear'a göndermek için")
+                        .font(Q.Font.caption)
+                        .foregroundStyle(Q.textTertiary)
+                    Spacer(minLength: 0)
+                    Button("Linear'ı bağla") { viewModel.show(.setup) }
+                        .buttonStyle(SecondaryButtonStyle(compact: true))
+                }
+            }
+        } else if !unsent.isEmpty {
+            let selected = LinearTaskSender.pending(tasks, titles: linearSelection)
+            let needsTeam = LinearTaskSender.needsTeam(selected)
+            let teamMissing = needsTeam && linearTeamID == nil
+            HStack(spacing: 8) {
+                teamMenu
+                if teamMissing {
+                    Text("Yeni görevler için önce takım seç")
+                        .font(Q.Font.caption)
+                        .foregroundStyle(Q.warning)
+                } else if selected.isEmpty {
+                    Text("Göndermek istediğin görevleri işaretle")
+                        .font(Q.Font.caption)
+                        .foregroundStyle(Q.textTertiary)
+                }
+                Spacer(minLength: 0)
+                Button {
+                    sendToLinear(Set(selected.map(\.title)))
+                } label: {
+                    Text(selected.isEmpty ? "Linear'a gönder" : "Linear'a gönder (\(selected.count))")
+                }
+                .buttonStyle(SecondaryButtonStyle(compact: true))
+                .disabled(selected.isEmpty || teamMissing)
+            }
+        }
+    }
+
+    private var teamMenu: some View {
+        Menu {
+            ForEach(linear.teams) { team in
+                Button {
+                    linearTeamID = team.id
+                } label: {
+                    if team.id == linearTeamID {
+                        Label(team.name, systemImage: "checkmark")
+                    } else {
+                        Text(team.name)
+                    }
+                }
+            }
+        } label: {
+            Text(linear.teams.first { $0.id == linearTeamID }.map { "Takım: \($0.key)" } ?? "Takım seç")
+                .font(Q.Font.caption)
+                .foregroundStyle(linearTeamID == nil ? Q.text : Q.textSecondary)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.visible)
+        .fixedSize()
+        .help("Eşleşmeyen görevler bu takımda yeni görev olarak açılır")
     }
 
     private func relevanceOrder(_ a: TaskContext, _ b: TaskContext) -> Bool {
@@ -600,11 +716,45 @@ private struct SuggestionCard: View {
 
 // MARK: - Task row
 
-/// One categorized task: category, title, owner / Linear issue, and its quote.
+/// One categorized task: category, title, owner / Linear issue, and its quote; with Linear
+/// connected also a checkbox for "Linear'a gönder" and the task's send state.
 private struct MeetingTaskRow: View {
+    enum LinearState: Equatable {
+        case hidden, selectable, sending, sent
+        case failed(String)
+    }
+
     let task: MeetingTask
+    var linear: LinearState = .hidden
+    var isSelected = false
+    var toggle: () -> Void = {}
+    var retry: () -> Void = {}
 
     var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            if linear == .selectable || isFailed {
+                Button(action: toggle) {
+                    Image(systemName: isSelected ? "checkmark.square.fill" : "square")
+                        .font(Q.Font.body)
+                        .foregroundStyle(isSelected ? Q.accent : Q.textTertiary)
+                }
+                .buttonStyle(.plain)
+                .help(isSelected ? "Linear'a gönderilmeyecek" : "Linear'a gönderilecek")
+                .accessibilityLabel(isSelected ? "Seçili" : "Seçili değil")
+            }
+            content
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .animation(Q.enter, value: linear)
+    }
+
+    private var isFailed: Bool {
+        if case .failed = linear { return true }
+        return false
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Chip(text: task.category.label)
@@ -614,6 +764,7 @@ private struct MeetingTaskRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
                 Spacer(minLength: 0)
+                linearStatus
             }
             let meta = [task.owner, task.linearIssueIdentifier].compactMap { $0 }
             if !meta.isEmpty || task.notionPageURL != nil {
@@ -637,8 +788,55 @@ private struct MeetingTaskRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
             }
+            if case .failed(let message) = linear {
+                Text("Linear: \(message)")
+                    .font(Q.Font.caption)
+                    .foregroundStyle(Q.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
+    }
+
+    @ViewBuilder
+    private var linearStatus: some View {
+        switch linear {
+        case .sending:
+            HStack(spacing: 5) {
+                Spinner(size: 10)
+                Text("Gönderiliyor…")
+            }
+            .font(Q.Font.caption)
+            .foregroundStyle(Q.textSecondary)
+            .transition(.opacity)
+        case .sent:
+            Button {
+                if let link = task.linearSentURL, let url = URL(string: link) { NSWorkspace.shared.open(url) }
+            } label: {
+                Label(sentLabel, systemImage: "checkmark")
+                    .font(Q.Font.caption.monospacedDigit())
+            }
+            .buttonStyle(PlainTextButtonStyle(tint: Q.success))
+            .help("Linear'da aç")
+            .transition(.opacity)
+        case .failed:
+            HStack(spacing: 6) {
+                Text("Hata")
+                    .font(Q.Font.caption)
+                    .foregroundStyle(Q.warning)
+                Button("Tekrar dene", action: retry)
+                    .buttonStyle(SecondaryButtonStyle(compact: true))
+            }
+            .transition(.opacity)
+        case .hidden, .selectable:
+            EmptyView()
+        }
+    }
+
+    /// "Gönderildi · ENG-12" for a new issue, "Yorum · HRP-684" for a comment.
+    private var sentLabel: String {
+        if let identifier = task.linearCreatedIssueIdentifier { return "Gönderildi · \(identifier)" }
+        if let identifier = task.linearIssueIdentifier { return "Yorum · \(identifier)" }
+        return "Gönderildi"
     }
 }

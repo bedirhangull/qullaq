@@ -62,6 +62,27 @@ struct QPrimaryButtonStyle: ButtonStyle {
     }
 }
 
+/// The primary button's size in solid red: an action that asks to be confirmed ("Emin misin? Bitir").
+struct QConfirmButtonStyle: ButtonStyle {
+    var height: CGFloat = QTokens.Size.buttonHeight
+    var horizontalPadding: CGFloat = QTokens.Size.buttonPaddingPrimary
+
+    func makeBody(configuration: Configuration) -> some View {
+        QPressable(isPressed: configuration.isPressed, pressedScale: QTokens.Motion.pressScale) { hovering, pressed in
+            HStack(spacing: QTokens.Size.buttonIconGap) { configuration.label }
+                .qText(QTokens.Typography.bodyStrong)
+                .foregroundStyle(QTokens.Text.primary)
+                .padding(.horizontal, horizontalPadding)
+                .frame(height: height)
+                .background(
+                    RoundedRectangle(cornerRadius: QTokens.Radius.m, style: .continuous)
+                        .fill(hovering ? QTokens.Fill.confirmButtonHover : QTokens.Fill.confirmButton)
+                )
+                .brightness(pressed ? QTokens.Motion.pressBrightness : 0)
+        }
+    }
+}
+
 /// Secondary: a soft white surface with a hairline and a top highlight.
 struct QSecondaryButtonStyle: ButtonStyle {
     var height: CGFloat = QTokens.Size.buttonHeight

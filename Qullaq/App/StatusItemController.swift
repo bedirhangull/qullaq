@@ -23,8 +23,8 @@ final class StatusItemController {
         if let button = item.button {
             button.image = Self.logoImage()
             button.imagePosition = .imageOnly
-            button.toolTip = "Qullaq"
-            button.setAccessibilityLabel("Qullaq")
+            button.toolTip = "qullaq"
+            button.setAccessibilityLabel("qullaq")
             button.target = self
             button.action = #selector(clicked)
         }

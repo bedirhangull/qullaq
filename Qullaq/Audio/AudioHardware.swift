@@ -110,8 +110,12 @@ enum AudioHW {
     }
 }
 
-/// Normalized 0...1 level for meters: maps -50 dBFS...0 dBFS RMS onto 0...1.
+/// Levels. Captures report raw RMS (0...1 full scale); meters map -50 dBFS...0 dBFS onto 0...1,
+/// so anything quieter than -50 dBFS (a quiet room on a MacBook mic) shows as 0.
 enum AudioLevel {
+    /// The floor `dBFS` reports for digital silence.
+    static let silenceDB: Float = -160
+
     static func rms(_ samples: [Float]) -> Float {
         guard !samples.isEmpty else { return 0 }
         var sum: Float = 0
@@ -119,10 +123,66 @@ enum AudioLevel {
         return (sum / Float(samples.count)).squareRoot()
     }
 
-    static func normalized(_ samples: [Float]) -> Float {
-        let value = rms(samples)
+    static func rms(_ pointer: UnsafePointer<Float>, count: Int) -> Float {
+        guard count > 0 else { return 0 }
+        var sum: Float = 0
+        for index in 0..<count { sum += pointer[index] * pointer[index] }
+        return (sum / Float(count)).squareRoot()
+    }
+
+    static func dBFS(_ value: Float) -> Float {
+        guard value > 0 else { return silenceDB }
+        return max(silenceDB, 20 * log10(value))
+    }
+
+    static func normalized(rms value: Float) -> Float {
         guard value > 0 else { return 0 }
-        let db = 20 * log10(value)
-        return max(0, min(1, (db + 50) / 50))
+        return max(0, min(1, (dBFS(value) + 50) / 50))
+    }
+
+    static func normalized(_ samples: [Float]) -> Float {
+        normalized(rms: rms(samples))
+    }
+}
+
+/// The microphone's first seconds, before any meter scaling: RMS spread, sample peak and how
+/// many buffers were pure digital silence (zeros mean no audio at all, e.g. no permission).
+struct LevelProbe {
+    let duration: TimeInterval
+    private(set) var seconds: TimeInterval = 0
+    private(set) var buffers = 0
+    private(set) var zeroBuffers = 0
+    private(set) var minRMS: Float = .greatestFiniteMagnitude
+    private(set) var maxRMS: Float = 0
+    private var sumSquares: Double = 0
+    private var frames = 0
+    private(set) var peak: Float = 0
+    private(set) var isDone = false
+
+    init(duration: TimeInterval = 2) {
+        self.duration = duration
+    }
+
+    /// Adds one buffer; returns the summary once `duration` is reached (only once).
+    mutating func add(rms: Float, peak bufferPeak: Float, frames count: Int, sampleRate: Double) -> String? {
+        guard !isDone, count > 0, sampleRate > 0 else { return nil }
+        buffers += 1
+        if bufferPeak == 0 { zeroBuffers += 1 }
+        minRMS = min(minRMS, rms)
+        maxRMS = max(maxRMS, rms)
+        sumSquares += Double(rms * rms) * Double(count)
+        frames += count
+        peak = max(peak, bufferPeak)
+        seconds += Double(count) / sampleRate
+        guard seconds >= duration else { return nil }
+        isDone = true
+        return summary
+    }
+
+    var summary: String {
+        let mean = frames > 0 ? Float((sumSquares / Double(frames)).squareRoot()) : 0
+        func db(_ value: Float) -> String { String(format: "%.1f", AudioLevel.dBFS(value)) }
+        return "RMS min \(db(minRMS == .greatestFiniteMagnitude ? 0 : minRMS)) / mean \(db(mean)) / max \(db(maxRMS)) dBFS, "
+            + "peak \(db(peak)) dBFS, \(buffers) buffers, \(zeroBuffers) all-zero, \(String(format: "%.2f", seconds)) s"
     }
 }

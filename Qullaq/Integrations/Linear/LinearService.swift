@@ -194,6 +194,12 @@ final class LinearService: ObservableObject {
 
     // MARK: - Private
 
+    /// An authorized client for the task sender (team directory, issue lookup, create, comment).
+    /// Refreshes an expired OAuth token first.
+    func authorizedClient() async throws -> LinearGraphQLClient {
+        LinearGraphQLClient(authorization: try await authorizationHeader())
+    }
+
     private func verify() async {
         do {
             let (viewer, teams) = try await fetchViewer(authorization: try await authorizationHeader())

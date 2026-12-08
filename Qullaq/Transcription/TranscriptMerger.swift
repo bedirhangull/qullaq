@@ -48,7 +48,7 @@ enum TranscriptMerger {
         let others = segments.filter { $0.source == .them }.sorted { $0.start < $1.start }
         guard !others.isEmpty else { return segments }
         let otherTokens = others.map { tokens($0.text) }
-        // Segments are short (≤ 28 s) so a segment can't reach back further than this.
+        // Segments are short (≤ 8 s live, see ChunkTiming) so a segment can't reach back further than this.
         let longest = others.map { $0.end - $0.start }.max() ?? 0
 
         return segments.filter { segment in

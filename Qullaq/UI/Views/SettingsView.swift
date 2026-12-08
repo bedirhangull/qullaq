@@ -38,6 +38,9 @@ struct SettingsView: View {
                 calendarSection
                 whisperSection
                 generalSection
+                #if DEBUG
+                advancedSection
+                #endif
                 footer
             }
             .padding(.bottom, 10)
@@ -413,9 +416,8 @@ struct SettingsView: View {
                 .onChange(of: settings.whisperModel) { _, _ in whisper.refreshInstalledState() }
             }
 
-            SettingsRow(title: "Dil") {
+            SettingsRow(title: "Dil", hint: "Tamamen İngilizce toplantılarda English seçin.") {
                 Picker("Dil", selection: $settings.transcriptionLanguage) {
-                    Text("Otomatik").tag("auto")
                     Text("Türkçe").tag("tr")
                     Text("English").tag("en")
                 }
@@ -444,7 +446,7 @@ struct SettingsView: View {
             ToggleRow(title: "Açılışta modeli yükle", isOn: $settings.preloadWhisperOnLaunch)
             SettingsRow(
                 title: "Yankı engelleme",
-                hint: "Açık yalnızca Ortam modunda çalışır; Toplantı modunda kullanılamaz (sistem sesini susturur). Toplantıda karşı tarafın tekrarlarını Qullaq kendisi ayıklar."
+                hint: "Açık yalnızca Ortam modunda çalışır; Toplantı modunda kullanılamaz (sistem sesini susturur). Toplantıda karşı tarafın tekrarlarını qullaq kendisi ayıklar."
             ) {
                 Picker("Yankı engelleme", selection: $settings.echoMode) {
                     ForEach(EchoCancellationMode.allCases) { mode in
@@ -546,13 +548,27 @@ struct SettingsView: View {
         }
     }
 
+    #if DEBUG
+    // MARK: Advanced (DEBUG builds only)
+
+    private var advancedSection: some View {
+        SettingsSection(title: "Gelişmiş", status: "DEBUG", tone: .idle) {
+            ToggleRow(
+                title: "Linear kuru deneme",
+                hint: "Açıkken “Linear'a gönder” hiçbir şey yazmaz: gönderilecek içeriği gösterir ve log'a yazar.",
+                isOn: $settings.linearDryRun
+            )
+        }
+    }
+    #endif
+
     private var footer: some View {
         HStack {
-            Text("Qullaq v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")")
+            Text("qullaq v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")")
                 .font(Q.Font.caption)
                 .foregroundStyle(Q.textTertiary)
             Spacer()
-            Button("Qullaq'tan çık") { NSApplication.shared.terminate(nil) }
+            Button("qullaq'tan çık") { NSApplication.shared.terminate(nil) }
                 .buttonStyle(PlainTextButtonStyle(tint: Q.danger))
         }
         .padding(.horizontal, 4)

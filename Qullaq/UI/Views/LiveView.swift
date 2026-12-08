@@ -7,7 +7,10 @@
 //  from the bottom under a fade, and a bottom bar with echo cancellation, İptal and Bitir.
 //
 
+import OSLog
 import SwiftUI
+
+private let logger = Logger(subsystem: "com.qullaq.app", category: "Recorder")
 
 struct LiveView: View {
     @ObservedObject var viewModel: NotchViewModel
@@ -68,7 +71,7 @@ struct LiveView: View {
                 }
             }
             .transition(.opacity.animation(QTokens.Motion.fade))
-            Button("Vazgeç") { recorder.cancel() }
+            Button("Vazgeç") { recorder.cancel(trigger: .currentEvent(control: "Vazgeç")) }
                 .buttonStyle(.qSecondarySmall)
                 .padding(.top, QTokens.Space.xs)
             Spacer()
@@ -110,27 +113,17 @@ struct LiveView: View {
 
 // MARK: - Recording
 
-/// Smoothed level histories for the two waveform lanes, sampled at 16 Hz.
-@MainActor
-private final class LiveLevels: ObservableObject {
-    let me = QLevelHistory(count: QTokens.Size.liveWaveBars)
-    let them = QLevelHistory(count: QTokens.Size.liveWaveBars)
-
-    func sample(_ levels: [TranscriptSource: Float]) {
-        me.push(levels[.me] ?? 0)
-        them.push(levels[.them] ?? 0)
-    }
-}
-
 private struct RecordingBody: View {
     @ObservedObject var transcriber: LiveTranscriber
     let session: MeetingSession?
     let names: SpeakerNames
 
     @ObservedObject private var recorder = AppEnvironment.shared.recorder
-    @StateObject private var levels = LiveLevels()
+    @StateObject private var wave = LiveWaveModel()
     @State private var confirmCancel = false
-    private let tick = Timer.publish(every: 1.0 / 16, on: .main, in: .common).autoconnect()
+    @State private var finish = FinishConfirmation()
+    @StateObject private var typewriter = TypewriterState()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isRoom: Bool { session?.mode == .room }
 
@@ -145,7 +138,6 @@ private struct RecordingBody: View {
                 .padding(.top, QTokens.Space.ml)
             bottomBar
         }
-        .onReceive(tick) { _ in levels.sample(transcriber.levels) }
     }
 
     // MARK: Header
@@ -182,7 +174,7 @@ private struct RecordingBody: View {
     // MARK: Waveform
 
     private var waveCard: some View {
-        QDualWaveform(me: levels.me, them: levels.them)
+        QLiveWave(model: wave, levels: { [transcriber] in transcriber.levels })
             .frame(maxWidth: .infinity)
             .frame(height: QTokens.Size.liveWaveCard)
             .background(QCardBackground())
@@ -235,7 +227,8 @@ private struct RecordingBody: View {
                         LiveTranscriptLine(
                             segment: segment,
                             name: names.name(for: segment.source),
-                            writing: segment.id == transcriber.visibleSegments.last?.id && transcriber.pendingChunks > 0
+                            writing: segment.id == transcriber.visibleSegments.last?.id && transcriber.pendingChunks > 0,
+                            visibleCharacters: typewriter.visible[segment.id]
                         )
                         .id(segment.id)
                     }
@@ -255,6 +248,12 @@ private struct RecordingBody: View {
                     withAnimation(QTokens.Motion.line) { proxy.scrollTo(last.id, anchor: .bottom) }
                 }
             }
+            // Lines already on screen when the view appears (the panel reopening) show in full;
+            // new ones are typed. Reduce Motion: no typing.
+            .onAppear { typewriter.start(with: transcriber.visibleSegments) }
+            .onChange(of: transcriber.visibleSegments) { _, segments in
+                typewriter.update(segments, animate: !reduceMotion)
+            }
         }
         .frame(maxHeight: .infinity)
     }
@@ -271,31 +270,66 @@ private struct RecordingBody: View {
                 Text("Kayıt silinsin mi?")
                     .qText(QTokens.Typography.caption)
                     .foregroundStyle(QTokens.Text.muted)
-                Button("Sil") { recorder.cancel() }
+                Button("Sil") { recorder.cancel(trigger: .currentEvent(control: "Sil")) }
                     .buttonStyle(.qDanger)
                     .focusable(false)
                 Button("Vazgeç") { confirmCancel = false }
                     .buttonStyle(.qTertiary)
                     .focusable(false)
             } else {
-                Button("İptal") { confirmCancel = true }
-                    .buttonStyle(.qTertiary)
-                    .focusable(false)
-                Button {
-                    recorder.stop()
-                } label: {
-                    QIcon.stop.image(size: QTokens.Size.icon)
-                    Text("Bitir")
+                Button("İptal") {
+                    finish.reset()
+                    confirmCancel = true
                 }
-                // No Return shortcut: the panel can be key while the user types elsewhere, and a
-                // stray Return must not end the recording.
-                .buttonStyle(QPrimaryButtonStyle(horizontalPadding: QTokens.Size.buttonPaddingWide))
+                .buttonStyle(.qTertiary)
                 .focusable(false)
+                finishButton
             }
         }
         .frame(height: QTokens.Size.liveBottomBar)
         .overlay(alignment: .top) { QRowSeparator() }
         .animation(QTokens.Motion.fade, value: confirmCancel)
+        .animation(QTokens.Motion.fade, value: finish.armedAt)
+        // Back to "Bitir" when the confirmation window passes without a second click.
+        .task(id: finish.armedAt) {
+            guard finish.armedAt != nil else { return }
+            try? await Task.sleep(for: .seconds(finish.window))
+            if finish.expire(at: Date()) { logger.info("Finish confirmation expired") }
+        }
+    }
+
+    /// "Bitir" asks once ("Emin misin? Bitir"); only a second click within the window ends the
+    /// recording, and a key press never does. No Return shortcut either: the panel can be key
+    /// while the user types elsewhere.
+    @ViewBuilder
+    private var finishButton: some View {
+        if finish.isArmed(at: Date()) {
+            Button(action: tapFinish) {
+                QIcon.stop.image(size: QTokens.Size.icon)
+                Text("Emin misin? Bitir")
+            }
+            .buttonStyle(QConfirmButtonStyle(horizontalPadding: QTokens.Size.buttonPaddingWide))
+            .focusable(false)
+        } else {
+            Button(action: tapFinish) {
+                QIcon.stop.image(size: QTokens.Size.icon)
+                Text("Bitir")
+            }
+            .buttonStyle(QPrimaryButtonStyle(horizontalPadding: QTokens.Size.buttonPaddingWide))
+            .focusable(false)
+        }
+    }
+
+    private func tapFinish() {
+        let trigger = StopTrigger.currentEvent(control: "Bitir")
+        switch finish.tap(at: Date(), kind: trigger.kind) {
+        case .arm:
+            logger.info("Finish armed: \(trigger.logMessage, privacy: .public)")
+        case .finish:
+            recorder.stop(trigger: trigger)
+        case .ignore:
+            logger.info("Finish ignored: \(trigger.logMessage, privacy: .public)")
+        }
     }
 
     /// What the microphone actually uses: always "Kapalı" in a meeting (see
@@ -306,11 +340,15 @@ private struct RecordingBody: View {
 }
 
 /// One transcript line: speaker and time in an 84 pt column, the text beside it. New lines rise
-/// 6 pt out of a 4 pt blur; the line still being written ends in a caret.
+/// 6 pt out of a 4 pt blur and are typed out (`visibleCharacters`); the hidden rest is laid out
+/// transparent, so the line takes its full height at once and the list keeps growing from the
+/// bottom without jumps. The line still being written ends in a caret once it is fully typed.
 private struct LiveTranscriptLine: View {
     let segment: TranscriptSegment
     let name: String
     let writing: Bool
+    /// Characters typed so far; nil shows the whole text.
+    var visibleCharacters: Int? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
@@ -328,12 +366,13 @@ private struct LiveTranscriptLine: View {
             }
             .frame(width: QTokens.Size.transcriptNameColumn, alignment: .leading)
             HStack(alignment: .lastTextBaseline, spacing: QTokens.Space.xs) {
-                Text(segment.text)
+                typedText
                     .qText(QTokens.Typography.transcript)
                     .foregroundStyle(QTokens.Text.transcript)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
-                if writing { QCaret() }
+                    .accessibilityLabel(segment.text)
+                if writing, visibleCharacters == nil { QCaret() }
             }
         }
         .padding(.vertical, QTokens.Space.m)
@@ -343,6 +382,12 @@ private struct LiveTranscriptLine: View {
         .onAppear {
             withAnimation(reduceMotion ? QTokens.Motion.reduced : QTokens.Motion.line) { shown = true }
         }
+    }
+
+    private var typedText: Text {
+        guard let count = visibleCharacters, count < segment.text.count else { return Text(segment.text) }
+        let split = segment.text.index(segment.text.startIndex, offsetBy: max(0, count))
+        return Text(segment.text[..<split]) + Text(segment.text[split...]).foregroundColor(.clear)
     }
 }
 

@@ -26,19 +26,19 @@ targets:
     info:
       path: Qullaq/Resources/Info.plist
       properties:
-        CFBundleName: Qullaq
-        CFBundleDisplayName: Qullaq
+        CFBundleName: qullaq
+        CFBundleDisplayName: qullaq
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleIconName: AppIcon
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.productivity
-        NSHumanReadableCopyright: "Qullaq"
-        NSMicrophoneUsageDescription: "Qullaq toplantıda senin sesini yazıya dökmek için mikrofonu dinler. Ses Mac'inden çıkmaz; Whisper yerelde çalışır."
-        NSAudioCaptureUsageDescription: "Qullaq toplantıdaki diğer kişileri duyabilmek için sistem sesini dinler. Ses Mac'inden çıkmaz; Whisper yerelde çalışır."
-        NSCalendarsFullAccessUsageDescription: "Qullaq toplantılarını takviminden tanır: başlık, saat ve katılımcılar."
-        NSCalendarsUsageDescription: "Qullaq toplantılarını takviminden tanır: başlık, saat ve katılımcılar."
+        NSHumanReadableCopyright: "qullaq"
+        NSMicrophoneUsageDescription: "qullaq toplantıda senin sesini yazıya dökmek için mikrofonu dinler. Ses Mac'inden çıkmaz; Whisper yerelde çalışır."
+        NSAudioCaptureUsageDescription: "qullaq toplantıdaki diğer kişileri duyabilmek için sistem sesini dinler. Ses Mac'inden çıkmaz; Whisper yerelde çalışır."
+        NSCalendarsFullAccessUsageDescription: "qullaq toplantılarını takviminden tanır: başlık, saat ve katılımcılar."
+        NSCalendarsUsageDescription: "qullaq toplantılarını takviminden tanır: başlık, saat ve katılımcılar."
         CFBundleURLTypes:
           - CFBundleURLName: com.qullaq.app
             CFBundleURLSchemes: [qullaq]

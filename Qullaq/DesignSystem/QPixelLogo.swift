@@ -56,7 +56,7 @@ enum QLogoGrid {
             return true
         }
         image.isTemplate = false
-        image.accessibilityDescription = "Qullaq"
+        image.accessibilityDescription = "qullaq"
         return image
     }
 }
@@ -78,6 +78,6 @@ struct QPixelLogo: View {
         }
         .frame(width: side, height: side)
         .accessibilityElement()
-        .accessibilityLabel("Qullaq")
+        .accessibilityLabel("qullaq")
     }
 }

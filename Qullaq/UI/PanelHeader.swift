@@ -54,7 +54,7 @@ struct PanelHeader: View {
                     .buttonStyle(.plain)
                     .help(recorder.isRecording ? "Canlı transkripte dön" : "İşlemeye dön")
             } else {
-                title(viewModel.content == .history ? "Geçmiş" : "Qullaq")
+                title(viewModel.content == .history ? "Geçmiş" : "qullaq")
             }
         }
     }
