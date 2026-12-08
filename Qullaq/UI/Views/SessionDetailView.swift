@@ -29,6 +29,19 @@ struct SessionDetailView: View {
     private var session: MeetingSession? { store.session(sessionID) }
 
     var body: some View {
+        #if DEBUG
+        if let report = recorder.linearDryRun, report.sessionID == sessionID {
+            LinearDryRunView(report: report) { recorder.linearDryRun = nil }
+        } else {
+            detail
+        }
+        #else
+        detail
+        #endif
+    }
+
+    @ViewBuilder
+    private var detail: some View {
         if let session {
             VStack(alignment: .leading, spacing: 0) {
                 header(session)
@@ -265,6 +278,12 @@ struct SessionDetailView: View {
                         .foregroundStyle(Q.textTertiary)
                 }
                 Spacer(minLength: 0)
+                #if DEBUG
+                if AppEnvironment.shared.settings.linearDryRun {
+                    Chip(text: "Kuru deneme")
+                        .help("Ayarlar → Gelişmiş: Linear'a hiçbir şey yazılmaz, yalnızca gönderilecek içerik gösterilir")
+                }
+                #endif
                 Button {
                     sendToLinear(Set(selected.map(\.title)))
                 } label: {

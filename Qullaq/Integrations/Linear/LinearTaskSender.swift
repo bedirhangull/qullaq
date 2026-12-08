@@ -32,6 +32,49 @@ struct LinearTaskSender {
         tasks.contains { $0.linearIssueIdentifier?.isEmpty ?? true }
     }
 
+    /// What sending one task does, worked out with read queries only (issue lookup, team
+    /// directory). `send` performs it; the DEBUG dry run only shows it.
+    enum Action {
+        case comment(issueIdentifier: String, issueID: String, body: String)
+        case issue(teamID: String, title: String, description: String, assignee: LinearTaskMatching.AssigneeMatch, label: LinearTaskMatching.LabelMatch)
+    }
+
+    /// Team directory, loaded once per send and only when a task becomes a new issue.
+    final class DirectoryCache {
+        private(set) var loaded = false
+        private(set) var directory: LinearTeamDirectory?
+        func get(_ load: () async throws -> LinearTeamDirectory) async -> LinearTeamDirectory? {
+            if !loaded {
+                loaded = true
+                // Assignee and label are extras: without the directory the issue is still
+                // created, just unassigned and unlabelled.
+                directory = try? await load()
+            }
+            return directory
+        }
+    }
+
+    /// The action for one task. Never writes.
+    func action(for task: MeetingTask, session: MeetingSession, directory: DirectoryCache) async throws -> Action {
+        if let identifier = task.linearIssueIdentifier, !identifier.isEmpty {
+            let issueID = try await issueID(for: identifier, session: session)
+            return .comment(issueIdentifier: identifier, issueID: issueID, body: LinearCommentFormatter.taskComment(for: task, session: session))
+        }
+        guard let teamID else { throw LinearError.graphQL("Önce bir Linear takımı seç.") }
+        let directory = await directory.get { try await client.teamDirectory(teamId: teamID) }
+        let assignee: LinearTaskMatching.AssigneeMatch = directory.map {
+            LinearTaskMatching.assignee(owner: task.owner, members: $0.members, viewerID: viewerID, myNames: myNames)
+        } ?? .noDirectory
+        let label: LinearTaskMatching.LabelMatch = directory.map { LinearTaskMatching.label(for: task.category, labels: $0.labels) } ?? .noDirectory
+        return .issue(
+            teamID: teamID,
+            title: task.title,
+            description: LinearCommentFormatter.taskIssueDescription(for: task, session: session),
+            assignee: assignee,
+            label: label
+        )
+    }
+
     /// Sends each task in order. `onSent`/`onFailed` run per task, so one failure doesn't stop
     /// the rest and every success is stored right away.
     @MainActor
@@ -42,34 +85,21 @@ struct LinearTaskSender {
         onSent: (String, Outcome) -> Void,
         onFailed: (String, Error) -> Void
     ) async {
-        var directory: LinearTeamDirectory?
-        var directoryLoaded = false
+        let directory = DirectoryCache()
         for task in tasks where !task.isSentToLinear {
             onStart(task.title)
             do {
-                if let identifier = task.linearIssueIdentifier, !identifier.isEmpty {
-                    let issueID = try await issueID(for: identifier, session: session)
-                    let body = LinearCommentFormatter.taskComment(for: task, session: session)
+                switch try await action(for: task, session: session, directory: directory) {
+                case let .comment(_, issueID, body):
                     let comment = try await client.createComment(issueId: issueID, body: body)
                     onSent(task.title, .comment(issueID: issueID, comment))
-                } else {
-                    guard let teamID else { throw LinearError.graphQL("Önce bir Linear takımı seç.") }
-                    if !directoryLoaded {
-                        directoryLoaded = true
-                        // Assignee and label are extras: without the directory the issue is
-                        // still created, just unassigned and unlabelled.
-                        directory = try? await client.teamDirectory(teamId: teamID)
-                    }
-                    let assignee = directory.flatMap {
-                        LinearTaskMatching.assigneeID(owner: task.owner, members: $0.members, viewerID: viewerID, myNames: myNames)
-                    }
-                    let label = directory.flatMap { LinearTaskMatching.labelID(for: task.category, labels: $0.labels) }
+                case let .issue(teamID, title, description, assignee, label):
                     let issue = try await client.createIssue(
                         teamId: teamID,
-                        title: task.title,
-                        description: LinearCommentFormatter.taskIssueDescription(for: task, session: session),
-                        assigneeId: assignee,
-                        labelIds: label.map { [$0] } ?? []
+                        title: title,
+                        description: description,
+                        assigneeId: assignee.id,
+                        labelIds: label.id.map { [$0] } ?? []
                     )
                     onSent(task.title, .issue(issue))
                 }

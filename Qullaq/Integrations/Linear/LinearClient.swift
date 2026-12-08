@@ -38,6 +38,10 @@ struct LinearGraphQLClient: Sendable {
     let authorization: String
     /// Injected in tests (URLProtocol stub): tests never reach api.linear.app.
     var session: URLSession = .shared
+    #if DEBUG
+    /// DEBUG "Linear kuru deneme": a mutation throws here, before any request is made.
+    var readOnly = false
+    #endif
 
     private struct Envelope<T: Decodable>: Decodable {
         var data: T?
@@ -54,6 +58,11 @@ struct LinearGraphQLClient: Sendable {
     }
 
     func request<T: Decodable>(_ query: String, variables: [String: Any] = [:], as type: T.Type) async throws -> T {
+        #if DEBUG
+        if readOnly, query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().hasPrefix("mutation") {
+            throw LinearError.graphQL("Kuru deneme: yazma isteği engellendi.")
+        }
+        #endif
         var request = URLRequest(url: Self.endpoint, timeoutInterval: 30)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")

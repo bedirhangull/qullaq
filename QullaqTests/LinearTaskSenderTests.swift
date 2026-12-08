@@ -119,6 +119,69 @@ final class LinearTaskSenderTests: XCTestCase {
         XCTAssertNotNil(result.sent["Eşleşen"])
     }
 
+    // MARK: DEBUG dry run ("Linear kuru deneme")
+
+    func testDryRunSendsNoMutationAndShowsWhatWouldBeWritten() async throws {
+        LinearStub.install(reply)
+        let context = TaskContext(issueId: "uuid-684", issueIdentifier: "HRP-684", issueTitle: "", issueURL: nil, relevance: .high,
+                                  summary: "", decisions: [], requirements: [], openQuestions: [], actionItems: [], quotes: [])
+        let tasks = [
+            task("Ödeme ekranı çöküyor", category: .bug, owner: "Sara Yılmaz"),
+            task("Notları paylaş", category: .followUp, owner: "Mehmet"),
+            task("Ödeme hatası", matched: "HRP-684"),
+            task("Rapor", matched: "HRP-9"),
+        ]
+        let sender = LinearTaskSender(client: LinearStub.client(), teamID: "team-1", viewerID: "u-me", myNames: ["Yiğit"])
+        let report = await sender.dryRun(tasks, session: session(tasks, contexts: [context])) { _ in "Mühendislik (ENG)" }
+
+        XCTAssertFalse(LinearStub.requests.contains { $0.query.lowercased().contains("mutation") }, "a dry run must not send a single mutation")
+        XCTAssertFalse(LinearStub.requests.contains { $0.query.contains("issueCreate") || $0.query.contains("commentCreate") })
+        XCTAssertEqual(LinearStub.requests.filter { $0.query.contains("QullaqTeamDirectory") }.count, 1)
+        XCTAssertEqual(report.items.map(\.taskTitle), tasks.map(\.title))
+        XCTAssertTrue(report.items.allSatisfy { $0.error == nil })
+
+        let new = report.items[0]
+        XCTAssertEqual(new.kind, .issue(teamName: "Mühendislik (ENG)"))
+        XCTAssertEqual(new.title, "Ödeme ekranı çöküyor")
+        XCTAssertEqual(new.assignee?.id, "u-sara")
+        XCTAssertEqual(new.label?.id, "l-bug")
+        XCTAssertEqual(new.body, LinearCommentFormatter.taskIssueDescription(for: tasks[0], session: session(tasks, contexts: [context])))
+
+        let unmatched = report.items[1]
+        XCTAssertEqual(unmatched.assignee, .noMember(owner: "Mehmet"))
+        guard case .notFound? = unmatched.label else { return XCTFail("label should be missing") }
+
+        XCTAssertEqual(report.items[2].kind, .comment(issueIdentifier: "HRP-684", issueID: "uuid-684"))
+        XCTAssertEqual(report.items[3].kind, .comment(issueIdentifier: "HRP-9", issueID: "id-HRP-9"), "looked up with a read query")
+        XCTAssertTrue(report.items[2].body?.contains("Bunu bu hafta çözelim") ?? false)
+        XCTAssertEqual(report.logLines.count, 4)
+        XCTAssertTrue(report.logLines[0].contains("assignee: Sara Yılmaz"))
+    }
+
+    func testReadOnlyClientRefusesMutationsBeforeTheNetwork() async {
+        LinearStub.install(reply)
+        var client = LinearStub.client()
+        client.readOnly = true
+        do {
+            _ = try await client.createComment(issueId: "x", body: "y")
+            XCTFail("should throw")
+        } catch {}
+        do {
+            _ = try await client.createIssue(teamId: "t", title: "a", description: "b", assigneeId: nil, labelIds: [])
+            XCTFail("should throw")
+        } catch {}
+        XCTAssertTrue(LinearStub.requests.isEmpty)
+    }
+
+    func testAssigneeReasons() {
+        let members = [LinearMember(id: "u-1", name: "Ali Kaya", displayName: "ali", email: "ali@x.com", active: true),
+                       LinearMember(id: "u-2", name: "Ali Kaya", displayName: "ali2", email: "ali2@x.com", active: true)]
+        XCTAssertEqual(LinearTaskMatching.assignee(owner: nil, members: members, viewerID: nil, myNames: []), .noOwner)
+        XCTAssertEqual(LinearTaskMatching.assignee(owner: "Ben", members: members, viewerID: "u-9", myNames: []), .meNotInTeam(owner: "Ben"))
+        XCTAssertEqual(LinearTaskMatching.assignee(owner: "Ali Kaya", members: members, viewerID: nil, myNames: []), .ambiguous(owner: "Ali Kaya", count: 2))
+        XCTAssertEqual(LinearTaskMatching.assignee(owner: "ali2", members: members, viewerID: nil, myNames: []), .matched(members[1]))
+    }
+
     func testApplyStoresTheSendOnTheTask() {
         var issueTask = task("A")
         issueTask.apply(.issue(LinearCreatedIssue(id: "i1", identifier: "ENG-1", url: "https://l/ENG-1")))

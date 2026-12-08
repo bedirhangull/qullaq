@@ -38,6 +38,9 @@ struct SettingsView: View {
                 calendarSection
                 whisperSection
                 generalSection
+                #if DEBUG
+                advancedSection
+                #endif
                 footer
             }
             .padding(.bottom, 10)
@@ -544,6 +547,20 @@ struct SettingsView: View {
             }
         }
     }
+
+    #if DEBUG
+    // MARK: Advanced (DEBUG builds only)
+
+    private var advancedSection: some View {
+        SettingsSection(title: "Gelişmiş", status: "DEBUG", tone: .idle) {
+            ToggleRow(
+                title: "Linear kuru deneme",
+                hint: "Açıkken “Linear'a gönder” hiçbir şey yazmaz: gönderilecek içeriği gösterir ve log'a yazar.",
+                isOn: $settings.linearDryRun
+            )
+        }
+    }
+    #endif
 
     private var footer: some View {
         HStack {

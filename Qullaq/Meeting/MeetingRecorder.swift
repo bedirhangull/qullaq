@@ -567,6 +567,12 @@ final class MeetingRecorder: ObservableObject {
             actionError = "Önce bir Linear takımı seç."
             return
         }
+        #if DEBUG
+        if environment.settings.linearDryRun {
+            dryRunTasksToLinear(session: session, tasks: tasks, teamID: teamID)
+            return
+        }
+        #endif
         for task in tasks { linearTaskStates[Self.linearTaskKey(sessionID, task.title)] = .sending }
         Task {
             let client: LinearGraphQLClient
@@ -600,6 +606,44 @@ final class MeetingRecorder: ObservableObject {
             logger.info("Linear: \(sent)/\(tasks.count) tasks sent")
         }
     }
+
+    #if DEBUG
+    /// The last "Linear kuru deneme" result, shown over the session detail until closed.
+    @Published var linearDryRun: LinearDryRunReport?
+    @Published private(set) var linearDryRunRunning = false
+
+    /// DEBUG "Linear kuru deneme": works out what would be written (read queries only) and shows
+    /// it. Nothing is sent and nothing is stored on the tasks.
+    private func dryRunTasksToLinear(session: MeetingSession, tasks: [MeetingTask], teamID: String?) {
+        guard !linearDryRunRunning else { return }
+        linearDryRunRunning = true
+        Task {
+            defer { linearDryRunRunning = false }
+            let client: LinearGraphQLClient
+            do {
+                client = try await environment.linear.authorizedClient()
+            } catch {
+                actionError = "Kuru deneme: \(error.localizedDescription)"
+                return
+            }
+            let sender = LinearTaskSender(
+                client: client,
+                teamID: teamID,
+                viewerID: environment.linear.viewer?.id,
+                myNames: [environment.settings.myName]
+            )
+            let teams = environment.linear.teams
+            let report = await sender.dryRun(tasks, session: session) { id in
+                teams.first { $0.id == id }.map { "\($0.name) (\($0.key))" } ?? id
+            }
+            logger.info("Linear dry run: \(report.items.count) task(s), nothing sent")
+            for line in report.logLines {
+                logger.info("\(line, privacy: .public)")
+            }
+            linearDryRun = report
+        }
+    }
+    #endif
 
     #if DEBUG
     /// DEBUG: qullaq://debug/record?mode=meeting|room&echo=on|off|auto starts a test recording

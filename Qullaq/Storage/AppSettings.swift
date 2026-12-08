@@ -62,6 +62,11 @@ final class AppSettings: ObservableObject {
     @Published var preloadWhisperOnLaunch: Bool { didSet { defaults.set(preloadWhisperOnLaunch, forKey: "preloadWhisperOnLaunch") } }
     /// Display name used for the microphone speaker in transcripts.
     @Published var myName: String { didSet { defaults.set(myName, forKey: "myName") } }
+    #if DEBUG
+    /// DEBUG only, Ayarlar → Gelişmiş: "Linear'a gönder" shows what would be written instead of
+    /// writing it. On by default; Release builds don't have it.
+    @Published var linearDryRun: Bool { didSet { defaults.set(linearDryRun, forKey: "linearDryRun") } }
+    #endif
 
     static let defaultWhisperModel = "large-v3-v20240930_turbo"
     static let defaultClaudeModel = "claude-opus-5-5"
@@ -105,6 +110,10 @@ final class AppSettings: ObservableObject {
         echoMode = Self.migratedEchoMode(defaults)
         preloadWhisperOnLaunch = defaults.bool(forKey: "preloadWhisperOnLaunch")
         myName = defaults.string(forKey: "myName") ?? "Ben"
+        #if DEBUG
+        defaults.register(defaults: ["linearDryRun": true])
+        linearDryRun = defaults.bool(forKey: "linearDryRun")
+        #endif
     }
 
     /// Reads `echoMode`; the first time, maps the old `echoCancellation` toggle onto it
