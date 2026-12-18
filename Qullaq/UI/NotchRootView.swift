@@ -3,99 +3,101 @@
 //  Qullaq
 //
 //  The notch itself: a black silhouette that blends into the hardware notch when idle,
-//  grows small status "ears" while listening or thinking, and opens into the panel.
-//  Layout approach adapted from Claude Island (Apache-2.0); see NOTICE.
+//  opens wings for detected / recording / processing / done / failed, and morphs into the
+//  panel. Layout approach adapted from Claude Island (Apache-2.0); see NOTICE.
 //
 
 import SwiftUI
-
-private let cornerRadii = (
-    opened: (top: CGFloat(19), bottom: CGFloat(24)),
-    closed: (top: CGFloat(6), bottom: CGFloat(14))
-)
-
-/// What the closed notch shows on its sides.
-enum ClosedActivity: Equatable {
-    case none
-    case prompt
-    case preparing
-    case recording
-    case working
-    case done
-    case failed
-}
 
 struct NotchRootView: View {
     @ObservedObject var viewModel: NotchViewModel
     @ObservedObject private var recorder = AppEnvironment.shared.recorder
     @ObservedObject private var watcher = AppEnvironment.shared.meetingWatcher
+    #if DEBUG
+    @ObservedObject private var debug = ClosedNotchDebug.shared
+    #endif
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isVisible = false
     @State private var bounce = false
+    /// The unseen session whose "done" moment has passed: the notch goes idle again.
+    @State private var settledDoneID: UUID?
 
     // MARK: Derived state
 
-    private var activity: ClosedActivity {
-        switch recorder.phase {
-        case .preparing: return .preparing
-        case .recording: return .recording
-        case .finishing, .analyzing: return .working
-        case .failed: return .failed
-        case .idle:
-            if watcher.prompt != nil { return .prompt }
-            if recorder.unseenSessionID != nil { return .done }
-            return .none
-        }
+    private var closedState: ClosedNotchState {
+        #if DEBUG
+        if let forced = debug.forced { return forced }
+        #endif
+        return ClosedNotchState.resolve(phase: recorder.phase, pipelineStep: recorder.pipeline?.step, hasPrompt: watcher.prompt != nil || watcher.autoStart != nil, done: doneSummary)
     }
 
-    private var closedNotchSize: CGSize { viewModel.deviceNotchRect.size }
-
-    private var sideWidth: CGFloat { max(0, closedNotchSize.height - 12) + 14 }
-
-    private var expansionWidth: CGFloat {
-        activity == .none ? 0 : 2 * sideWidth + (activity == .recording ? 34 : 0)
+    private var doneSummary: ClosedNotchState.DoneSummary? {
+        guard let id = recorder.unseenSessionID, id != settledDoneID else { return nil }
+        let tasks = AppEnvironment.shared.store.session(id)?.analysis?.tasks ?? []
+        return .init(taskCount: tasks.count, sentToNotion: !tasks.isEmpty && tasks.allSatisfy { $0.notionPageID != nil })
     }
+
+    /// Runs the done → idle timer only while the done state is actually on screen.
+    private var doneTimerID: UUID? {
+        guard !isOpened, case .done = closedState else { return nil }
+        return recorder.unseenSessionID
+    }
+
+    private var hardwareSize: CGSize { viewModel.deviceNotchRect.size }
 
     private var isOpened: Bool { viewModel.status == .opened }
 
-    private var panelSize: CGSize { isOpened ? viewModel.openedSize : closedNotchSize }
-
-    private var shape: NotchShape {
-        NotchShape(
-            topCornerRadius: isOpened ? cornerRadii.opened.top : cornerRadii.closed.top,
-            bottomCornerRadius: isOpened ? cornerRadii.opened.bottom : cornerRadii.closed.bottom
-        )
+    /// The body of the shape (without the ears).
+    private var bodySize: CGSize {
+        if isOpened { return viewModel.openedSize }
+        return CGSize(width: hardwareSize.width + 2 * closedState.wing, height: hardwareSize.height)
     }
+
+    private var shape: QNotchShape {
+        QNotchShape(bottomRadius: isOpened ? QTokens.Radius.xl : QTokens.Radius.notchClosed)
+    }
+
+    private var closedVisible: Bool { viewModel.hasPhysicalNotch && closedState.kind != .idle }
 
     // MARK: Body
 
     var body: some View {
-        VStack(spacing: 0) {
-            notchLayout
-                .frame(maxWidth: isOpened ? panelSize.width : nil, alignment: .top)
-                .padding(.horizontal, isOpened ? cornerRadii.opened.top : cornerRadii.closed.bottom)
-                .padding([.horizontal, .bottom], isOpened ? 12 : 0)
-                // Pure black like the hardware; a soft black shadow separates it from bright windows.
-                .background(Color.black)
-                .clipShape(shape)
-                .shadow(color: .black.opacity(isOpened ? 0.5 : 0), radius: 16, y: 6)
-                .frame(maxWidth: isOpened ? panelSize.width : nil, maxHeight: isOpened ? panelSize.height : nil, alignment: .top)
-                .scaleEffect(bounce ? 1.02 : 1, anchor: .top)
-                .animation(panelAnimation, value: viewModel.status)
-                .animation(reduceMotion ? Q.enter : Q.open, value: viewModel.content)
-                .animation(Q.enter, value: activity)
-                .animation(.spring(response: 0.24, dampingFraction: 0.7), value: bounce)
+        ZStack(alignment: .top) {
+            if isOpened {
+                openedLayout
+                    .transition(contentTransition(delay: QTokens.Motion.contentDelay))
+            } else if closedState.kind != .idle {
+                ClosedNotchView(
+                    state: closedState,
+                    hardwareWidth: hardwareSize.width,
+                    height: hardwareSize.height,
+                    recordingStart: recordingStart,
+                    level: currentLevel
+                )
+                .id(closedState.kind)
+                .transition(contentTransition(delay: QTokens.Motion.closedContentDelay))
+            }
         }
+        .frame(width: bodySize.width, height: bodySize.height, alignment: .top)
+        .padding(.horizontal, QTokens.Radius.ear)
+        .clipShape(shape)
+        .background { background }
+        .contentShape(shape)
+        .scaleEffect(bounce ? 1.02 : 1, anchor: .top)
+        .animation(morphAnimation, value: viewModel.status)
+        .animation(reduceMotion ? QTokens.Motion.reduced : QTokens.Motion.morph, value: viewModel.content)
+        .animation(reduceMotion ? QTokens.Motion.reduced : QTokens.Motion.morph, value: closedState.kind)
+        .animation(.spring(response: 0.24, dampingFraction: 0.7), value: bounce)
         .opacity(isVisible ? 1 : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .preferredColorScheme(.dark)
         .onAppear {
-            viewModel.closedExpansion = expansionWidth
+            viewModel.closedExpansion = 2 * closedState.wing
             updateVisibility()
         }
-        .onChange(of: activity) { _, _ in
-            viewModel.closedExpansion = expansionWidth
+        .onChange(of: closedState) { _, state in
+            viewModel.closedExpansion = 2 * state.wing
             updateVisibility()
         }
         .onChange(of: viewModel.status) { _, status in
@@ -115,19 +117,80 @@ struct NotchRootView: View {
             bounce = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { bounce = false }
         }
+        .task(id: doneTimerID) {
+            guard let id = doneTimerID else { return }
+            try? await Task.sleep(for: .seconds(QTokens.Motion.doneHold))
+            guard !Task.isCancelled else { return }
+            settledDoneID = id
+        }
     }
 
-    /// Opening grows out of the notch with a short spring; closing settles without overshoot.
-    /// With Reduce Motion the size change is a plain ease-out.
-    private var panelAnimation: Animation {
-        if reduceMotion { return Q.enter }
-        return isOpened ? Q.open : Q.close
+    // MARK: Background
+
+    /// Black like the hardware. Open: the violet floor light, hairline edges and a deep shadow.
+    /// Closed: recording glows violet, done glows green, everything else casts nothing.
+    private var background: some View {
+        ZStack {
+            closedGlow
+            shape.fill(Color.black)
+                .shadow(color: isOpened ? QTokens.Gradient.panelShadow : .clear,
+                        radius: QTokens.Panel.shadowRadius, y: QTokens.Panel.shadowY)
+            ZStack(alignment: .bottom) {
+                QPanelGlow()
+                UnevenRoundedRectangle(bottomLeadingRadius: QTokens.Radius.xl, bottomTrailingRadius: QTokens.Radius.xl, style: .circular)
+                    .strokeBorder(QTokens.Gradient.panelSideLine, lineWidth: QTokens.Stroke.hairline)
+                QTokens.Gradient.panelBottomLine
+                    .frame(height: QTokens.Stroke.hairline)
+                    .padding(.horizontal, QTokens.Radius.xl)
+            }
+            .padding(.horizontal, QTokens.Radius.ear)
+            .clipShape(shape)
+            .opacity(isOpened ? 1 : 0)
+        }
+        .allowsHitTesting(false)
     }
 
-    /// Opening: content materializes slightly below full size. Closing: it just fades, quickly.
-    private var openTransition: AnyTransition {
-        let insertion: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.96, anchor: .top).combined(with: .opacity)
-        return .asymmetric(insertion: insertion.animation(Q.enter), removal: .opacity.animation(Q.exit))
+    /// The spec's closed glow as CSS draws it (`0 6px 24px -4px`): the body shrunk by the
+    /// negative spread, dropped and blurred. A plain `.shadow` has no spread and came out wider
+    /// and stronger than the design.
+    private var closedGlow: some View {
+        let inset = -QTokens.Panel.closedShadowSpread
+        let radius = max(0, QTokens.Radius.notchClosed - inset)
+        return UnevenRoundedRectangle(bottomLeadingRadius: radius, bottomTrailingRadius: radius, style: .circular)
+            .fill(closedGlowColor)
+            .padding(.horizontal, QTokens.Radius.ear + inset)
+            .padding(.vertical, inset)
+            .offset(y: QTokens.Panel.closedShadowY)
+            .blur(radius: QTokens.Panel.closedShadowRadius)
+            .opacity(isOpened ? 0 : 1)
+    }
+
+    private var closedGlowColor: Color {
+        switch closedState.kind {
+        case .recording: return QTokens.Gradient.recordingShadow
+        case .done: return QTokens.Gradient.doneShadow
+        default: return .clear
+        }
+    }
+
+    // MARK: Motion
+
+    /// Width, height and corners in one interruptible spring. Closing waits for the content to
+    /// fade first. Reduce Motion: a short ease.
+    private var morphAnimation: Animation {
+        if reduceMotion { return QTokens.Motion.reduced }
+        return isOpened ? QTokens.Motion.morph : QTokens.Motion.morph.delay(QTokens.Motion.contentOutDuration)
+    }
+
+    /// Content materializes (blur 8 → 0, scale .97 → 1, 4 pt drop, fade in) after the shape
+    /// starts moving, and leaves with a quick fade. Reduce Motion: fades only.
+    private func contentTransition(delay: Double) -> AnyTransition {
+        let insertion: AnyTransition = reduceMotion
+            ? .opacity.animation(QTokens.Motion.reduced)
+            : .modifier(active: Materialize(progress: 0), identity: Materialize(progress: 1))
+                .animation(QTokens.Motion.materialize.delay(delay))
+        let removal: AnyTransition = .opacity.animation(reduceMotion ? QTokens.Motion.reduced : QTokens.Motion.contentOut)
+        return .asymmetric(insertion: insertion, removal: removal)
     }
 
     /// Switching screens inside the open panel: a short cross-fade while the panel resizes.
@@ -136,108 +199,68 @@ struct NotchRootView: View {
     }
 
     private func updateVisibility() {
-        if isOpened || activity != .none || !viewModel.hasPhysicalNotch {
+        // Without a hardware notch the closed state is invisible: the menu bar ear stands in.
+        if isOpened || closedVisible {
             isVisible = true
         } else {
-            // Let the close animation finish before blending back into the hardware notch.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                if viewModel.status == .closed && activity == .none {
+            // Let the content fade and the shape fold before blending back into the hardware.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                if viewModel.status == .closed && !closedVisible {
                     isVisible = false
                 }
             }
         }
     }
 
-    // MARK: Layout
+    // MARK: Recording inputs
 
-    @ViewBuilder
-    private var notchLayout: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            headerRow
-                .frame(height: max(24, closedNotchSize.height))
-
-            if isOpened {
-                ZStack(alignment: .top) {
-                    contentView
-                        .id(viewModel.content)
-                        .transition(swapTransition)
-                }
-                // 2 × (corner inset 19 + padding 12) = 62; header + top/bottom padding = 20.
-                .frame(width: panelSize.width - 62, height: panelSize.height - max(24, closedNotchSize.height) - 20, alignment: .top)
-                .padding(.top, 8)
-                .transition(openTransition)
-            }
-        }
+    private var recordingStart: Date {
+        if let start = recorder.transcriber?.startedAt { return start }
+        #if DEBUG
+        if debug.forced != nil { return debug.start }
+        #endif
+        return Date()
     }
 
-    @ViewBuilder
-    private var headerRow: some View {
-        if isOpened {
-            OpenedHeader(viewModel: viewModel)
-                .frame(height: closedNotchSize.height)
-        } else {
-            HStack(spacing: 0) {
-                if activity != .none {
-                    leftEar.frame(width: sideWidth + (activity == .recording ? 34 : 0) / 2, alignment: .center)
-                }
-                Rectangle()
-                    .fill(activity == .none ? .clear : .black)
-                    .frame(width: closedNotchSize.width - (activity == .none ? 20 : cornerRadii.closed.top))
-                if activity != .none {
-                    rightEar.frame(width: sideWidth + (activity == .recording ? 34 : 0) / 2, alignment: .center)
-                }
-            }
-            .frame(height: closedNotchSize.height)
-        }
+    private func currentLevel() -> Float {
+        #if DEBUG
+        if debug.forced != nil { return debug.level() }
+        #endif
+        let levels = recorder.transcriber?.levels ?? [:]
+        return max(levels[.me] ?? 0, levels[.them] ?? 0)
     }
 
-    @ViewBuilder
-    private var leftEar: some View {
-        switch activity {
-        case .recording:
-            RecordingDot(size: 7)
-        case .prompt:
-            EarGlyph(size: 12, animating: true)
-        case .failed:
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(Q.warning)
-        default:
-            EarGlyph(size: 12)
-        }
-    }
+    // MARK: Opened layout
 
-    @ViewBuilder
-    private var rightEar: some View {
-        switch activity {
-        case .recording:
-            HStack(spacing: 5) {
-                WaveformBars(level: max(recorder.transcriber?.levels[.me] ?? 0, recorder.transcriber?.levels[.them] ?? 0), bars: 4, height: 11)
-                TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    Text(Fmt.clock(Date().timeIntervalSince(recorder.transcriber?.startedAt ?? Date())))
-                        .font(.system(size: 10, weight: .medium).monospacedDigit())
-                        .foregroundStyle(Q.textSecondary)
-                }
+    private var openedLayout: some View {
+        let size = viewModel.openedSize
+        let header = hardwareSize.height
+        let top = viewModel.content == .greeting || viewModel.content == .autoStart ? QTokens.Panel.welcomeContentTop : QTokens.Panel.contentTop
+        let bottom = QTokens.Panel.contentBottom
+        let inset = QTokens.Panel.contentInset
+        return VStack(alignment: .leading, spacing: 0) {
+            PanelHeader(viewModel: viewModel)
+                .frame(height: header)
+
+            ZStack(alignment: .top) {
+                contentView
+                    .id(viewModel.content)
+                    .transition(swapTransition)
             }
-        case .preparing, .working:
-            Spinner(size: 11)
-        case .done:
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Q.success)
-        case .prompt:
-            Circle()
-                .fill(Q.accent)
-                .frame(width: 5, height: 5)
-        case .failed, .none:
-            EmptyView()
+            .frame(width: size.width - 2 * inset, height: max(0, size.height - header - top - bottom), alignment: .top)
+            .padding(.horizontal, inset)
+            .padding(.top, top)
         }
+        .frame(width: size.width, height: size.height, alignment: .top)
     }
 
     @ViewBuilder
     private var contentView: some View {
         switch viewModel.content {
+        case .greeting: GreetingView(viewModel: viewModel)
+        case .autoStart: AutoStartView(viewModel: viewModel)
         case .home: HomeView(viewModel: viewModel)
+        case .setup: SetupView(viewModel: viewModel)
         case .live: LiveView(viewModel: viewModel)
         case .processing: ProcessingView(viewModel: viewModel)
         case .session(let id): SessionDetailView(viewModel: viewModel, sessionID: id)
@@ -247,51 +270,15 @@ struct NotchRootView: View {
     }
 }
 
-// MARK: - Opened header
+/// The spec's qIn keyframe as a transition: blur 8 → 0, scale .97 → 1, y −4 → 0, opacity 0 → 1.
+private struct Materialize: ViewModifier {
+    let progress: CGFloat
 
-private struct OpenedHeader: View {
-    @ObservedObject var viewModel: NotchViewModel
-    @ObservedObject private var recorder = AppEnvironment.shared.recorder
-
-    var body: some View {
-        HStack(spacing: 8) {
-            QullaqWordmark(size: 12)
-                .padding(.leading, 6)
-            statusChip
-                .transition(.opacity.animation(Q.enter))
-            Spacer()
-            IconButton(systemName: "house", active: viewModel.content == .home, help: "Ana sayfa") {
-                viewModel.show(recorder.isBusy ? recorder.preferredContent : .home)
-            }
-            IconButton(systemName: "clock", active: viewModel.content == .history, help: "Geçmiş") {
-                viewModel.show(.history)
-            }
-            IconButton(systemName: "gearshape", active: viewModel.content == .settings, help: "Ayarlar") {
-                viewModel.show(viewModel.content == .settings ? .home : .settings)
-            }
-        }
-        .padding(.trailing, 4)
-    }
-
-    @ViewBuilder
-    private var statusChip: some View {
-        switch recorder.phase {
-        case .recording:
-            // Doubles as the way back to the live screen.
-            Button {
-                viewModel.show(.live)
-            } label: {
-                HStack(spacing: 6) {
-                    RecordingDot(size: 6)
-                    Text("Dinliyor")
-                }
-            }
-            .buttonStyle(SecondaryButtonStyle(compact: true))
-            .help("Canlı transkripte git")
-        case .preparing: Chip(text: "Hazırlanıyor")
-        case .finishing, .analyzing: Chip(text: "Analiz ediliyor", dot: Q.accent)
-        case .failed: Chip(text: "Hata", dot: Q.warning)
-        case .idle: EmptyView()
-        }
+    func body(content: Content) -> some View {
+        content
+            .opacity(progress)
+            .blur(radius: (1 - progress) * QTokens.Motion.contentBlur)
+            .scaleEffect(1 - (1 - progress) * (1 - QTokens.Motion.contentScale), anchor: .top)
+            .offset(y: (1 - progress) * QTokens.Motion.contentOffset)
     }
 }

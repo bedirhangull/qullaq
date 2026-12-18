@@ -7,6 +7,7 @@
 //
 
 import Combine
+import CoreAudio
 import Foundation
 import os.log
 
@@ -14,34 +15,47 @@ private let logger = Logger(subsystem: "com.qullaq.app", category: "LiveTranscri
 
 @MainActor
 final class LiveTranscriber: ObservableObject {
-    /// Sorted by start time.
+    /// Everything Whisper produced, sorted by start time (the raw transcript).
     @Published private(set) var segments: [TranscriptSegment] = []
+    /// `segments` without the microphone's echo of the other side, for the live view.
+    @Published private(set) var visibleSegments: [TranscriptSegment] = []
     @Published private(set) var levels: [TranscriptSource: Float] = [.me: 0, .them: 0]
     /// Chunks cut but not yet transcribed (backlog when Whisper is slower than speech).
     @Published private(set) var pendingChunks = 0
+    /// Whether echo cancellation is wanted for the current output route.
+    @Published private(set) var echoCancellation = false
 
     let startedAt: Date
+    /// Host clock at `startedAt`; capture buffers are placed on the session timeline against it.
+    private let startHostTime: UInt64
 
     private let engine: WhisperEngine
     private let mode: CaptureMode
     private let language: String?
     private let vocabularyPrompt: String?
-    private let echoCancellation: Bool
+    private let echoMode: EchoCancellationMode
 
     private var captures: [TranscriptSource: AudioSourceCapture] = [:]
     private let chunking = ChunkingState()
+    #if DEBUG
+    /// Test recordings log each source's 2 s peak level (-1 = no audio callbacks at all).
+    var logsLevels = false {
+        didSet { chunking.logsLevels = logsLevels }
+    }
+    #endif
     private var continuation: AsyncStream<AudioChunk>.Continuation?
     private var consumerTask: Task<Void, Never>?
     private var isStarted = false
     private var isFinished = false
 
-    init(engine: WhisperEngine, mode: CaptureMode, language: String?, vocabularyPrompt: String?, echoCancellation: Bool) {
+    init(engine: WhisperEngine, mode: CaptureMode, language: String?, vocabularyPrompt: String?, echoMode: EchoCancellationMode) {
         self.engine = engine
         self.mode = mode
         self.language = language
         self.vocabularyPrompt = vocabularyPrompt
-        self.echoCancellation = echoCancellation
+        self.echoMode = echoMode
         self.startedAt = Date()
+        self.startHostTime = AudioGetCurrentHostTime()
     }
 
     /// Starts the microphone, plus system audio in `.meeting` mode.
@@ -54,6 +68,8 @@ final class LiveTranscriber: ObservableObject {
 
         var started: [AudioSourceCapture] = []
         do {
+            // Fixed for the whole recording: nothing switches it on or off mid-way any more.
+            echoCancellation = Self.wantsEchoCancellation(mode: echoMode, capture: mode)
             let mic = MicrophoneCapture(echoCancellation: echoCancellation)
             wire(mic, as: .me)
             try mic.start()
@@ -95,7 +111,8 @@ final class LiveTranscriber: ObservableObject {
             chunking.queue.async {
                 chunking.isClosed = true
                 let chunks = chunking.flushAll()
-                for chunk in chunks {
+                for var chunk in chunks {
+                    chunk.cutAt = CFAbsoluteTimeGetCurrent()
                     continuation?.yield(chunk)
                 }
                 continuation?.finish()
@@ -127,18 +144,31 @@ final class LiveTranscriber: ObservableObject {
         levels = [.me: 0, .them: 0]
     }
 
+    /// Apple voice processing on the microphone. Never in `.meeting` mode: with it on, the Core
+    /// Audio process tap delivers no audio at all (measured 2026-12-03: system audio silent with
+    /// "Açık" and "Otomatik" on speakers, fine with it off), so a meeting would lose the other
+    /// side. There the echo is removed in software instead (`TranscriptMerger.droppingEcho`).
+    /// A room recording uses it only when the user turns it on.
+    nonisolated static func wantsEchoCancellation(mode: EchoCancellationMode, capture: CaptureMode) -> Bool {
+        capture == .room && mode == .on
+    }
+
     // MARK: - Private
+
 
     private func wire(_ capture: AudioSourceCapture, as source: TranscriptSource) {
         let chunking = self.chunking
         let continuation = self.continuation
+        let startHostTime = self.startHostTime
 
-        capture.onSamples = { [weak self] samples in
+        capture.onSamples = { [weak self] samples, hostTime in
+            let time = hostTime.map { SessionClock.seconds(hostTime: $0, since: startHostTime) }
             chunking.queue.async {
                 guard !chunking.isClosed else { return }
-                let chunks = chunking.append(samples, from: source)
+                let chunks = chunking.append(samples, at: time, from: source)
                 guard !chunks.isEmpty else { return }
-                for chunk in chunks {
+                for var chunk in chunks {
+                    chunk.cutAt = CFAbsoluteTimeGetCurrent()
                     continuation?.yield(chunk)
                 }
                 let count = chunks.count
@@ -150,6 +180,9 @@ final class LiveTranscriber: ObservableObject {
 
         capture.onLevel = { [weak self] level in
             chunking.queue.async {
+                #if DEBUG
+                chunking.trackLevel(level, from: source)
+                #endif
                 guard let value = chunking.throttledLevel(level, from: source) else { return }
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
@@ -169,8 +202,13 @@ final class LiveTranscriber: ObservableObject {
             for await chunk in stream {
                 if Task.isCancelled { break }
                 let pieces: [WhisperPiece]
+                let whisperStart = CFAbsoluteTimeGetCurrent()
                 do {
                     pieces = try await engine.transcribe(chunk.samples, language: language, prompt: prompt)
+                    let done = CFAbsoluteTimeGetCurrent()
+                    let waiting = await MainActor.run { self?.pendingChunks ?? 0 }
+                    // Live latency, per chunk: speech end → cut, queue wait, Whisper, cut → text.
+                    logger.info("Chunk latency: src=\(chunk.source.rawValue, privacy: .public) dur=\(chunk.duration, format: .fixed(precision: 2))s byLength=\(chunk.cutByLength) speechEnd→cut=\(chunk.speechEndToCut, format: .fixed(precision: 2))s queue=\(whisperStart - chunk.cutAt, format: .fixed(precision: 2))s whisper=\(done - whisperStart, format: .fixed(precision: 2))s cut→text=\(done - chunk.cutAt, format: .fixed(precision: 2))s pending=\(waiting)")
                 } catch {
                     logger.error("Whisper failed on a \(chunk.duration, format: .fixed(precision: 1))s chunk: \(error.localizedDescription, privacy: .public)")
                     pieces = []
@@ -191,10 +229,9 @@ final class LiveTranscriber: ObservableObject {
                 text: piece.text
             )
         }
-        var merged = segments
-        merged.append(contentsOf: new)
-        merged.sort { $0.start < $1.start }
+        let merged = TranscriptMerger.ordered(segments + new)
         segments = merged
+        visibleSegments = mode == .meeting ? TranscriptMerger.droppingEcho(merged) : merged
     }
 }
 
@@ -210,8 +247,8 @@ private final class ChunkingState: @unchecked Sendable {
     private var lastLevelPublish: [TranscriptSource: CFAbsoluteTime] = [:]
     private var peakLevel: [TranscriptSource: Float] = [:]
 
-    func append(_ samples: [Float], from source: TranscriptSource) -> [AudioChunk] {
-        chunkers[source, default: SpeechChunker(source: source)].append(samples)
+    func append(_ samples: [Float], at time: TimeInterval?, from source: TranscriptSource) -> [AudioChunk] {
+        chunkers[source, default: SpeechChunker(source: source)].append(samples, at: time)
     }
 
     func flushAll() -> [AudioChunk] {
@@ -224,6 +261,22 @@ private final class ChunkingState: @unchecked Sendable {
         return chunks
     }
 
+    #if DEBUG
+    var logsLevels = false
+    private var levelPeak: [TranscriptSource: Float] = [:]
+    private var levelLogged = CFAbsoluteTimeGetCurrent()
+
+    func trackLevel(_ level: Float, from source: TranscriptSource) {
+        guard logsLevels else { return }
+        levelPeak[source] = max(levelPeak[source] ?? 0, level)
+        let now = CFAbsoluteTimeGetCurrent()
+        guard now - levelLogged >= 2 else { return }
+        levelLogged = now
+        logger.info("Test levels (2 s peak): me=\(self.levelPeak[.me] ?? -1, format: .fixed(precision: 4)) them=\(self.levelPeak[.them] ?? -1, format: .fixed(precision: 4))")
+        levelPeak = [:]
+    }
+    #endif
+
     /// Peak level over ~60 ms windows, so meters update ~16×/s per source.
     func throttledLevel(_ level: Float, from source: TranscriptSource) -> Float? {
         let peak = max(peakLevel[source] ?? 0, level)
@@ -235,5 +288,13 @@ private final class ChunkingState: @unchecked Sendable {
         }
         peakLevel[source] = peak
         return nil
+    }
+}
+
+/// Converts capture host times to seconds on the session timeline.
+enum SessionClock {
+    static func seconds(hostTime: UInt64, since start: UInt64) -> TimeInterval {
+        guard hostTime > start else { return 0 }
+        return Double(AudioConvertHostTimeToNanos(hostTime - start)) / 1_000_000_000
     }
 }

@@ -1,6 +1,6 @@
 ---
 name: qullaq-linear-context
-description: Work on how Qullaq connects to Linear and Claude and turns a meeting transcript into per-issue task context — Linear OAuth/personal key, GraphQL queries, comment/issue writing, Claude Code CLI vs API mode, TranscriptChunker and TaskContextExtractor prompts and JSON schemas. Use when changing prompts, schemas, Linear queries, auth, or when analysis results look wrong.
+description: Work on how Qullaq connects to Linear, Claude and Notion and turns a meeting transcript into per-issue task context and categorized tasks — Linear OAuth/personal key, GraphQL queries, comment/issue writing, Claude Code CLI vs API mode, the transcript cleanup pass, TranscriptChunker and TaskContextExtractor prompts and JSON schemas, the Notion task sync. Use when changing prompts, schemas, Linear queries, auth, Notion sending, or when analysis results look wrong.
 ---
 
 # Linear + Claude task context
@@ -51,16 +51,56 @@ in the default browser → loopback `NWListener` on 127.0.0.1:53682 receives `?c
 - Schemas: every object `additionalProperties: false`, all keys in `required`, optional values as
   `anyOf [type, null]`; no min/max constraints.
 
+## Cleanup pass (`TranscriptCleaner`, before analysis)
+
+- Runs once per session inside `MeetingRecorder.analyze` when `session.cleanup == nil`; reanalysis reuses it.
+- Batches of ~1,800 words (≤3 in parallel), lines `s<index> [mm:ss] Speaker: text`, dictionary = user,
+  Linear viewer, attendees, meeting title, candidate issues (`identifier title`, projects).
+- Model `AppSettings.cleanupModel` (default `claude-sonnet-5-5`), effort `cleanupEffort` (`medium`), passed
+  as overrides to `ClaudeService.completeJSON`.
+- Output `{edits:[{id,text}]}` — changed lines only. `TranscriptCleaner.isSafe` drops an edit unless:
+  non-empty, 0.6–1.6× length (or ±15 chars), identical digit groups, identifiers kept and new ones only
+  from the dictionary (space form "hrp 684" only for known team keys), ≥50 % of a 4+ word line kept.
+- Failed batches keep their text; all batches failed → `cleanup` stays nil (retried on reanalysis).
+  Whisper's text stays in `rawSegments`.
+
 ## Analysis pipeline (`TaskContextExtractor.analyze`)
 
 1. `TranscriptChunker.chunks(...)` — lines like `[12:34] Ben: …` / `[12:40] Sara: …`, ~2,500 words
    per chunk at segment boundaries, 2-segment overlap.
 2. One chunk → single call with the final `MeetingAnalysis` schema.
-3. Several → **map** (parallel, ≤4): per chunk, which candidate issues are discussed + evidence quotes,
-   decisions, requirements, open questions, action items, unmatched work → **reduce**: merge per issue,
-   write each `TaskContext.summary`, meeting `summary`, `decisions`, `newTaskSuggestions`.
+3. Several → **map** (parallel, ≤3): per chunk, which candidate issues are discussed + evidence quotes,
+   decisions, requirements, open questions, action items, unmatched work, tasks → **reduce**: merge per
+   issue, write each `TaskContext.summary`, meeting `summary`, `decisions`, `newTaskSuggestions`, `tasks`.
 4. Only identifiers from the candidate list may appear; drop anything else after parsing.
    Output language follows the meeting (usually Turkish).
+5. `tasks` (whole conversation): `title`, `category` (`bug|feature|research|follow_up|meeting|other` →
+   Bug/Feature/Araştırma/Takip/Toplantı/Diğer), `owner`, `quote` (≤200 chars), `linearIssueIdentifier`.
+   Reanalysis passes the previous titles (`<previous_task_titles>`) so the same task keeps its title —
+   the Notion key depends on it.
+6. `AnalysisCarryOver.apply` merges the old analysis' write state into the new one: posted Linear
+   comments (by identifier), created issues (by normalized title; created ones no longer suggested are
+   kept), Notion pages (by normalized title; sent tasks no longer found are kept).
+
+## Notion task sync (`Qullaq/Integrations/Notion`)
+
+- Internal integration token in Keychain (`notion.token`), masked in UI, never logged. Database ID in
+  `AppSettings.notionDatabaseID` (URL or ID accepted). `notionAutoSend` (default on) sends after analysis,
+  for meeting and room sessions; "Notion'a gönder" on the session page sends by hand.
+- API version: `NotionAPI.version` = `2026-12-01`, the only place it is set. Schema lives on the data
+  source: `GET /v1/databases/{id}` → `data_sources[0].id` → `GET/PATCH /v1/data_sources/{id}`.
+- Properties: the database's own title property, Kategori (select), Sahip (rich_text), Durum (select,
+  Yapılacak), Toplantı (rich_text), Tarih (date), Alıntı (rich_text ≤200), Linear (url), Qullaq Key
+  (rich_text). `NotionSchemaPlan` adds missing properties/options only; PATCH `select.options` replaces
+  the list, so existing options are sent back by id. A property with another type → `schemaConflict`,
+  nothing is written.
+- Idempotency (no documented idempotency key): skip tasks with `notionPageID` → query
+  `{"filter":{"property":"Qullaq Key","rich_text":{"equals":key}}}` → create only if none. Key =
+  `<session uuid>:<normalized title>`. Each created page is saved on the session immediately. Pages are
+  never updated or deleted.
+- Retries: 429/529 wait `Retry-After`; 5xx retried only for reads (GET, query); a 503 on create with
+  `additional_data.committed_resource_id` counts as created. Errors land in `session.notionError`.
+- Tests: `NotionStub` (URLProtocol) + `NotionFixtures`; never a real workspace.
 
 ## Testing prompts cheaply
 

@@ -7,6 +7,7 @@
 //  navigation item, links. Red means recording, nothing else.
 //
 
+import AppKit
 import SwiftUI
 
 extension Color {
@@ -46,6 +47,9 @@ enum Q {
     static let success = Color(hex: 0x30D158)
     static let warning = Color(hex: 0xFFD60A)
     static let danger = Color(hex: 0xFF6961)
+
+    /// The menu bar ear on displays without a notch (a full-color image, not a template).
+    static let statusIcon = NSColor(srgbRed: 0x94 / 255, green: 0x18 / 255, blue: 0xED / 255, alpha: 1)
 
     /// The pixel logo's linear gradient (matches the app icon's ramp, a step lighter for dark UI).
     static let logoGradient = LinearGradient(

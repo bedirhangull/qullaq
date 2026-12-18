@@ -98,10 +98,11 @@ final class ClaudeService: ObservableObject {
 
     // MARK: - Completion
 
-    /// Sends one request and returns JSON bytes matching `schema`.
-    func completeJSON(system: String, user: String, schema: [String: Any]) async throws -> Data {
-        let model = settings.claudeModel.isEmpty ? AppSettings.defaultClaudeModel : settings.claudeModel
-        let effort = settings.claudeEffort.isEmpty ? "high" : settings.claudeEffort
+    /// Sends one request and returns JSON bytes matching `schema`. `model` / `effort` override
+    /// the analysis settings (the transcript cleanup pass uses its own).
+    func completeJSON(system: String, user: String, schema: [String: Any], model: String? = nil, effort: String? = nil) async throws -> Data {
+        let model = model?.nilIfEmpty ?? (settings.claudeModel.isEmpty ? AppSettings.defaultClaudeModel : settings.claudeModel)
+        let effort = effort?.nilIfEmpty ?? (settings.claudeEffort.isEmpty ? "high" : settings.claudeEffort)
         switch settings.claudeMode {
         case .claudeCode:
             guard let path = await resolveCLI() else {

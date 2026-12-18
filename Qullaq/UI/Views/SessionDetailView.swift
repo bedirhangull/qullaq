@@ -15,8 +15,10 @@ struct SessionDetailView: View {
     @ObservedObject private var store = AppEnvironment.shared.store
     @ObservedObject private var recorder = AppEnvironment.shared.recorder
     @ObservedObject private var linear = AppEnvironment.shared.linear
+    @ObservedObject private var notion = AppEnvironment.shared.notion
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showTranscript = false
+    @State private var showRawTranscript = false
     @State private var confirmDelete = false
     @State private var copied = false
 
@@ -153,6 +155,43 @@ struct SessionDetailView: View {
             }
         }
 
+        if let tasks = analysis.tasks, !tasks.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    SectionTitle(text: "Görevler", trailing: "\(tasks.count)")
+                    if notion.isConfigured, tasks.contains(where: { $0.notionPageID == nil }) {
+                        Button {
+                            recorder.sendToNotion(sessionID: sessionID)
+                        } label: {
+                            if recorder.busyActions.contains("notion:\(sessionID.uuidString)") {
+                                Spinner(size: 10)
+                            } else {
+                                Text("Notion'a gönder")
+                            }
+                        }
+                        .buttonStyle(SecondaryButtonStyle(compact: true))
+                        .disabled(recorder.busyActions.contains("notion:\(sessionID.uuidString)"))
+                    }
+                }
+                if let error = session.notionError {
+                    Text(error)
+                        .font(Q.Font.caption)
+                        .foregroundStyle(Q.warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(tasks.enumerated()), id: \.offset) { index, task in
+                        if index > 0 {
+                            Rectangle().fill(Q.hairline).frame(height: 1)
+                        }
+                        MeetingTaskRow(task: task)
+                    }
+                }
+                .background(RoundedRectangle(cornerRadius: Q.radius, style: .continuous).fill(Q.surface))
+            }
+        }
+
         Text("\(analysis.generatedBy) · \(Fmt.dayTime.string(from: analysis.generatedAt))")
             .font(Q.Font.micro.monospacedDigit())
             .foregroundStyle(Q.textTertiary)
@@ -201,10 +240,29 @@ struct SessionDetailView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(showTranscript ? "Transkripti gizle" : "Transkripti göster")
 
+            if showTranscript, session.rawSegments != nil {
+                HStack(spacing: 8) {
+                    Picker("Transkript", selection: $showRawTranscript) {
+                        Text("Düzeltilmiş").tag(false)
+                        Text("Ham").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .controlSize(.small)
+                    .labelsHidden()
+                    .fixedSize()
+                    if let cleanup = session.cleanup {
+                        Text(cleanup.editedSegments == 0 ? "Düzeltilecek bir şey bulunmadı" : "\(cleanup.editedSegments) satır düzeltildi")
+                            .font(Q.Font.caption)
+                            .foregroundStyle(Q.textTertiary)
+                    }
+                }
+                .transition(.opacity)
+            }
+
             if showTranscript {
                 LazyVStack(alignment: .leading, spacing: 8) {
                     let names = recorder.speakerNames(for: session)
-                    ForEach(session.segments) { segment in
+                    ForEach(session.transcriptForDisplay(raw: showRawTranscript)) { segment in
                         TranscriptLineView(segment: segment, names: names)
                     }
                 }
@@ -537,5 +595,50 @@ private struct SuggestionCard: View {
             .disabled(isCreating)
             .transition(.opacity)
         }
+    }
+}
+
+// MARK: - Task row
+
+/// One categorized task: category, title, owner / Linear issue, and its quote.
+private struct MeetingTaskRow: View {
+    let task: MeetingTask
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Chip(text: task.category.label)
+                Text(task.title)
+                    .font(Q.Font.body)
+                    .foregroundStyle(Q.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                Spacer(minLength: 0)
+            }
+            let meta = [task.owner, task.linearIssueIdentifier].compactMap { $0 }
+            if !meta.isEmpty || task.notionPageURL != nil {
+                HStack(spacing: 6) {
+                    if !meta.isEmpty {
+                        Text(meta.joined(separator: " · "))
+                            .font(Q.Font.caption)
+                            .foregroundStyle(Q.textSecondary)
+                    }
+                    if let link = task.notionPageURL.flatMap(URL.init(string:)) {
+                        Link("Notion", destination: link)
+                            .font(Q.Font.caption)
+                            .foregroundStyle(Q.accent)
+                    }
+                }
+            }
+            if let quote = task.quote {
+                Text("“\(quote.text)” — \(quote.speaker)")
+                    .font(Q.Font.caption)
+                    .foregroundStyle(Q.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
     }
 }

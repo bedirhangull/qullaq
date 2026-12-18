@@ -63,10 +63,8 @@ enum TranscriptChunker {
             copy.text = segment.text.trimmingCharacters(in: .whitespacesAndNewlines)
             if !copy.text.isEmpty { cleaned.append(copy) }
         }
-        let sorted = cleaned.sorted { lhs, rhs in
-            if lhs.start != rhs.start { return lhs.start < rhs.start }
-            return lhs.source.rawValue < rhs.source.rawValue
-        }
+        // Echo of the other side is dropped and overlapping turns are put in time order.
+        let sorted = TranscriptMerger.merge(cleaned)
 
         var lines: [TranscriptLine] = []
         for segment in sorted {

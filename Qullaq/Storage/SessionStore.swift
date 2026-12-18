@@ -35,18 +35,29 @@ final class SessionStore: ObservableObject {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 
+    /// Interrupted sessions with speech, waiting for the recorder to run them through the pipeline.
+    /// Taken once (`takeRecoveredForAnalysis`), so no session is analyzed twice.
+    private(set) var recoveredForAnalysis: [UUID] = []
+
+    func takeRecoveredForAnalysis() -> [UUID] {
+        defer { recoveredForAnalysis = [] }
+        return recoveredForAnalysis
+    }
+
     func load() {
+        recoveredForAnalysis = []
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         var loaded: [MeetingSession] = []
         for file in files where file.pathExtension == "json" {
             do {
-                var session = try decoder.decode(MeetingSession.self, from: Data(contentsOf: file))
-                // A session left "recording"/"transcribing" means the app died mid-meeting.
-                if session.status == .recording || session.status == .transcribing || session.status == .analyzing {
-                    session.status = session.segments.isEmpty ? .failed : .done
-                    session.errorMessage = session.errorMessage ?? "Qullaq bu kayıt sırasında kapandı; yakalanan metin korundu."
-                    session.endedAt = session.endedAt ?? session.segments.last.map { session.startedAt.addingTimeInterval($0.end) }
+                let decoded = try decoder.decode(MeetingSession.self, from: Data(contentsOf: file))
+                // A session left "recording"/"transcribing"/"analyzing" means the app died mid-meeting.
+                let (session, outcome) = InterruptedSessionRecovery.recover(decoded, now: Date())
+                if outcome != .untouched {
+                    logger.info("Recovered interrupted session \(session.id.uuidString, privacy: .public): \(String(describing: outcome), privacy: .public)")
+                    write(session)
                 }
+                if outcome == .needsAnalysis { recoveredForAnalysis.append(session.id) }
                 loaded.append(session)
             } catch {
                 logger.error("Could not read \(file.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")

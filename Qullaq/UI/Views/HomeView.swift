@@ -16,6 +16,7 @@ struct HomeView: View {
     @ObservedObject private var store = AppEnvironment.shared.store
     @ObservedObject private var claude = AppEnvironment.shared.claude
     @ObservedObject private var linear = AppEnvironment.shared.linear
+    @ObservedObject private var notion = AppEnvironment.shared.notion
     @ObservedObject private var whisper = AppEnvironment.shared.whisper
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -65,7 +66,7 @@ struct HomeView: View {
     private func promptCard(_ prompt: MeetingPrompt) -> some View {
         Card(highlighted: true) {
             HStack(alignment: .center, spacing: 12) {
-                EarGlyph(size: 22, animating: true)
+                QPixelLogo(size: QTokens.Size.logoNotch)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(prompt.headline)
                         .font(Q.Font.headline)
@@ -206,22 +207,16 @@ struct HomeView: View {
         let done: Bool
     }
 
+    /// The same steps as the setup screen (Claude, Whisper, calendar, Linear, Notion).
     private var setupItems: [SetupItem] {
-        let claudeReady: Bool = {
-            if case .ready = claude.status { return true }
-            return false
-        }()
-        let whisperReady: Bool = {
-            switch whisper.state {
-            case .notInstalled, .failed: return false
-            default: return true
-            }
-        }()
-        return [
-            SetupItem(id: "claude", title: claudeReady ? "Claude hazır" : "Claude'a giriş yap", done: claudeReady),
-            SetupItem(id: "linear", title: linear.isConnected ? "Linear bağlı" : "Linear'ı bağla", done: linear.isConnected),
-            SetupItem(id: "whisper", title: whisperReady ? "Whisper modeli hazır" : "Whisper modelini indir", done: whisperReady),
-        ]
+        SetupChecklist.steps(.init(
+            claude: claude.status,
+            whisper: whisper.state,
+            calendarAuthorized: calendar.isAuthorized,
+            linearConnected: linear.isConnected,
+            notionConfigured: notion.isConfigured
+        ))
+        .map { SetupItem(id: $0.id.rawValue, title: SetupChecklist.homeTitle($0), done: $0.state.isDone) }
     }
 
     private var pendingSetupCount: Int { setupItems.filter { !$0.done }.count }
@@ -232,7 +227,7 @@ struct HomeView: View {
             VStack(spacing: 0) {
                 ForEach(Array(setupItems.enumerated()), id: \.element.id) { index, item in
                     if index > 0 { rowDivider }
-                    SetupRow(title: item.title, done: item.done) { viewModel.show(.settings) }
+                    SetupRow(title: item.title, done: item.done) { viewModel.show(.setup) }
                 }
             }
             .padding(4)

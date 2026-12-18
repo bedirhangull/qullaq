@@ -8,59 +8,6 @@
 
 import SwiftUI
 
-// MARK: - Logo
-
-/// Pixel ear in the logo gradient + pixel "qullaq" in plain white.
-struct QullaqWordmark: View {
-    var size: CGFloat = 13
-
-    private static let rows = PixelArt.word("qullaq")
-
-    var body: some View {
-        let pixel = PixelArt.pixelSize(fitting: size, rows: 7)
-        HStack(spacing: pixel * 3) {
-            EarGlyph(size: size)
-            PixelShape(rows: Self.rows)
-                .fill(Q.text)
-                .frame(
-                    width: CGFloat(PixelArt.width(Self.rows)) * pixel,
-                    height: CGFloat(Self.rows.count) * pixel
-                )
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Qullaq")
-    }
-}
-
-/// The pixel ear. `animating` makes it breathe gently (opacity only; off with Reduce Motion).
-struct EarGlyph: View {
-    var size: CGFloat = 14
-    var animating = false
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var dimmed = false
-
-    var body: some View {
-        let rows = size >= 20 ? PixelArt.earLarge : PixelArt.earSmall
-        let pixel = PixelArt.pixelSize(fitting: size, rows: rows.count)
-        PixelShape(rows: rows)
-            .fill(Q.logoGradient)
-            .frame(width: CGFloat(PixelArt.width(rows)) * pixel, height: CGFloat(rows.count) * pixel)
-            .opacity(dimmed ? 0.5 : 1)
-            .onAppear { setBreathing(animating) }
-            .onChange(of: animating) { _, isAnimating in setBreathing(isAnimating) }
-            .accessibilityHidden(true)
-    }
-
-    private func setBreathing(_ on: Bool) {
-        if on && !reduceMotion {
-            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { dimmed = true }
-        } else {
-            withAnimation(Q.hover) { dimmed = false }
-        }
-    }
-}
-
 // MARK: - Buttons
 
 /// The one main action on a screen: white capsule, black label (like system HUD buttons).

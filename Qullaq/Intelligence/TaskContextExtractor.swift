@@ -12,6 +12,8 @@ import Foundation
 final class TaskContextExtractor {
     static let maxConcurrentReads = 3
     static let maxNewTaskSuggestions = 5
+    static let maxTasks = 40
+    static let maxQuoteLength = 200
 
     private let claude: ClaudeService
 
@@ -23,6 +25,7 @@ final class TaskContextExtractor {
         session: MeetingSession,
         issues: [LinearIssue],
         names: SpeakerNames,
+        previousTaskTitles: [String] = [],
         progress: @escaping @MainActor (String) -> Void
     ) async throws -> MeetingAnalysis {
         let chunks = TranscriptChunker.chunks(from: session.segments, names: names)
@@ -35,13 +38,18 @@ final class TaskContextExtractor {
         let finalData: Data
         if chunks.count == 1 {
             await progress("Claude toplantıyı okuyor…")
-            let user = AnalysisPrompts.singlePass(session: session, issues: issues, transcript: chunks[0].text, names: names)
+            let user = AnalysisPrompts.singlePass(
+                session: session, issues: issues, transcript: chunks[0].text, names: names, previousTaskTitles: previousTaskTitles
+            )
             finalData = try await claude.completeJSON(system: system, user: user, schema: AnalysisSchemas.finalAnalysis)
         } else {
             await progress("Metin \(chunks.count) parçaya bölündü")
             let notes = try await readChunks(chunks, session: session, issues: issues, names: names, system: system, progress: progress)
             await progress("Bağlam birleştiriliyor…")
-            let user = AnalysisPrompts.reduce(session: session, issues: relevantIssues(issues, notes: notes), notes: notes, names: names)
+            let user = AnalysisPrompts.reduce(
+                session: session, issues: relevantIssues(issues, notes: notes), notes: notes, names: names,
+                previousTaskTitles: previousTaskTitles
+            )
             finalData = try await claude.completeJSON(system: system, user: user, schema: AnalysisSchemas.finalAnalysis)
         }
 
@@ -93,7 +101,10 @@ final class TaskContextExtractor {
 
     /// Issues mentioned in any chunk, so the reduce prompt stays small.
     private func relevantIssues(_ issues: [LinearIssue], notes: [ChunkNotesOutput]) -> [LinearIssue] {
-        let mentioned = Set(notes.flatMap { $0.mentions.map { $0.issueIdentifier.uppercased() } })
+        let mentioned = Set(notes.flatMap { note in
+            note.mentions.map { $0.issueIdentifier.uppercased() }
+                + (note.tasks ?? []).compactMap { $0.linearIssueIdentifier?.uppercased() }
+        })
         let filtered = issues.filter { mentioned.contains($0.identifier.uppercased()) }
         return filtered
     }
@@ -163,9 +174,51 @@ final class TaskContextExtractor {
             decisions: clean(output.decisions),
             taskContexts: contexts,
             newTaskSuggestions: Array(suggestions.prefix(maxNewTaskSuggestions)),
+            tasks: tasks(from: output.tasks ?? [], issues: byIdentifier),
             generatedAt: now,
             generatedBy: generatedBy
         )
+    }
+
+    /// Cleans Claude's tasks: unknown categories become "other", invented issue identifiers are
+    /// cleared (the task stays), quotes are capped, duplicate titles dropped.
+    static func tasks(from output: [TaskOutput], issues byIdentifier: [String: LinearIssue]) -> [MeetingTask] {
+        var titles = Set<String>()
+        var result: [MeetingTask] = []
+        for item in output {
+            let title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !title.isEmpty, titles.insert(AnalysisCarryOver.normalizedTitle(title)).inserted else { continue }
+            let owner = item.owner?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let issue = item.linearIssueIdentifier.flatMap {
+                byIdentifier[$0.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()]
+            }
+            let quote: Quote? = item.quote.flatMap { quote in
+                let text = quote.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !text.isEmpty else { return nil }
+                let timestamp = quote.timestamp?.trimmingCharacters(in: CharacterSet(charactersIn: "[] "))
+                return Quote(
+                    speaker: quote.speaker,
+                    text: truncated(text, to: maxQuoteLength),
+                    timestamp: (timestamp?.isEmpty ?? true) ? nil : timestamp
+                )
+            }
+            result.append(MeetingTask(
+                title: title,
+                category: TaskCategory(rawValue: item.category.lowercased()) ?? .other,
+                owner: (owner?.isEmpty ?? true) ? nil : owner,
+                quote: quote,
+                linearIssueIdentifier: issue?.identifier,
+                linearIssueURL: issue?.url
+            ))
+            if result.count == maxTasks { break }
+        }
+        return result
+    }
+
+    /// At most `limit` characters, ending in "…" when cut.
+    static func truncated(_ text: String, to limit: Int) -> String {
+        guard text.count > limit else { return text }
+        return String(text.prefix(limit - 1)).trimmingCharacters(in: .whitespaces) + "…"
     }
 
     private static func clean(_ items: [String]) -> [String] {

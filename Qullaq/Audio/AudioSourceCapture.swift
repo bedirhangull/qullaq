@@ -7,8 +7,9 @@ import Foundation
 
 /// One audio source (microphone or system audio) delivering 16 kHz mono Float32 samples.
 protocol AudioSourceCapture: AnyObject {
-    /// 16 kHz mono Float32 samples. Called on a background queue.
-    var onSamples: (([Float]) -> Void)? { get set }
+    /// 16 kHz mono Float32 samples plus the host time (`mach_absolute_time` ticks) of the
+    /// capture buffer they came from, when the device reports one. Called on a background queue.
+    var onSamples: (([Float], UInt64?) -> Void)? { get set }
     /// 0...1 level for meters. Called on a background queue.
     var onLevel: ((Float) -> Void)? { get set }
     func start() throws

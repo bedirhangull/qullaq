@@ -14,6 +14,11 @@ struct AudioChunk: Sendable {
     /// Seconds since the session started (this source's sample clock).
     var start: TimeInterval
     var samples: [Float]
+    /// Latency measurement: how long after the last voiced frame the chunk was cut (0 when the
+    /// length limit cut it mid-speech), whether the limit cut it, and when it was handed to Whisper.
+    var speechEndToCut: TimeInterval = 0
+    var cutByLength = false
+    var cutAt: CFAbsoluteTime = 0
 
     var duration: TimeInterval { Double(samples.count) / 16_000 }
 }
@@ -31,6 +36,9 @@ struct SpeechChunker {
     let minVoicedToEmit: Int
     /// Silence kept in front of speech so word onsets are not clipped.
     let leadingPad: Int
+    /// A capture timestamp this far ahead of the sample clock counts as a gap (device restart,
+    /// late start); smaller differences are jitter and ignored.
+    let gapTolerance: Int
 
     /// Samples received so far; the clock for chunk start times.
     private(set) var totalSamples = 0
@@ -51,6 +59,23 @@ struct SpeechChunker {
         maxChunk = sampleRate * 28
         minVoicedToEmit = sampleRate / 2
         leadingPad = Int(Double(sampleRate) * 0.3)
+        gapTolerance = sampleRate / 4
+    }
+
+    /// Appends samples whose first sample was captured `time` seconds after the session started.
+    /// If audio went missing (the device restarted, the source started late) the clock jumps
+    /// ahead so this source's chunk times stay comparable with the other source's.
+    mutating func append(_ samples: [Float], at time: TimeInterval?) -> [AudioChunk] {
+        var chunks: [AudioChunk] = []
+        if let time, time.isFinite {
+            let position = Int((time * Double(sampleRate)).rounded())
+            let gap = position - (totalSamples + remainder.count)
+            if gap > gapTolerance, let chunk = skip(gap) {
+                chunks.append(chunk)
+            }
+        }
+        chunks += append(samples)
+        return chunks
     }
 
     mutating func append(_ samples: [Float]) -> [AudioChunk] {
@@ -84,6 +109,20 @@ struct SpeechChunker {
     }
 
     // MARK: - Private
+
+    /// Closes the pending utterance (audio on both sides of a gap is not one utterance) and
+    /// advances the clock by `gap` samples without feeding silence through the VAD.
+    private mutating func skip(_ gap: Int) -> AudioChunk? {
+        if !remainder.isEmpty {
+            pending.append(contentsOf: remainder)
+            totalSamples += remainder.count
+            remainder.removeAll()
+        }
+        let chunk = cut(force: true)
+        totalSamples += gap
+        pendingStart += gap
+        return chunk
+    }
 
     private mutating func process(_ frame: ArraySlice<Float>) -> AudioChunk? {
         var sum: Float = 0
@@ -136,7 +175,9 @@ struct SpeechChunker {
         return AudioChunk(
             source: source,
             start: Double(pendingStart) / Double(sampleRate),
-            samples: samples
+            samples: samples,
+            speechEndToCut: Double(trailingSilence) / Double(sampleRate),
+            cutByLength: force && trailingSilence < silenceToCut
         )
     }
 }

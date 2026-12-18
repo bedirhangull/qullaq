@@ -68,6 +68,21 @@ enum TranscriptFormatter {
                 }
             }
 
+            if let tasks = analysis.tasks, !tasks.isEmpty {
+                out.append("")
+                out.append("## Görevler")
+                out.append("")
+                for task in tasks {
+                    var line = "- **\(task.category.label):** \(task.title)"
+                    if let owner = task.owner { line += " — \(owner)" }
+                    if let identifier = task.linearIssueIdentifier { line += " (\(identifier))" }
+                    out.append(line)
+                    if let quote = task.quote {
+                        out.append("  > \(quote.speaker): \(quote.text)")
+                    }
+                }
+            }
+
             if !analysis.newTaskSuggestions.isEmpty {
                 out.append("")
                 out.append("## Yeni görev önerileri")

@@ -7,8 +7,20 @@
 //
 
 import AppKit
+import os.log
+
+private let logger = Logger(subsystem: "com.qullaq.app", category: "Notch")
 
 final class NotchPanel: NSPanel {
+    /// True while a recording is starting or running: the panel then never becomes key and drops
+    /// every key event, so Space / Return typed while the user works elsewhere can't press "Bitir".
+    var keyboardBlocked: () -> Bool = { false }
+
+    /// Whether `sendEvent` drops this event instead of handing it to the panel's controls.
+    static func swallows(_ type: NSEvent.EventType, keyboardBlocked: Bool) -> Bool {
+        keyboardBlocked && [.keyDown, .keyUp, .flagsChanged].contains(type)
+    }
+
     override init(
         contentRect: NSRect,
         styleMask style: NSWindow.StyleMask,
@@ -39,10 +51,37 @@ final class NotchPanel: NSPanel {
         acceptsMouseMovedEvents = false
     }
 
-    override var canBecomeKey: Bool { true }
+    override var canBecomeKey: Bool { !keyboardBlocked() }
+
+    /// Whether a panel that just became key must hand the keyboard back at once. `canBecomeKey`
+    /// alone is not enough: AppKit can restore key status to the panel without asking it (seen
+    /// 2026-12-07 when a qullaq:// link activated the app while the panel was the last key window).
+    static func releasesKey(keyboardBlocked: Bool) -> Bool { keyboardBlocked }
+
+    override func becomeKey() {
+        super.becomeKey()
+        let blocked = keyboardBlocked()
+        logger.info("Panel became key (keyboard blocked: \(blocked), app active: \(NSApp.isActive))")
+        if Self.releasesKey(keyboardBlocked: blocked) {
+            resignKey()
+            if NSApp.isActive { NSApp.deactivate() }
+            logger.info("Panel key released: recording (key: \(self.isKeyWindow), app active: \(NSApp.isActive))")
+        }
+    }
+
+    override func resignKey() {
+        super.resignKey()
+        logger.info("Panel resigned key")
+    }
     override var canBecomeMain: Bool { false }
 
     override func sendEvent(_ event: NSEvent) {
+        if Self.swallows(event.type, keyboardBlocked: keyboardBlocked()) {
+            if event.type == .keyDown {
+                logger.info("Key \(event.keyCode) dropped: recording, the panel takes no keyboard")
+            }
+            return
+        }
         let isClick = [.leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp].contains(event.type)
         if isClick, let contentView, contentView.hitTest(event.locationInWindow) == nil {
             // Nothing of ours under the cursor: hand the click to whatever is behind.

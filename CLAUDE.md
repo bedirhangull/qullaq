@@ -2,7 +2,7 @@
 
 Qullaq is a macOS notch app (SwiftUI + AppKit, macOS 15+, Apple Silicon): it detects meetings, transcribes
 mic ("Ben") + system audio ("Karşı taraf") locally with WhisperKit, then asks Claude to relate the
-transcript to the user's Linear issues. UI copy is Turkish; code, comments and commit messages are English.
+transcript to the user's Linear issues and sends the categorized tasks to the team's Notion database. UI copy is Turkish; code, comments and commit messages are English.
 
 ## Build / run / test
 
@@ -27,19 +27,20 @@ make reset-permissions  # tccutil reset Microphone / AudioCapture / Calendar
 
 | Path | What lives there |
 | --- | --- |
-| `Qullaq/App` | `QullaqApp`, `AppDelegate`, `AppEnvironment` (owns every long-lived service), `WindowManager`, `ScreenObserver` |
+| `Qullaq/App` | `QullaqApp`, `AppDelegate`, `AppEnvironment` (owns every long-lived service), `WindowManager`, `ScreenObserver`, `StatusItemController` (menu bar ear on displays without a notch) |
 | `Qullaq/Notch` | `NotchPanel`, `NotchWindowController`, `NotchViewModel` (+ `NotchContent`, `NotchRouter`), `NotchGeometry`, `NotchShape`, `ScreenSelector`, `EventMonitors` |
-| `Qullaq/Theme` | `Q` design tokens: surfaces, text opacities, one soft accent (`Q.accent`), `Q.recording`, `Q.Font`, motion (`Q.open`/`close`/`enter`/`exit`/`press`) |
-| `Qullaq/Audio` | `MicrophoneCapture`, `SystemAudioCapture` (Core Audio process tap), `AudioResampler` (→16 kHz mono), `MicActivityMonitor` |
-| `Qullaq/Transcription` | `SpeechChunker` (energy VAD), `WhisperEngine` (actor), `WhisperModelManager`, `LiveTranscriber` |
-| `Qullaq/Meeting` | `Models.swift` (all Codable value types), `MeetingRecorder` (state machine), `MeetingWatcher` (calendar + mic triggers) |
+| `Qullaq/Theme` | `Q` design tokens: surfaces, text opacities, one soft accent (`Q.accent`), `Q.recording`, `Q.statusIcon` (#9418ED menu bar ear), `Q.Font`, motion (`Q.open`/`close`/`enter`/`exit`/`press`) |
+| `Qullaq/Audio` | `MicrophoneCapture` (switchable voice processing), `SystemAudioCapture` (Core Audio process tap), `AudioResampler` (→16 kHz mono), `MicActivityMonitor`, `OutputRoute` + `EchoPolicy` + `OutputRouteMonitor` (route detection; voice processing is never on in meeting mode, see `LiveTranscriber.wantsEchoCancellation`) |
+| `Qullaq/Transcription` | `SpeechChunker` (energy VAD, host-time aligned clock), `WhisperEngine` (actor), `WhisperModelManager`, `LiveTranscriber`, `TranscriptMerger` (echo drop + time order) |
+| `Qullaq/Meeting` | `Models.swift` (all Codable value types), `MeetingRecorder` (state machine: stop → merge → cleanup → analyze → Notion), `MeetingWatcher` (calendar + mic triggers, greeting), `MeetingApps` (which app has the mic) |
 | `Qullaq/Calendar` | `CalendarService` (EventKit) |
 | `Qullaq/Integrations/Linear` | `LinearService` (OAuth PKCE loopback on :53682 / personal key, GraphQL) |
 | `Qullaq/Integrations/Claude` | `ClaudeService` (Claude Code CLI or Messages API, structured JSON) |
-| `Qullaq/Intelligence` | `TranscriptChunker`, `TaskContextExtractor` (map → reduce), `LinearCommentFormatter`, `TranscriptFormatter` |
+| `Qullaq/Integrations/Notion` | `NotionClient` (API version in `NotionAPI.version`), `NotionSchemaPlan`, `NotionTaskSync` (idempotent by "Qullaq Key"), `NotionService` |
+| `Qullaq/Intelligence` | `TranscriptCleaner` (post-session STT fixes, edits-only + validator), `TranscriptChunker`, `TaskContextExtractor` (map → reduce, incl. categorized tasks), `AnalysisCarryOver` (keeps Linear/Notion write state on reanalyze), `LinearCommentFormatter`, `TranscriptFormatter` |
 | `Qullaq/Storage` | `SessionStore` (JSON + Markdown in Application Support/Qullaq/Sessions), `Keychain`, `AppSettings` |
-| `Qullaq/UI` | `NotchRootView` + screens in `UI/Views`, reusable bits in `UI/Components` (pixel-art ear + wordmark in `PixelArt.swift`; the ear rows match `scripts/make-icon.swift`, change both together) |
-| `QullaqTests` | XCTest unit tests (chunkers, parsing, formatters) |
+| `Qullaq/UI` | `NotchRootView` + screens in `UI/Views`, reusable bits in `UI/Components`; the redesign's tokens and components (incl. the static pixel logo `QPixelLogo`, which `scripts/make-icon.swift` reads) in `Qullaq/DesignSystem` |
+| `QullaqTests` | XCTest unit tests (chunkers, merger, cleaner, parsing, formatters, Notion against `NotionStub` URLProtocol, v0.1.0 session fixture) |
 
 ## Conventions
 
@@ -51,10 +52,17 @@ make reset-permissions  # tccutil reset Microphone / AudioCapture / Calendar
   The look is calm and black (Dynamic Island style): hierarchy from type and white opacity, `Q.accent` only for
   selected/branded things, red only for recording, no gradients except the pixel logo. See the `qullaq-notch-ui` skill.
 - User-facing strings are Turkish ("Toplantıyı dinle", "Ortamı dinle", "Bitir").
-- Secrets only in Keychain (`KeychainAccount`), preferences only in `AppSettings`.
+- Secrets only in Keychain (`KeychainAccount`, incl. `notion.token`), preferences only in `AppSettings`. Never log a token;
+  show it masked (`NotionAPI.masked`).
+- Every field added to a persisted model after v0.1.0 is **optional** (a non-optional field with a default
+  still fails decoding, and `SessionStore.load` then drops the session). Extend `LegacySessionFixture` tests.
 - Nothing is written to Linear without an explicit click. Tests and prompt experiments must never call
   `postComment` / `createIssue` against a real workspace.
-- Claude calls default to `claude-opus-5-5`. In Claude Code mode always pass
+- Notion sends are automatic (`AppSettings.notionAutoSend`) but create-only and idempotent: skip tasks with a
+  `notionPageID`, look the "Qullaq Key" up before creating, never update or delete pages, never patch a property
+  whose type differs. Notion tests go through `NotionStub`; never hit a real database from tests.
+- Claude calls default to `claude-opus-5-5`; the transcript cleanup pass uses `AppSettings.cleanupModel`
+  (`claude-sonnet-5-5`, effort medium). In Claude Code mode always pass
   `--safe-mode --strict-mcp-config --disable-slash-commands --tools "" --no-session-persistence`
   (without them one call loads ~650k tokens of user config).
 - Files under `Qullaq/Notch`, `App/WindowManager.swift`, `App/ScreenObserver.swift` and parts of

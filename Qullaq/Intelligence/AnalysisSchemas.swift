@@ -45,6 +45,17 @@ enum AnalysisSchemas {
         "description": string,
     ])
 
+    static let taskCategory: [String: Any] = ["type": "string", "enum": TaskCategory.allCases.map(\.rawValue)]
+
+    /// A task from the conversation, categorized, with a short supporting quote.
+    static let task = object([
+        "title": string,
+        "category": taskCategory,
+        "owner": nullableString,
+        "quote": ["anyOf": [quote, ["type": "null"]]] as [String: Any],
+        "linearIssueIdentifier": nullableString,
+    ])
+
     /// Output of one map call over a transcript chunk.
     static let chunkNotes = object([
         "chunkSummary": string,
@@ -58,6 +69,7 @@ enum AnalysisSchemas {
             "actionItems": array(actionItem),
         ])),
         "unmatchedWork": array(suggestion),
+        "tasks": array(task),
     ])
 
     /// Final analysis, produced in one pass (one chunk) or by the reduce call.
@@ -75,6 +87,7 @@ enum AnalysisSchemas {
             "quotes": array(quote),
         ])),
         "newTaskSuggestions": array(suggestion),
+        "tasks": array(task),
     ])
 }
 
@@ -93,6 +106,7 @@ struct ChunkNotesOutput: Codable, Hashable {
     var chunkSummary: String
     var mentions: [Mention]
     var unmatchedWork: [SuggestionOutput]
+    var tasks: [TaskOutput]?
 }
 
 struct FinalAnalysisOutput: Codable, Hashable {
@@ -110,6 +124,15 @@ struct FinalAnalysisOutput: Codable, Hashable {
     var decisions: [String]
     var taskContexts: [Context]
     var newTaskSuggestions: [SuggestionOutput]
+    var tasks: [TaskOutput]?
+}
+
+struct TaskOutput: Codable, Hashable {
+    var title: String
+    var category: String
+    var owner: String?
+    var quote: QuoteOutput?
+    var linearIssueIdentifier: String?
 }
 
 struct ActionItemOutput: Codable, Hashable {

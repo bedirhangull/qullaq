@@ -16,7 +16,7 @@ import os.log
 private let logger = Logger(subsystem: "com.qullaq.app", category: "SystemAudio")
 
 final class SystemAudioCapture: AudioSourceCapture {
-    var onSamples: (([Float]) -> Void)?
+    var onSamples: (([Float], UInt64?) -> Void)?
     var onLevel: ((Float) -> Void)?
 
     private let ioQueue = DispatchQueue(label: "com.qullaq.audio.system.io", qos: .userInitiated)
@@ -108,15 +108,17 @@ final class SystemAudioCapture: AudioSourceCapture {
             aggregateID = newAggregate
 
             var procID: AudioDeviceIOProcID?
-            status = AudioDeviceCreateIOProcIDWithBlock(&procID, aggregateID, ioQueue) { [weak self] _, inputData, _, _, _ in
+            status = AudioDeviceCreateIOProcIDWithBlock(&procID, aggregateID, ioQueue) { [weak self] _, inputData, inputTime, _, _ in
                 // The buffer list is only valid inside this block: convert right away.
                 guard let buffer = AVAudioPCMBuffer(pcmFormat: format, bufferListNoCopy: inputData, deallocator: nil) else { return }
                 let samples = resampler.convert(buffer)
                 guard !samples.isEmpty, let self else { return }
                 let level = AudioLevel.normalized(samples)
+                let stamp = inputTime.pointee
+                let hostTime: UInt64? = stamp.mFlags.contains(.hostTimeValid) && stamp.mHostTime != 0 ? stamp.mHostTime : nil
                 self.deliveryQueue.async {
                     self.onLevel?(level)
-                    self.onSamples?(samples)
+                    self.onSamples?(samples, hostTime)
                 }
             }
             guard status == noErr, let procID else {
